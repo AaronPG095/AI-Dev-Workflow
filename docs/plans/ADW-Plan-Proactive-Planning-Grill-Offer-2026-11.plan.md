@@ -1,0 +1,58 @@
+---
+title: Plan - Feature: Proactive Planning Grill Offer
+ticket: local://ADW:ADW-Plan-Proactive-Planning-Grill-Offer-2026-11
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 
+impact: none
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Proactive-Planning-Grill-Offer-2026-11
+agent: Codex
+---
+# Proactive Planning Grill Offer
+
+## Summary
+
+Make the workflow proactively offer a planning stress test and let the user choose the format or continue. Carry the prompt into downstream repositories through the existing sync template.
+
+## Context
+
+AGENTS.md defines the planning gate. Both dev-workflow skill copies expand the process. scripts/sync.mjs renders the downstream AGENTS.md section in both distribution modes, and scripts/ticket.test.mjs checks the generated section and its length.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] AC1: The core instructions and mirrored skills offer both grilling formats and continuing before approval on every new project and again at consequential later decisions.
+- [ ] AC2: The skill uses the selected format only after the user chooses it and describes equivalent behavior when the named skill is unavailable.
+- [ ] AC3: Both sync modes produce the offer in downstream AGENTS.md within the existing size budget, and the README documents the workflow.
+
+## Steps
+
+- [ ] Update the canonical instructions and the mirrored dev-workflow skill copies (AC1, AC2).
+- [ ] Update the shared sync renderer and README, extend the sync regression check, and run verification (AC3).
+
+## Risks
+
+The prompt could reach only one distribution mode or exceed the generated section budget. The sync test and existing budget check cover those regressions. The skill explains when a later decision merits a fresh offer.
+
+## Out of scope
+
+New CLI controls, skill installation, and fleet-wide rollout.
+
+## Notes
+
+Aaron approved the following plan on 2026-11-29 with “Agreed.”
+
+> 1. **Offer it automatically.** Whenever we start or plan a new project, ask before plan approval whether you want `grill-me` one question at a time, `grill-me-list` as a batch, or to continue. Offer it again if a consequential decision comes up later, and name the decision worth stress-testing.
+> 2. **Follow your choice.** Start after you choose a format. If the client lacks the selected skill, use the same question format directly. If you skip, continue with the workflow.
+> 3. **Publish and verify it.** Update `AGENTS.md`, both mirrored `dev-workflow` skills, the downstream sync template, and the README. Verify that the generated guidance includes the offer and run the workflow’s test suite.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
