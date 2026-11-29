@@ -1,7 +1,7 @@
 ---
 title: Plan - Spike: Independent Verifier Comparison
 ticket: local://ADW:ADW-Plan-Independent-Verifier-Comparison-2026-11
-status: in-progress
+status: shipped
 appetite: S
 timebox: 2h
 devTicketKey: ADW:ADW-Plan-Independent-Verifier-Comparison-2026-11
@@ -15,6 +15,7 @@ reviewSession: /root/spike_closeout_review
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: 73557f16f54238d59bded0255432d1bb38defb6c913224826351d348448cd20d
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/66
 ---
 # Independent Verifier Comparison
 
