@@ -5438,8 +5438,16 @@ test('listFilesRel traverses directory junctions/symlinks without EISDIR', async
 test('K1: lean AGENTS.md budget, progressive agentic-workflow refs, batch tick, verify --quiet, pack --compact, and doctor/stats --compact', async (t) => {
   // 1. renderDevProcessSection stays under 2000 chars and agentic-workflow SKILL.md < 2500 chars
   const { renderDevProcessSection } = await import('./sync.mjs');
-  const rendered = renderDevProcessSection({ prefix: 'FO' });
-  assert.ok(rendered.length < 2000, `Expected <2000 chars, got ${rendered.length}`);
+  const renderedModes = [
+    renderDevProcessSection({ prefix: 'FO' }),
+    renderDevProcessSection({ prefix: 'FO', universal: true }),
+  ];
+  for (const rendered of renderedModes) {
+    assert.ok(rendered.length < 2000, `Expected <2000 chars, got ${rendered.length}`);
+    assert.match(rendered, /grill-me.*grill-me-list.*continue/);
+    assert.match(rendered, /Before requesting plan approval on every new project/);
+    assert.match(rendered, /Offer again at consequential decisions and name the decision/);
+  }
   const rootDir = dirname(scripts);
   const agenticSkill = readFileSync(join(rootDir, '.agents/skills/agentic-workflow/SKILL.md'), 'utf8');
   assert.ok(agenticSkill.length < 2500, `Expected router <2500 chars, got ${agenticSkill.length}`);

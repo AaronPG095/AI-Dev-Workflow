@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Proactive Planning Grill Offer
 ticket: local://ADW:ADW-Plan-Proactive-Planning-Grill-Offer-2026-11
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: none
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Proactive-Planning-Grill-Offer-2026-11
 agent: Codex
+branch: codex/proactive-planning-grill-offer
+worktree: AI-Dev-Workflow
+startedAt: 2026-11-29
 ---
 # Proactive Planning Grill Offer
 
@@ -28,13 +31,13 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: The core instructions and mirrored skills offer both grilling formats and continuing before approval on every new project and again at consequential later decisions.
-- [ ] AC2: The skill uses the selected format only after the user chooses it and describes equivalent behavior when the named skill is unavailable.
-- [ ] AC3: Both sync modes produce the offer in downstream AGENTS.md within the existing size budget, and the README documents the workflow.
+- [x] AC1: The core instructions and mirrored skills offer both grilling formats and continuing before approval on every new project and again at consequential later decisions. verified(inspect): Compared the core instructions and both byte-identical skills for both offer triggers and all three choices.
+- [x] AC2: The skill uses the selected format only after the user chooses it and describes equivalent behavior when the named skill is unavailable. verified(inspect): Read the skill consent, skip, and equivalent unavailable-skill behavior in both copies.
+- [x] AC3: Both sync modes produce the offer in downstream AGENTS.md within the existing size budget, and the README documents the workflow. verified(test): K1 passes in both modes under 2000 characters, fresh sync smoke tests pass in both modes, and README matches the offer.
 
 ## Steps
 
-- [ ] Update the canonical instructions and the mirrored dev-workflow skill copies (AC1, AC2).
+- [x] Update the canonical instructions and the mirrored dev-workflow skill copies (AC1, AC2).
 - [ ] Update the shared sync renderer and README, extend the sync regression check, and run verification (AC3).
 
 ## Risks

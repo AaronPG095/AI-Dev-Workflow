@@ -81,7 +81,7 @@ irm https://raw.githubusercontent.com/AaronPG095/AI-Dev-Workflow/main/scripts/in
 
 Trivial changes (`<= 40` changed lines, no new files in the main source folder, and no changes to managed workflow files) can skip the plan using the `no-plan` PR label. Workflow syncs require a plan. CI applies repository invariants even to trivial and archive-only changes. All non-trivial changes follow six steps:
 
-1. **Plan** — Investigate read-only, propose the approach, and wait for human approval.
+1. **Plan** — Investigate read-only, then for every new project before approval offer `grill-me` (one question at a time), `grill-me-list` (batch questions), or continue. Explain the selected format and wait for the choice. If the skill is unavailable, ask directly in that format. Skipping continues the workflow. Offer again at consequential later decisions and name the decision to stress-test. Propose the approach and wait for human approval.
 2. **Plan Doc** — Scaffold automatically with `node scripts/ticket.mjs new "<Topic>" [--type Feature] [--branch]` or copy `docs/plans/_template.plan.md` to `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md` with `- [ ]` checkboxes for Acceptance Criteria and Steps. Plans bigger than one PR are split into sequential plans via `node scripts/ticket.mjs split <plan> --after <#|query>`.
 3. **Ticket (`create`)** — Run `node scripts/ticket.mjs create <plan> --agent <Claude|Codex|Gemini|Other>`. Supports **Local mode** (`local://<key>`, zero external setup) and **Notion mode** (deduplicated via `Dev Ticket Key`).
 4. **Implement (`start`, `prime` & `log`)** — Branch, run `node scripts/ticket.mjs start`, and tick each checkbox as it is completed.
