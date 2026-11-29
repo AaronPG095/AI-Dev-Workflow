@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Proactive Planning Grill Offer
 ticket: local://ADW:ADW-Plan-Proactive-Planning-Grill-Offer-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: /root/reviewer
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: ae832030e8035bd6b16182678e3c0c1fe32df9c29e222a0a018c31c216f7d179
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/67
 ---
 # Proactive Planning Grill Offer
 
