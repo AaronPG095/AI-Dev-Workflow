@@ -310,6 +310,7 @@ async function sync() {
       const claude = readNorm(join(repo, 'CLAUDE.md')) || '';
       compare('CLAUDE.md', patchClaudeMd(claude));
       for (const rel of [
+        'scripts/adw.mjs',
         'scripts/ticket.mjs',
         'scripts/sync.mjs',
         'scripts/ticket.test.mjs',
@@ -324,6 +325,10 @@ async function sync() {
         '.claude/skills/agentic-workflow',
       ]) {
         const full = join(repo, rel);
+        if (rel === 'scripts/adw.mjs') {
+          const entry = lstatSync(full, { throwIfNoEntry: false });
+          if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
+        }
         if (existsSync(full)) removals.push({ repo, repoName, rel, full });
       }
       const ignorePath = join(repo, '.ignore');
