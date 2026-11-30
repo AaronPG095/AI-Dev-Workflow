@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "copy": [
     "scripts/workflow-manifest.json",
+    "scripts/adw.mjs",
     "scripts/ticket.mjs",
     "scripts/lib/markdown-plan.mjs",
     "scripts/lib/invariants-lint.mjs",

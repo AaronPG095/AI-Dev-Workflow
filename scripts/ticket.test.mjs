@@ -1560,6 +1560,7 @@ test('the pinned workflow bundle installs and upgrades without replacing target 
   const installed = run(['--init-prefix', 'DEMO']);
   assert.equal(installed.status, 0, installed.stderr);
   assert.match(installed.stdout, new RegExp(release));
+  assert.ok(existsSync(join(target, 'scripts/adw.mjs')));
   assert.match(readFileSync(join(target, '.agents/skills/dev-workflow/SKILL.md'), 'utf8'), /DEMO-Plan-/);
   assert.equal(run(['--check']).status, 0);
 
@@ -5613,6 +5614,10 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
     ),
   );
   writeFileSync(join(targetDir, 'scripts', 'ticket.mjs'), '// vendored\n');
+  writeFileSync(
+    join(targetDir, 'scripts', 'adw.mjs'),
+    readFileSync(join(rootDir, 'scripts', 'adw.mjs'), 'utf8'),
+  );
   writeFileSync(join(targetDir, 'scripts', 'lib', 'dummy.mjs'), '// vendored lib\n');
   writeFileSync(join(targetDir, '.agents', 'skills', 'dev-workflow', 'SKILL.md'), '# vendored\n');
   writeFileSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md'), '# custom\n');
@@ -5629,9 +5634,21 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   assert.equal(cfgAfter.mode, 'universal');
   assert.deepEqual(cfgAfter.invariants.mirrorDirs, []);
   assert.ok(!existsSync(join(targetDir, 'scripts', 'ticket.mjs')));
+  assert.ok(!existsSync(join(targetDir, 'scripts', 'adw.mjs')));
   assert.ok(!existsSync(join(targetDir, 'scripts', 'lib')));
   assert.ok(!existsSync(join(targetDir, '.agents', 'skills', 'dev-workflow')));
   assert.ok(!existsSync(join(targetDir, '.claude', 'skills', 'quick-review')));
+  assert.ok(existsSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md')));
+
+  const customLauncher = '// repository-owned launcher\n';
+  writeFileSync(join(targetDir, 'scripts', 'adw.mjs'), customLauncher);
+  const customMigration = spawnSync(
+    process.execPath,
+    [join(rootDir, 'scripts', 'sync.mjs'), targetDir, '--universal'],
+    { cwd: rootDir, encoding: 'utf8' },
+  );
+  assert.equal(customMigration.status, 0, customMigration.stderr || customMigration.stdout);
+  assert.equal(readFileSync(join(targetDir, 'scripts', 'adw.mjs'), 'utf8'), customLauncher);
   assert.ok(existsSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md')));
 
   const wfText = readFileSync(join(targetDir, '.github', 'workflows', 'plan-check.yml'), 'utf8');
