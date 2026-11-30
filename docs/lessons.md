@@ -7,3 +7,4 @@
 - 2026-11-23 | review, ci, shipping | Always bind PR shipping, review fingerprints, and Notion closeout to the exact committed HEAD and base branch so plan-link commits never invalidate reviews or close the wrong ticket.
 - 2026-11-24 | bug-fix · docs/plans/ADW-Plan-Hermetic-Fast-Verify-Test-Hooks-And-Seeded-Lessons-2026-11.plan.md | Make F1 verify.fast test assertion hermetic for downstream repos, track .claude/settings.json runtime hooks in git, and merge the 3 seeded workflow lessons onto main.
 - 2026-11-28 | bug-fix · docs/plans/ADW-Plan-Independent-Re-review-Handoff-2026-11.plan.md | Align the fixer and reviewer instructions with the independent review gate.
+- 2026-11-30 | bug-fix · docs/plans/ADW-Plan-Ship-ADW-Launcher-With-Vendored-Workflow-2026-11.plan.md | Distribute the launcher used by the vendored CLI test suite and remove the vendored copy during Universal migration.

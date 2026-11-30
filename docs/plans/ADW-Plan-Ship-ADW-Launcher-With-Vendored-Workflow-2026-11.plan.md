@@ -1,7 +1,7 @@
 ---
 title: Plan - Bug: Ship ADW Launcher With Vendored Workflow
 ticket: local://ADW:ADW-Plan-Ship-ADW-Launcher-With-Vendored-Workflow-2026-11
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 01a22bfd-9bbb-7e53-b1d4-cf025948d78a
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: b4131f4536215fc16fa7c812e1cccfbd3cf3ea01b1da96586ab130e5a045cad4
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/68
 ---
 
 # Ship ADW Launcher With Vendored Workflow
