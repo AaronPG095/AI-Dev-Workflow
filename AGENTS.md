@@ -19,6 +19,8 @@ Non-trivial changes follow these six steps. Only trivial changes with at most 40
 5. **Review.** Run `node scripts/ticket.mjs pack [<plan>] [--test]`, complete a mandatory independent review (`requireReview: true`, `allowSelfReview: false`) using `quick-review`, and stamp `review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."`.
 6. **Finish.** Run `node scripts/ticket.mjs check [<plan>]`, open/link PR (`pr` or `ship --pr <url>`), and `merge` (never mark Task Done pre-merge).
 
+Response style: concise answer-first GFM, clickable `file://` basename links, clarify before guessing, 1-2 sentence step transitions, link long docs. Full rules: `response-style` skill.
+
 If `ticket.mjs` fails, stop and report. Detailed flags: `dev-workflow` skill & `README.md`.
 Pre-push guardrail: `node scripts/ticket.mjs hook install`. Sync: `node scripts/sync.mjs --remote`.
 

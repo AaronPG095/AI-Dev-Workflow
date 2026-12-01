@@ -174,6 +174,8 @@ export function renderDevProcessSection({ prefix, noNewFilesUnder = ['src'], max
     `5. **Review.** Run \`${cli} pack [<plan>] [--test]\`, complete a mandatory independent review (\`requireReview: true\`, \`allowSelfReview: false\`) using \`quick-review\`, and stamp \`review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."\`.`,
     `6. **Finish.** Run \`${cli} check [<plan>]\`, open/link PR (\`pr\` or \`ship --pr <url>\`), and \`merge\` (never mark Task Done pre-merge).`,
     '',
+    'Response style: concise answer-first GFM, clickable `file://` basename links, clarify before guessing, 1-2 sentence step transitions, link long docs. Full rules: `response-style` skill.',
+    '',
     `If \`${universal ? 'adw' : 'ticket.mjs'}\` fails, stop and report. Detailed flags: \`dev-workflow\` skill & \`README.md\`.`,
     universal
       ? `Pre-push guardrail: \`adw hook install\`. Universal CLI: \`AI-Dev-Workflow\`.`
@@ -320,9 +322,11 @@ async function sync() {
         '.agents/skills/dev-workflow',
         '.agents/skills/quick-review',
         '.agents/skills/agentic-workflow',
+        '.agents/skills/response-style',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/agentic-workflow',
+        '.claude/skills/response-style',
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs') {
