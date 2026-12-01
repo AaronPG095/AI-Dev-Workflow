@@ -1,0 +1,65 @@
+---
+title: Plan - Feature: Response Style Standard
+ticket: local://ADW:ADW-Plan-Response-Style-Standard-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: S
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Response-Style-Standard-2026-12
+agent: Gemini
+---
+# Response Style Standard
+
+## Summary
+
+Add a portable, cross-client **Response Style & Flow** standard to `AI-Dev-Workflow`: an always-on concise directive inside the managed `## Development process` section in `AGENTS.md` (via `scripts/sync.mjs`), paired with an on-demand `response-style` skill mirrored in `.agents/skills/` and `.claude/skills/` and registered in `scripts/workflow-manifest.json`, `scripts/sync.mjs`, and `scripts/install-global.mjs`.
+
+## Context
+
+- `scripts/sync.mjs` (`renderDevProcessSection`, lines 162–182) renders the `## Development process` block synced to `AGENTS.md` across repos; `scripts/ticket.test.mjs` (K1, lines 5439–5451) enforces that `renderDevProcessSection` stays strictly `< 2000` characters in both standard and `--universal` modes.
+- `scripts/sync.mjs` (lines 320–326) lists managed skill directories to clean up in `--universal` mode.
+- `scripts/workflow-manifest.json` (`copy`) lists all managed files synced to downstream repos, and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`, line 17) lists global skills linked for Antigravity, Claude, and Codex.
+- `.agents/skills/` and `.claude/skills/` must remain byte-identical per `invariants.mirrorDirs` in `scripts/ticket.config.json`.
+- `README.md` documents the repository structure and skills.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] AC1: `.agents/skills/response-style/SKILL.md` and `.claude/skills/response-style/SKILL.md` exist, are byte-identical, and codify Antigravity's portable formatting, typography, `file://` link, alert/Mermaid, inline-vs-doc split, clarification, progress narration, and evidence close-out rules.
+- [ ] AC2: `renderDevProcessSection` in `scripts/sync.mjs` includes the compact response-style rule pointing to `response-style`, stays `< 2000` chars in standard and universal modes, and `AGENTS.md` matches the rendered output.
+- [ ] AC3: `scripts/workflow-manifest.json`, `scripts/sync.mjs` (universal cleanup list), and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`) all include `response-style`.
+- [ ] AC4: `README.md` documents the `response-style` skill and the response-style rule.
+- [ ] AC5: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass with new assertions covering AC1–AC3.
+
+## Steps
+
+- [ ] Create `.agents/skills/response-style/SKILL.md` and mirror it identically to `.claude/skills/response-style/SKILL.md` (AC1)
+- [ ] Add the compact response-style directive to `renderDevProcessSection` in `scripts/sync.mjs`, add `response-style` to the universal cleanup list, and update `AGENTS.md` to match (AC2, AC3)
+- [ ] Register `response-style` in `scripts/workflow-manifest.json` and `scripts/install-global.mjs` (AC3)
+- [ ] Update `README.md` to document `response-style` (AC4)
+- [ ] Add tests in `scripts/ticket.test.mjs` and verify with `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` (AC5)
+
+## Risks
+
+- **`AGENTS.md` budget:** `renderDevProcessSection` must stay `< 2000` chars in both standard and universal modes (`ticket.test.mjs` L5447). Keeping the inline directive concise preserves ~200+ chars of headroom.
+- **Downstream repo drift:** Syncing downstream repos will flag `AGENTS.md` and the new skill as pending updates until `sync.mjs` is run on them.
+
+## Out of scope
+
+- Running `sync.mjs --all-known` against sibling repositories (separate rollout after this PR merges).
+- Changing any existing CLI flags or `ticket.mjs` command behavior.
+
+## Notes
+
+> Approved.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
