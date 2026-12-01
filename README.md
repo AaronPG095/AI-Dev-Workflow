@@ -123,7 +123,8 @@ AI-Dev-Workflow/
 ├── .agents/skills/
 │   ├── dev-workflow/SKILL.md      # Runnable 6-step checklist for agents
 │   ├── quick-review/SKILL.md      # Single-pass, token-lean code review skill
-│   └── agentic-workflow/SKILL.md  # Layer 2 modular agentic execution engine
+│   ├── agentic-workflow/SKILL.md  # Layer 2 modular agentic execution engine
+│   └── response-style/SKILL.md    # Cross-client response formatting & interaction flow
 ├── .claude/skills/                # Mirror for Claude Code skill discovery
 ├── .github/
 │   ├── workflows/

@@ -19,6 +19,8 @@
     ".claude/skills/quick-review/SKILL.md",
     ".agents/skills/agentic-workflow/SKILL.md",
     ".claude/skills/agentic-workflow/SKILL.md",
+    ".agents/skills/response-style/SKILL.md",
+    ".claude/skills/response-style/SKILL.md",
     ".agents/skills/agentic-workflow/references/level-a.md",
     ".agents/skills/agentic-workflow/references/level-b.md",
     ".agents/skills/agentic-workflow/references/level-c.md",

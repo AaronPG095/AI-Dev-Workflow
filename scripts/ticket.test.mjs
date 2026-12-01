@@ -5456,6 +5456,13 @@ test('K1: lean AGENTS.md budget, progressive agentic-workflow refs, batch tick, 
     assert.ok(existsSync(join(rootDir, '.agents/skills/agentic-workflow/references', ref)));
     assert.ok(existsSync(join(rootDir, '.claude/skills/agentic-workflow/references', ref)));
   }
+  const agentsResponseSkill = readFileSync(join(rootDir, '.agents/skills/response-style/SKILL.md'), 'utf8');
+  const claudeResponseSkill = readFileSync(join(rootDir, '.claude/skills/response-style/SKILL.md'), 'utf8');
+  assert.equal(agentsResponseSkill, claudeResponseSkill);
+  const manifestJson = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  assert.ok(manifestJson.copy.includes('.agents/skills/response-style/SKILL.md'));
+  assert.ok(manifestJson.copy.includes('.claude/skills/response-style/SKILL.md'));
+  assert.match(readFileSync(join(scripts, 'install-global.mjs'), 'utf8'), /'response-style'/);
 
   // 2. Batch tick (1,2 and --all-steps)
   const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\n', [], {

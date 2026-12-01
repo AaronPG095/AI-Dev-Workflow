@@ -169,10 +169,12 @@ export function renderDevProcessSection({ prefix, noNewFilesUnder = ['src'], max
     '',
     '1. **Plan.** Investigate read-only, propose a plan, wait for approval, and quote it under Notes (use `blueprint` for multi-PR initiatives). Before requesting plan approval on every new project, offer `grill-me` (one question at a time), `grill-me-list` (batch), or continue. Offer again at consequential decisions and name the decision.',
     `2. **Plan doc.** Create \`docs/plans/${prefix}-Plan-<Topic>-<YYYY-MM>.plan.md\` via \`${cli} new "<Topic>"\` (one PR per plan; split if larger).`,
-    `3. **Ticket.** Run \`${cli} create <plan> --agent <Claude|Codex|Gemini|Other>\` (${prefix} prefix, To Do, Development, stable \`Dev Ticket Key\` / \`local://\`). Preserve \`devTicketKey\` on rename; never run concurrent creates.`,
-    `4. **Implement.** Branch, commit plan, run \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\` on cold starts, \`context-gatekeeper\` (\`run_compact\` + \`fetch_chunk\`; \`repo_map\` → \`symbol_outline\` → \`read_symbol\`) for verbose output or large files, and \`tick\`/\`defer\` (never delete checkboxes). Progress stays in the plan; run \`handoff\` before stopping.`,
-    `5. **Review.** Run \`${cli} pack [<plan>] [--test]\`, complete a mandatory independent review (\`requireReview: true\`, \`allowSelfReview: false\`) using \`quick-review\`, and stamp \`review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."\`.`,
+    `3. **Ticket.** Run \`${cli} create <plan> --agent <Claude|Codex|Gemini|Other>\` (${prefix}, To Do, stable \`Dev Ticket Key\`/\`local://\`). Keep \`devTicketKey\` on rename; no concurrent creates.`,
+    `4. **Implement.** Branch, commit plan, \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\`, \`context-gatekeeper\` (\`run_compact\`/\`fetch_chunk\`; \`repo_map\`→\`symbol_outline\`→\`read_symbol\`), and \`tick\`/\`defer\` (never delete checkboxes); run \`handoff\` before stopping.`,
+    `5. **Review.** Run \`${cli} pack [<plan>] [--test]\`, independent \`quick-review\` (\`allowSelfReview: false\`), and \`review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."\`.`,
     `6. **Finish.** Run \`${cli} check [<plan>]\`, open/link PR (\`pr\` or \`ship --pr <url>\`), and \`merge\` (never mark Task Done pre-merge).`,
+    '',
+    'Response style: concise answer-first GFM, clickable `file://` basename links, clarify before guessing, 1-2 sentence step transitions; full rules in `response-style`.',
     '',
     `If \`${universal ? 'adw' : 'ticket.mjs'}\` fails, stop and report. Detailed flags: \`dev-workflow\` skill & \`README.md\`.`,
     universal
@@ -320,9 +322,11 @@ async function sync() {
         '.agents/skills/dev-workflow',
         '.agents/skills/quick-review',
         '.agents/skills/agentic-workflow',
+        '.agents/skills/response-style',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/agentic-workflow',
+        '.claude/skills/response-style',
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs') {
