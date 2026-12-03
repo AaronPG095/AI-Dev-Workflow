@@ -381,7 +381,11 @@ function handlePostTool(root, cfg, payload, strict) {
     const combined = ((res.stdout || '') + (res.stderr || '')).trim();
     const tail = combined.split(/\r?\n/).filter(Boolean).slice(-8).join('\n');
     console.error(`[adw-hook] post-tool verify failed (\`${cmd}\`):\n${tail}`);
-    return strict || cfg.hooks?.postToolStrict ? 2 : 0;
+    if (strict || cfg.hooks?.postToolStrict) {
+      recordHookBlock(root, 'post-tool', `post-tool verify failed (${cmd})`);
+      return 2;
+    }
+    return 0;
   }
   return 0;
 }
