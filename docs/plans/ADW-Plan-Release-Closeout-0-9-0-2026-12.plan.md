@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 0.9.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-0-9-0-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -19,6 +19,7 @@ reviewSession: 01a23c88-07c3-7ba3-b7f3-c153958f25ed
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: 6883a1ff36eea71d7c117bd2c6af42329d4a5c4919f18525bf07f9bd6f19a5f4
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/77
 ---
 # Release Closeout 0.9.0
 
