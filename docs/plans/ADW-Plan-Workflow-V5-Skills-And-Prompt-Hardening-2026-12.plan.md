@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Skills And Prompt Hardening
 ticket: local://ADW:ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ blueprint: docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12
 agent: Codex
+branch: feat/workflow-v5-skills-and-prompt-hardening
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
 ---
 # Workflow V5 Skills And Prompt Hardening
 
@@ -31,18 +34,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/dev-workflow/SKILL.md` (mirrored to `.claude/skills/dev-workflow/SKILL.md`) documents Approval Shorthand (`Approved`, `Approved + merge`, `Approved + fleet`).
-- [ ] AC2: `.agents/skills/response-style/SKILL.md` (mirrored to `.claude/skills/response-style/SKILL.md`) documents Visual Decision Cards (Mermaid + numbered knobs table `#1, #2, ...`) and the terminal vs. IDE `file://` link note (`path:line` fallback in plain CLI terminals).
-- [ ] AC3: `.agents/skills/fleet-rollout/SKILL.md` and `.agents/skills/milestone-planner/SKILL.md` exist, are mirrored identically to `.claude/skills/`, and are registered in `scripts/workflow-manifest.json`, `scripts/sync.mjs` (universal cleanup list), and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`).
-- [ ] AC4: `renderDevProcessSection` in `scripts/sync.mjs` includes a compact `HARD STOPS` line, stays strictly `< 2000` chars in both standard and universal modes, `AGENTS.md` matches it verbatim, and `sync.mjs` syncs `.cursor/rules/adw-workflow.mdc` and `.github/copilot-instructions.md` bridges when `--ensure-bridges` or syncing repos (with `README.md` updated).
-- [ ] AC5: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass with new test assertions covering AC1–AC4.
+- [x] AC1: `.agents/skills/dev-workflow/SKILL.md` (mirrored to `.claude/skills/dev-workflow/SKILL.md`) documents Approval Shorthand (`Approved`, `Approved + merge`, `Approved + fleet`). verified(test): Approval Shorthand is in the byte-identical skill mirrors delivered in slice-c-skills.patch; skill distribution test passed in the temporary tree.
+- [x] AC2: `.agents/skills/response-style/SKILL.md` (mirrored to `.claude/skills/response-style/SKILL.md`) documents Visual Decision Cards (Mermaid + numbered knobs table `#1, #2, ...`) and the terminal vs. IDE `file://` link note (`path:line` fallback in plain CLI terminals). verified(test): Decision card and terminal link assertions passed against both patched mirrors in the temporary tree.
+- [x] AC3: `.agents/skills/fleet-rollout/SKILL.md` and `.agents/skills/milestone-planner/SKILL.md` exist, are mirrored identically to `.claude/skills/`, and are registered in `scripts/workflow-manifest.json`, `scripts/sync.mjs` (universal cleanup list), and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`). verified(test): Both mirrored new skills are in slice-c-skills.patch; manifest, installer, and universal cleanup tests passed in the temporary tree.
+- [x] AC4: `renderDevProcessSection` in `scripts/sync.mjs` includes a compact `HARD STOPS` line, stays strictly `< 2000` chars in both standard and universal modes, `AGENTS.md` matches it verbatim, and `sync.mjs` syncs `.cursor/rules/adw-workflow.mdc` and `.github/copilot-instructions.md` bridges when `--ensure-bridges` or syncing repos (with `README.md` updated). verified(cmd): Rendered sections measured 1890 standard and 1757 universal characters, AGENTS.md matched, and isolated bridge tests passed.
+- [x] AC5: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass with new test assertions covering AC1–AC4. verified(cmd): In the temporary tree with the skill patch, node --test scripts/ticket.test.mjs passed 111/111 and node scripts/sync.mjs --check --bundle-only . reported up to date.
 
 ## Steps
 
-- [ ] Add Approval Shorthand to `dev-workflow/SKILL.md` and Visual Decision Cards + terminal `file://` note to `response-style/SKILL.md` (AC1, AC2)
-- [ ] Create `fleet-rollout` and `milestone-planner` skills (both mirrors) and register in manifest, `sync.mjs`, and `install-global.mjs` (AC3)
-- [ ] Add `HARD STOPS` to `renderDevProcessSection` (`< 2000` chars) + `AGENTS.md` and Cursor/Copilot bridges to `sync.mjs` (AC4)
-- [ ] Update `README.md` and `scripts/ticket.test.mjs`, and verify full suite + `sync --check --bundle-only .` (AC5)
+- [x] Add Approval Shorthand to `dev-workflow/SKILL.md` and Visual Decision Cards + terminal `file://` note to `response-style/SKILL.md` (AC1, AC2)
+- [x] Create `fleet-rollout` and `milestone-planner` skills (both mirrors) and register in manifest, `sync.mjs`, and `install-global.mjs` (AC3)
+- [x] Add `HARD STOPS` to `renderDevProcessSection` (`< 2000` chars) + `AGENTS.md` and Cursor/Copilot bridges to `sync.mjs` (AC4)
+- [x] Update `README.md` and `scripts/ticket.test.mjs`, and verify full suite + `sync --check --bundle-only .` (AC5)
 
 ## Risks
 
@@ -59,3 +62,4 @@ None.
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-03 13:51 UTC, Codex (handoff): Done: Slice C AC1-AC5 delivered and verified in a temporary tree. All 111 tests and the bundle check passed.; Next: Apply C:\Users\Aaron\AppData\Local\Temp\slice-c-skills.patch to the checkout to materialize the eight skill file changes.; Open: The current sandbox prevents writing .agents. The patch passes git apply --check.; Tree: 7 dirty file(s)

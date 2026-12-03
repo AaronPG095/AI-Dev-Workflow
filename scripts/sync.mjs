@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Cross-platform multi-repo workflow sync and drift checker (Windows, macOS, Linux).
 // Syncs ticket.mjs, ticket.test.mjs, skills, plan template, GitHub workflows, PR template,
-// and the "## Development process" section of AGENTS.md (plus @AGENTS.md in CLAUDE.md).
+// and the "## Development process" section of AGENTS.md plus agent instruction bridges.
 //
 // Usage:
 //   node scripts/sync.mjs --all-known --check
 //   node scripts/sync.mjs --all-known
 //   node scripts/sync.mjs --remote [--check] [--dry-run]
-//   node scripts/sync.mjs <repo-path> [--check] [--dry-run] [--init-prefix <PREFIX>]
+//   node scripts/sync.mjs <repo-path> [--check] [--dry-run] [--init-prefix <PREFIX>] [--ensure-bridges]
 
 import { readFileSync, writeFileSync, existsSync, mkdirSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
@@ -39,6 +39,7 @@ const opts = {
   dryRun: false,
   ensureInvariants: false,
   ensureIgnore: false,
+  ensureBridges: false,
   universal: false,
   initPrefix: '',
   remote: false,
@@ -53,6 +54,7 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--dry-run' || a === '-DryRun') opts.dryRun = true;
   else if (a === '--ensure-invariants' || a === '-EnsureInvariants') opts.ensureInvariants = true;
   else if (a === '--ensure-ignore' || a === '-EnsureIgnore') opts.ensureIgnore = true;
+  else if (a === '--ensure-bridges') opts.ensureBridges = true;
   else if (a === '--universal' || a === '-Universal') opts.universal = true;
   else if (a === '--remote' || a === '-Remote') opts.remote = true;
   else if (a === '--upstream' || a === '-Upstream') opts.upstream = args[++i] || opts.upstream;
@@ -119,6 +121,8 @@ if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
       const candidate = join(codingRoot, name);
       if (existsSync(candidate)) opts.repos.push(candidate);
     }
+  } else if (opts.ensureBridges && opts.repos.length === 0) {
+    opts.repos.push(process.cwd());
   }
 
   if (opts.repos.length === 0) {
@@ -126,7 +130,7 @@ if (resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     console.log('  node scripts/sync.mjs --all-known --check');
     console.log('  node scripts/sync.mjs --all-known');
     console.log('  node scripts/sync.mjs --remote [--check] [--dry-run]');
-    console.log('  node scripts/sync.mjs <repo-path> [--check] [--dry-run] [--init-prefix <PREFIX>]');
+    console.log('  node scripts/sync.mjs <repo-path> [--check] [--dry-run] [--init-prefix <PREFIX>] [--ensure-bridges]');
     process.exit(0);
   }
 }
@@ -165,16 +169,18 @@ export function renderDevProcessSection({ prefix, noNewFilesUnder = ['src'], max
   return [
     '## Development process (every AI: Claude, Codex, Gemini/Antigravity, Cursor)',
     '',
-    `Non-trivial changes follow these six steps. Only trivial changes with at most ${maxChangedLines} changed lines, no new files under ${folders}, and no managed workflow changes may skip them. Label those PRs \`no-plan\`.`,
+    `Non-trivial changes follow these six steps. Trivial PRs use \`no-plan\` (≤${maxChangedLines} changed lines, no new files under ${folders}, no managed workflow changes).`,
     '',
-    '1. **Plan.** Investigate read-only, propose a plan, wait for approval, and quote it under Notes (use `blueprint` for multi-PR initiatives). Before requesting plan approval on every new project, offer `grill-me` (one question at a time), `grill-me-list` (batch), or continue. Offer again at consequential decisions and name the decision.',
-    `2. **Plan doc.** Create \`docs/plans/${prefix}-Plan-<Topic>-<YYYY-MM>.plan.md\` via \`${cli} new "<Topic>"\` (one PR per plan; split if larger).`,
-    `3. **Ticket.** Run \`${cli} create <plan> --agent <Claude|Codex|Gemini|Other>\` (${prefix}, To Do, stable \`Dev Ticket Key\`/\`local://\`). Keep \`devTicketKey\` on rename; no concurrent creates.`,
-    `4. **Implement.** Branch, commit plan, \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\`, \`context-gatekeeper\` (\`run_compact\`/\`fetch_chunk\`; \`repo_map\`→\`symbol_outline\`→\`read_symbol\`), and \`tick\`/\`defer\` (never delete checkboxes); run \`handoff\` before stopping.`,
+    'HARD STOPS: NEVER edit code on protectedBranches or without an active plan; NEVER hand-edit .plan.md checkboxes; NEVER self-review. The trivial `no-plan` exception waives the active plan only.',
+    '',
+    '1. **Plan.** Investigate read-only. Propose a plan (`blueprint` for multiple PRs), wait for approval, and quote it under Notes. Before requesting plan approval on every new project, offer `grill-me`, `grill-me-list`, or continue. Offer again at consequential decisions and name the decision.',
+    `2. **Plan doc.** Use \`${cli} new "<Topic>"\` for \`docs/plans/${prefix}-Plan-<Topic>-<YYYY-MM>.plan.md\` (one PR per plan).`,
+    `3. **Ticket.** Run \`${cli} create <plan> --agent <Claude|Codex|Gemini|Other>\` (To Do or \`local://\`). Keep \`devTicketKey\` on rename; no concurrent creates.`,
+    `4. **Implement.** Branch, commit plan, \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\` and \`context-gatekeeper\` (\`run_compact\`/\`fetch_chunk\`; \`repo_map\`→\`symbol_outline\`→\`read_symbol\`). Use \`tick\`/\`defer\`; \`handoff\` before stopping.`,
     `5. **Review.** Run \`${cli} pack [<plan>] [--test]\`, independent \`quick-review\` (\`allowSelfReview: false\`), and \`review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."\`.`,
     `6. **Finish.** Run \`${cli} check [<plan>]\`, open/link PR (\`pr\` or \`ship --pr <url>\`), and \`merge\` (never mark Task Done pre-merge).`,
     '',
-    'Response style: concise answer-first GFM, clickable `file://` basename links, clarify before guessing, 1-2 sentence step transitions; full rules in `response-style`.',
+    'Use `response-style` for GFM, file links, and decision cards.',
     '',
     `If \`${universal ? 'adw' : 'ticket.mjs'}\` fails, stop and report. Detailed flags: \`dev-workflow\` skill & \`README.md\`.`,
     universal
@@ -221,6 +227,17 @@ export function patchClaudeMd(existingText) {
   const normalized = norm(existingText);
   if (normalized.split('\n')[0].trim() === '@AGENTS.md') return `${normalized}\n`;
   return `@AGENTS.md\n\n${normalized}\n`;
+}
+
+const COPILOT_AGENTS_POINTER = 'Follow the repository instructions in [AGENTS.md](../AGENTS.md).';
+
+function renderCursorBridge() {
+  return '---\nalwaysApply: true\n---\n\nFollow the repository instructions in [AGENTS.md](../../AGENTS.md).\n';
+}
+
+function patchCopilotBridge(existingText = '') {
+  if (existingText.split('\n').includes(COPILOT_AGENTS_POINTER)) return existingText;
+  return `${existingText ? `${existingText}\n\n` : ''}${COPILOT_AGENTS_POINTER}\n`;
 }
 
 const MANAGED_IGNORE_HEADER = '# managed by AI-Dev-Workflow';
@@ -280,7 +297,7 @@ async function sync() {
       }
       const destination = join(repo, path);
       const current = readNorm(destination);
-      const expected = norm(text);
+      const expected = norm(typeof text === 'function' ? text(current ?? '') : text);
       if (current === expected) return;
       updates.push({ repoName, path, destination, text: expected + '\n', missing: current === null });
     }
@@ -289,6 +306,11 @@ async function sync() {
       ? repo.toLowerCase() === workflowRoot.toLowerCase()
       : repo === workflowRoot;
     const canonicalSelf = opts.bundleOnly && !opts.remote && isSelf;
+
+    if (!opts.bundleOnly || opts.ensureBridges) {
+      compare('.cursor/rules/adw-workflow.mdc', renderCursorBridge());
+      compare('.github/copilot-instructions.md', patchCopilotBridge);
+    }
 
     if (opts.universal && !isSelf && !opts.bundleOnly) {
       cfg.mode = 'universal';
@@ -324,11 +346,15 @@ async function sync() {
         '.agents/skills/takeover',
         '.agents/skills/agentic-workflow',
         '.agents/skills/response-style',
+        '.agents/skills/fleet-rollout',
+        '.agents/skills/milestone-planner',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
         '.claude/skills/agentic-workflow',
         '.claude/skills/response-style',
+        '.claude/skills/fleet-rollout',
+        '.claude/skills/milestone-planner',
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs') {

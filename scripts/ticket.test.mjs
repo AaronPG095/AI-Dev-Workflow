@@ -5606,31 +5606,29 @@ test('listFilesRel traverses directory junctions/symlinks without EISDIR', async
 
 test('K1: lean AGENTS.md budget, progressive agentic-workflow refs, batch tick, verify --quiet, pack --compact, and doctor/stats --compact', async (t) => {
   // 1. renderDevProcessSection stays under 2000 chars and agentic-workflow SKILL.md < 2500 chars
-  const { renderDevProcessSection } = await import('./sync.mjs');
+  const { patchAgentsMd, renderDevProcessSection } = await import('./sync.mjs');
+  const rootDir = dirname(scripts);
+  const { prefix, noPlan } = JSON.parse(readFileSync(join(scripts, 'ticket.config.json'), 'utf8'));
+  const sectionConfig = { prefix, ...noPlan };
   const renderedModes = [
-    renderDevProcessSection({ prefix: 'FO' }),
-    renderDevProcessSection({ prefix: 'FO', universal: true }),
+    renderDevProcessSection(sectionConfig),
+    renderDevProcessSection({ ...sectionConfig, universal: true }),
   ];
   for (const rendered of renderedModes) {
     assert.ok(rendered.length < 2000, `Expected <2000 chars, got ${rendered.length}`);
+    assert.match(rendered, /^HARD STOPS: NEVER edit code on protectedBranches or without an active plan; NEVER hand-edit \.plan\.md checkboxes; NEVER self-review\./m);
     assert.match(rendered, /grill-me.*grill-me-list.*continue/);
     assert.match(rendered, /Before requesting plan approval on every new project/);
     assert.match(rendered, /Offer again at consequential decisions and name the decision/);
   }
-  const rootDir = dirname(scripts);
+  const agents = readFileSync(join(rootDir, 'AGENTS.md'), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+  assert.equal(patchAgentsMd(agents, basename(rootDir), sectionConfig).trimEnd(), agents);
   const agenticSkill = readFileSync(join(rootDir, '.agents/skills/agentic-workflow/SKILL.md'), 'utf8');
   assert.ok(agenticSkill.length < 2500, `Expected router <2500 chars, got ${agenticSkill.length}`);
   for (const ref of ['level-a.md', 'level-b.md', 'level-c.md']) {
     assert.ok(existsSync(join(rootDir, '.agents/skills/agentic-workflow/references', ref)));
     assert.ok(existsSync(join(rootDir, '.claude/skills/agentic-workflow/references', ref)));
   }
-  const agentsResponseSkill = readFileSync(join(rootDir, '.agents/skills/response-style/SKILL.md'), 'utf8');
-  const claudeResponseSkill = readFileSync(join(rootDir, '.claude/skills/response-style/SKILL.md'), 'utf8');
-  assert.equal(agentsResponseSkill, claudeResponseSkill);
-  const manifestJson = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
-  assert.ok(manifestJson.copy.includes('.agents/skills/response-style/SKILL.md'));
-  assert.ok(manifestJson.copy.includes('.claude/skills/response-style/SKILL.md'));
-  assert.match(readFileSync(join(scripts, 'install-global.mjs'), 'utf8'), /'response-style'/);
 
   // 2. Batch tick (1,2 and --all-steps)
   const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\n', [], {
@@ -5766,6 +5764,77 @@ test('L1: quick-review --compact, sync --ensure-ignore, and merge --archive', as
   assert.ok(!existsSync(f.plan));
 });
 
+test('workflow skills are byte-identical across clients and registered for distribution', () => {
+  const root = dirname(scripts);
+  const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  const installer = readFileSync(join(scripts, 'install-global.mjs'), 'utf8');
+  const registeredSkills = installer.match(/\bconst WORKFLOW_SKILLS = \[([^\]]+)\]/)?.[1];
+  assert.ok(registeredSkills, 'Expected a WORKFLOW_SKILLS registration list');
+  for (const skill of [
+    'dev-workflow', 'quick-review', 'agentic-workflow', 'response-style',
+    'takeover', 'fleet-rollout', 'milestone-planner',
+  ]) {
+    const agentsPath = `.agents/skills/${skill}/SKILL.md`;
+    const claudePath = `.claude/skills/${skill}/SKILL.md`;
+    assert.deepEqual(readFileSync(join(root, agentsPath)), readFileSync(join(root, claudePath)), skill);
+    const entries = skill === 'dev-workflow' ? manifest.prefix : manifest.copy;
+    assert.ok(entries.includes(agentsPath), agentsPath);
+    assert.ok(entries.includes(claudePath), claudePath);
+    assert.ok(registeredSkills.includes(`'${skill}'`), skill);
+  }
+  const workflow = readFileSync(join(root, '.agents/skills/dev-workflow/SKILL.md'), 'utf8');
+  assert.match(workflow, /Approval Shorthand/i);
+  for (const approval of ['Approved', 'Approved + merge', 'Approved + fleet']) {
+    assert.ok(workflow.includes(`\`${approval}\``), approval);
+  }
+  assert.match(workflow, /sync\.mjs --all-known --check/);
+  const style = readFileSync(join(root, '.agents/skills/response-style/SKILL.md'), 'utf8');
+  assert.match(style, /Visual Decision Cards/i);
+  for (const term of ['Mermaid', '#1', '#2', 'file:///', 'path:line']) assert.ok(style.includes(term), term);
+});
+
+test('sync --ensure-bridges writes Cursor and Copilot pointers, preserves Copilot instructions, and detects drift', (t) => {
+  const target = mkdtempSync(join(tmpdir(), 'adw-bridges-'));
+  t.after(() => rmSync(target, { recursive: true, force: true }));
+  mkdirSync(join(target, 'scripts'), { recursive: true });
+  writeFileSync(join(target, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'FO' }));
+  mkdirSync(join(target, '.github'), { recursive: true });
+  const cursor = '.cursor/rules/adw-workflow.mdc';
+  const copilot = '.github/copilot-instructions.md';
+  const custom = '# Project instructions\n\nUse the project formatter.\n';
+  writeFileSync(join(target, copilot), custom);
+  const sync = (...flags) => spawnSync(process.execPath, [join(scripts, 'sync.mjs'), ...flags], {
+    cwd: target,
+    encoding: 'utf8',
+  });
+
+  const dryRun = sync('--ensure-bridges', '--dry-run');
+  assert.equal(dryRun.status, 0, dryRun.stderr);
+  assert.match(dryRun.stdout, /adw-workflow\.mdc/);
+  assert.ok(!existsSync(join(target, cursor)));
+  assert.equal(readFileSync(join(target, copilot), 'utf8'), custom);
+
+  const write = sync('--ensure-bridges');
+  assert.equal(write.status, 0, write.stderr || write.stdout);
+  const cursorText = readFileSync(join(target, cursor), 'utf8');
+  assert.match(cursorText, /^---\nalwaysApply: true\n---\n/);
+  assert.match(cursorText, /\[AGENTS\.md\]\(\.\.\/\.\.\/AGENTS\.md\)/);
+  assert.equal(readFileSync(join(target, copilot), 'utf8'),
+    `${custom}\nFollow the repository instructions in [AGENTS.md](../AGENTS.md).\n`);
+  const current = sync('--ensure-bridges', '--check');
+  assert.equal(current.status, 0, current.stderr || current.stdout);
+
+  writeFileSync(join(target, cursor), cursorText.replace('alwaysApply: true', 'alwaysApply: false'));
+  assert.equal(sync(target, '--check', '--bundle-only').status, 0);
+  const drift = sync('--ensure-bridges', '--check', '--bundle-only');
+  assert.equal(drift.status, 1, drift.stderr || drift.stdout);
+  assert.match(drift.stdout, /\[DRIFT\].*adw-workflow\.mdc/);
+  assert.match(readFileSync(join(target, cursor), 'utf8'), /alwaysApply: false/);
+  const repair = sync(target);
+  assert.equal(repair.status, 0, repair.stderr || repair.stdout);
+  assert.equal(readFileSync(join(target, cursor), 'utf8'), cursorText);
+});
+
 test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, and sync --universal migration', async (t) => {
   const rootDir = dirname(scripts);
   const targetDir = mkdtempSync(join(tmpdir(), 'adw-universal-'));
@@ -5797,6 +5866,12 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   writeFileSync(join(targetDir, '.agents', 'skills', 'dev-workflow', 'SKILL.md'), '# vendored\n');
   writeFileSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md'), '# custom\n');
   writeFileSync(join(targetDir, '.claude', 'skills', 'quick-review', 'SKILL.md'), '# vendored\n');
+  const newSkillPaths = ['.agents', '.claude'].flatMap((base) =>
+    ['fleet-rollout', 'milestone-planner'].map((skill) => join(targetDir, base, 'skills', skill)));
+  for (const path of newSkillPaths) {
+    mkdirSync(path, { recursive: true });
+    writeFileSync(join(path, 'SKILL.md'), '# vendored\n');
+  }
 
   const syncRes = spawnSync(
     process.execPath,
@@ -5813,6 +5888,9 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   assert.ok(!existsSync(join(targetDir, 'scripts', 'lib')));
   assert.ok(!existsSync(join(targetDir, '.agents', 'skills', 'dev-workflow')));
   assert.ok(!existsSync(join(targetDir, '.claude', 'skills', 'quick-review')));
+  for (const path of newSkillPaths) assert.ok(!existsSync(path), path);
+  assert.match(readFileSync(join(targetDir, '.cursor/rules/adw-workflow.mdc'), 'utf8'), /alwaysApply: true/);
+  assert.match(readFileSync(join(targetDir, '.github/copilot-instructions.md'), 'utf8'), /AGENTS\.md/);
   assert.ok(existsSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md')));
 
   const customLauncher = '// repository-owned launcher\n';
