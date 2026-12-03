@@ -321,10 +321,12 @@ async function sync() {
         'scripts/lib',
         '.agents/skills/dev-workflow',
         '.agents/skills/quick-review',
+        '.agents/skills/takeover',
         '.agents/skills/agentic-workflow',
         '.agents/skills/response-style',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
+        '.claude/skills/takeover',
         '.claude/skills/agentic-workflow',
         '.claude/skills/response-style',
       ]) {

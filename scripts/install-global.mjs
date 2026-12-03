@@ -14,7 +14,7 @@ const checkOnly = args.has('--check');
 const uninstall = args.has('--uninstall');
 const dryRun = args.has('--dry-run');
 
-const WORKFLOW_SKILLS = ['dev-workflow', 'quick-review', 'agentic-workflow', 'response-style'];
+const WORKFLOW_SKILLS = ['dev-workflow', 'quick-review', 'agentic-workflow', 'response-style', 'takeover'];
 const home = homedir();
 const SKILL_ROOTS = [
   join(home, '.gemini', 'config', 'skills'),

@@ -3222,7 +3222,7 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
       'new', 'prime', 'tick', 'defer', 'step', 'checkpoint', 'run', 'create', 'start',
       'log', 'handoff', 'resume', 'pack', 'review', 'check', 'lint', 'ship', 'pr', 'merge', 'done',
       'overview', 'hook', 'adr', 'exec', 'wt', 'recall', 'archive', 'doctor', 'verify',
-      'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint',
+      'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint', 'takeover',
       'ready', 'map', 'route', 'model-check', 'open',
     ].join(' '),
   );
@@ -3730,7 +3730,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.ok(codexHooks.hooks.SessionStart.some((e) => JSON.stringify(e).includes('adw-hook.mjs session-start')));
   assert.ok(codexHooks.hooks.UserPromptSubmit.some((e) => JSON.stringify(e).includes('adw-hook.mjs prompt-guard')));
 
-  const runHook = (mode, stdinObjOrRaw, extraArgs = []) => {
+  const runHook = (mode, stdinObjOrRaw, extraArgs = [], envOverrides = {}) => {
     const input =
       typeof stdinObjOrRaw === 'string'
         ? stdinObjOrRaw
@@ -3739,6 +3739,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
       cwd: f.root,
       input,
       encoding: 'utf8',
+      env: { ...process.env, ADW_CLIENT: 'Test', ...envOverrides },
     });
   };
 
@@ -3859,7 +3860,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(allowSrcWithPlan.status, 0, allowSrcWithPlan.stderr);
   writeFileSync(join(f.root, 'dirty.txt'), 'unlogged change\n');
 
-  const stopBlocked = runHook('stop', {});
+  const stopBlocked = runHook('stop', {}, [], { ADW_CLIENT: '', CODEX_THREAD_ID: 'test-thread' });
   assert.equal(stopBlocked.status, 2);
   assert.match(stopBlocked.stderr, /handoff/);
 
@@ -3868,6 +3869,22 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(handoffRes.status, 0, handoffRes.stderr);
   const stopAllowed = runHook('stop', {});
   assert.equal(stopAllowed.status, 0, stopAllowed.stderr);
+
+  const events = readFileSync(join(f.root, '.git', 'adw-telemetry.jsonl'), 'utf8')
+    .trim().split('\n').map(JSON.parse);
+  assert.equal(events.filter((event) => event.mode === 'stop').length, 1);
+  const stopEvent = events.at(-1);
+  assert.deepEqual(Object.keys(stopEvent), ['ts', 'mode', 'client', 'branch', 'reason']);
+  assert.ok(Number.isFinite(Date.parse(stopEvent.ts)));
+  assert.equal(stopEvent.client, 'Codex');
+  assert.equal(stopEvent.branch, 'feat/hook-test');
+  assert.match(stopEvent.reason, /handoff/);
+  const preToolEvents = events.slice(0, -1);
+  assert.ok(preToolEvents.every((event) => event.mode === 'pre-tool' && event.client === 'Test'));
+  assert.equal(preToolEvents.filter((event) => event.reason === 'malformed JSON stdin').length, 1);
+  const stats = f.run('stats', ['--compact'], [], { omitPlan: true });
+  assert.equal(stats.status, 0, stats.stderr);
+  assert.match(stats.stdout, new RegExp(`Hook blocks by client: Codex=1, Test=${preToolEvents.length}`));
 
   // tick --commit commits on Step tick
   const stepCommitRes = f.run('tick', ['--commit', 'Implement']);
@@ -4659,6 +4676,98 @@ if (process.env.ADW_ROLE === 'reviewer') {
   assert.equal(dryRunNoModels.status, 0, dryRunNoModels.stderr);
   assert.doesNotMatch(dryRunNoModels.stdout, /^Models:/m);
   assert.doesNotMatch(dryRunNoModels.stdout, /^Model:/m);
+});
+
+test('takeover summarizes the current worktree, pull requests, plans and blueprints', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local' });
+  const architecture = join(f.root, 'docs/architecture');
+  mkdirSync(architecture, { recursive: true });
+  writeFileSync(join(architecture, 'FO-Blueprint-Active.md'), '---\nstatus: active\n---\n# Active\n');
+  writeFileSync(join(architecture, 'FO-Blueprint-Done.md'), '---\nstatus: done\n---\n# Done\n');
+  writeFileSync(join(architecture, '_BLUEPRINT.template.md'), '# Template\n');
+  writeFileSync(f.plan, readFileSync(f.plan, 'utf8')
+    .replace('status: draft', 'status: in-progress\nbranch: feat/takeover')
+    + '\n## Progress log\n\n<!-- Progress log entries -->\n- Old entry\n- Latest entry\n');
+  f.git('init', '-b', 'feat/takeover');
+  f.git('add', '.');
+  f.git('commit', '-m', 'Initial fixture');
+  f.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  f.git('commit', '--allow-empty', '-m', 'Feature commit');
+  writeFileSync(join(f.root, 'dirty.txt'), 'uncommitted\n');
+
+  const result = f.run('takeover', [], [], {
+    omitPlan: true,
+    github: [[{ number: 12, title: 'Update takeover', headRefName: 'feat/takeover' }]],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(result.ghCalls, [['pr', 'list', '--state', 'open', '--json', 'number,title,headRefName']]);
+  assert.match(result.stdout, /^=== Session Takeover Brief ===/);
+  assert.match(result.stdout, /Branch: feat\/takeover/);
+  assert.match(result.stdout, /origin\/main: 0 behind, 1 ahead/);
+  assert.match(result.stdout, /Worktrees:\r?\n.*\[feat\/takeover\]/);
+  assert.match(result.stdout, /Dirty files: 1/);
+  assert.match(result.stdout, /#12 Update takeover \(feat\/takeover\)/);
+  assert.match(result.stdout, /Active plans:\r?\n  docs\/plans\/FO-Plan-Test.plan.md/);
+  assert.match(result.stdout, /Latest progress: - Latest entry/);
+  assert.match(result.stdout, /Active blueprints:\r?\n  docs\/architecture\/FO-Blueprint-Active.md/);
+  assert.doesNotMatch(result.stdout, /Old entry|FO-Blueprint-Done|_BLUEPRINT/);
+  assert.match(result.stdout, /Recommended next: Read docs\/plans\/FO-Plan-Test.plan.md/);
+
+  const unavailable = f.run('takeover', [], [], { omitPlan: true, github: [] });
+  assert.equal(unavailable.status, 0, unavailable.stderr);
+  assert.match(unavailable.stdout, /unavailable via gh/);
+  assert.match(unavailable.stdout, /Recommended next:/);
+});
+
+test('new --type Bug adds reproduction, root cause, and regression sections with or without a template', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local' });
+  for (const [topic, hasTemplate] of [['Bug-Fallback', false], ['Bug-Template', true]]) {
+    if (hasTemplate) {
+      copyFileSync(join(scripts, '../docs/plans/_template.plan.md'), join(f.root, 'docs/plans/_template.plan.md'));
+    }
+    const result = f.run('new', [topic, '--type', 'Bug'], [], { omitPlan: true });
+    assert.equal(result.status, 0, result.stderr);
+    const path = result.stdout.trim().replace(/^Created plan: /, '');
+    const plan = readFileSync(join(f.root, path), 'utf8');
+    assert.match(plan, /^## Reproduction \(Red Command\)$/m);
+    assert.match(plan, /^## Root Cause$/m);
+    assert.match(plan, /^## Regression Test$/m);
+  }
+});
+
+test('managed blueprint and ADR templates are bundled and scaffold with substituted values', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local' });
+  const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  for (const path of ['docs/architecture/_BLUEPRINT.template.md', 'docs/decisions/_ADR.template.md']) {
+    assert.ok(manifest.copy.includes(path));
+    mkdirSync(dirname(join(f.root, path)), { recursive: true });
+    copyFileSync(join(scripts, '..', path), join(f.root, path));
+  }
+  const blueprint = f.run('blueprint', ['Template Architecture', '--version', '2.0.0'], [], { omitPlan: true });
+  assert.equal(blueprint.status, 0, blueprint.stderr);
+  const bpPath = 'docs/architecture/FO-Blueprint-Template-Architecture.md';
+  const bpText = readFileSync(join(f.root, bpPath), 'utf8');
+  assert.match(bpText, /^title: Blueprint: Template Architecture$/m);
+  assert.match(bpText, /^version: 2\.0\.0$/m);
+  assert.match(bpText, /flowchart LR/);
+  assert.match(bpText, /^\| Slice \| Scope \| Dependencies \| Plan \|$/m);
+  assert.ok(bpText.includes(`--blueprint ${bpPath}`));
+  assert.doesNotMatch(bpText, /\{\{/);
+  const adr = f.run('adr', ['Template Decision', '--agent', 'Codex'], [], { omitPlan: true });
+  assert.equal(adr.status, 0, adr.stderr);
+  const adrText = readFileSync(join(f.root, 'docs/decisions/ADR-001-template-decision.md'), 'utf8');
+  assert.match(adrText, /^# ADR 001: Template Decision$/m);
+  assert.match(adrText, /\*\*Author:\*\* Codex/);
+  assert.match(adrText, /^## Options$/m);
+  assert.doesNotMatch(adrText, /\{\{/);
+});
+
+test('takeover skill is bundled and byte-identical across clients', () => {
+  const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  const paths = ['.agents/skills/takeover/SKILL.md', '.claude/skills/takeover/SKILL.md'];
+  for (const path of paths) assert.ok(manifest.copy.includes(path));
+  const [agents, claude] = paths.map((path) => readFileSync(join(scripts, '..', path)));
+  assert.deepEqual(agents, claude);
 });
 
 test('architecture blueprints: scaffold, list, new --blueprint, prime/step/pack surfacing, lint validation, and recall indexing', (t) => {

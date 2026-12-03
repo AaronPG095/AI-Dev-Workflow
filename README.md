@@ -118,6 +118,8 @@ Notion writes require the page to match the plan's Dev Ticket Key, Development l
 
 Run `node scripts/ticket.mjs hook install` to install git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan) and `pre-push` guardrails. Add `--agent-hooks` to wire 5 runtime events (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`) into `.claude/settings.json` and `.codex/hooks.json` (`scripts/install-global.mjs` also wires global `~/.codex/hooks.json`). With `prePushVerify` configured, the hook requires a clean checkout of the commit being pushed. Push different commits separately. The hook checks the checkout again after verification.
 
+Pre-tool and stop blocks (exit 2) append a best-effort JSONL record to `adw-telemetry.jsonl` in the current worktree's Git directory. Each record includes the timestamp, mode, client, branch, and reason. Client detection uses `ADW_CLIENT`, then `CODEX_THREAD_ID` for Codex, then `CLAUDE_CODE` for Claude, and otherwise records `Unknown`. When the file is present, `stats` shows all recorded blocks by client for the current worktree, including with `--compact`. With `--json`, the counts appear under `hookBlocksByClient`.
+
 ---
 
 ## Repository Structure
@@ -170,6 +172,10 @@ AI-Dev-Workflow/
 
 Requires **Node.js 22+**. When `<plan>` is omitted on a feature branch, `ticket.mjs` automatically resolves the active plan for the current branch.
 
+`blueprint` and `adr` use the repository's `docs/architecture/_BLUEPRINT.template.md` and `docs/decisions/_ADR.template.md` when present. The workflow bundle copies both templates. The blueprint includes a Mermaid diagram, PR slice table, invariants, and a place to quote approval. The ADR includes context, an options table, the decision, and consequences.
+
+`new --type Bug` adds **Reproduction (Red Command)**, **Root Cause**, and **Regression Test** sections to the plan.
+
 ```powershell
 # 1. Plan Scaffolding, Splitting & Ignition
 # Optional for new projects / multi-PR initiatives: scaffold, list, or inspect child-plan rollup status of architecture blueprints in docs/architecture/
@@ -218,6 +224,10 @@ node scripts/ticket.mjs defer 2 --reason "covered in follow-up"
 
 # Record structured handoff between AI models (Gemini -> Claude -> Codex)
 node scripts/ticket.mjs handoff --agent Gemini --done "Built parser" --next "Write tests" --open "none"
+
+# Print a 0-token takeover brief with the branch, origin/main divergence, worktrees,
+# dirty file count, open PRs (when gh is available), active plans and blueprints, and the next step
+node scripts/ticket.mjs takeover
 
 # Resume session with dirty tree check, optional baseline health check, and next pending action
 node scripts/ticket.mjs resume [--verify]

@@ -4,6 +4,7 @@
 //
 //   node scripts/ticket.mjs create [<plan>] --agent <Claude|Codex|Gemini|Other>   Development Task (To Do, stable key), URL written into the plan
 //   node scripts/ticket.mjs start  [<plan>]                                       Task -> Doing, branch + worktree recorded
+//   node scripts/ticket.mjs takeover                                             0-token session takeover brief
 //   node scripts/ticket.mjs log    [<plan>] --agent <client> --message "<text>"   handoff line in the plan's Progress log
 //   node scripts/ticket.mjs pack   [<plan>] [--base <ref>]                        0-token review packet (plan criteria + hygiene + filtered diff)
 //   node scripts/ticket.mjs review [<plan>] --agent <client> [--model <id>] --verdict <pass|warn|block> --summary "<text>"
@@ -1105,6 +1106,61 @@ function allPlans(root = repoRoot, plansDirRel = config.plansDir || 'docs/plans'
     .map((entry) => join(dir, entry.name))
     .filter((full) => readFileSync(full, 'utf8').startsWith('---'))
     .map((full) => worktreePlan(full, root, plansDirRel));
+}
+
+function architectureBlueprints() {
+  const dir = join(repoRoot, 'docs', 'architecture');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('_'))
+    .map((entry) => entry.name)
+    .sort()
+    .map((file) => {
+      const text = readFileSync(join(dir, file), 'utf8').replace(/\r\n/g, '\n');
+      const frontmatter = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] || '';
+      const meta = {};
+      for (const line of frontmatter.split('\n')) {
+        const idx = line.indexOf(':');
+        if (idx > 0) meta[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      }
+      return {
+        rel: `docs/architecture/${file}`,
+        title: meta.title || text.match(/^#\s+(.+)$/m)?.[1] || file,
+        status: meta.status || 'active',
+        version: meta.version,
+      };
+    });
+}
+
+function renderDocumentTemplate(path, values, fallback) {
+  if (!existsSync(path)) return fallback;
+  return readFileSync(path, 'utf8')
+    .replace(/^\{\{(\w+)\}\}(\r?\n)|\{\{(\w+)\}\}/gm, (placeholder, lineKey, eol, inlineKey) => {
+      const key = lineKey || inlineKey;
+      if (!Object.hasOwn(values, key)) return placeholder;
+      return values[key] ? values[key] + (eol || '') : '';
+    })
+    .trimEnd();
+}
+
+function hookBlocksByClient() {
+  const gitDir = git(['rev-parse', '--absolute-git-dir'], { allowFail: true });
+  if (!gitDir) return null;
+  try {
+    const counts = new Map();
+    const text = readFileSync(join(gitDir, 'adw-telemetry.jsonl'), 'utf8');
+    for (const line of text.split(/\r?\n/).filter(Boolean)) {
+      try {
+        const client = JSON.parse(line)?.client;
+        if (typeof client === 'string') counts.set(client, (counts.get(client) || 0) + 1);
+      } catch {
+        // A partial or malformed line should not hide the rest of the report.
+      }
+    }
+    return Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b)));
+  } catch {
+    return null;
+  }
 }
 
 function worktreeGit(dir, args) {
@@ -3242,6 +3298,7 @@ const commands = {
         'usage: node scripts/ticket.mjs new "<Topic>" [--type Feature|Bug|Refactor|Spike|Process|Docs] [--priority <p>] [--state <s>] [--due <YYYY-MM-DD>] [--branch]',
       );
     const type = opts.type || 'Feature';
+    const isBug = type.toLowerCase() === 'bug';
     const isSpike = type.toLowerCase() === 'spike';
     const isRefactor = type.toLowerCase() === 'refactor';
     const topic = rawTopic.replace(/^["']|["']$/g, '').trim();
@@ -3496,6 +3553,25 @@ const commands = {
       ].join('\n');
     }
 
+    if (isBug) {
+      const bugSections = [
+        '## Reproduction (Red Command)',
+        '',
+        'Record the command and its failing result.',
+        '',
+        '## Root Cause',
+        '',
+        'Identify the cause and the conditions that trigger it.',
+        '',
+        '## Regression Test',
+        '',
+        'Record the regression test and its passing result after the fix.',
+      ].join('\n');
+      content = /^## Acceptance criteria\s*$/m.test(content)
+        ? content.replace(/^## Acceptance criteria/m, `${bugSections}\n\n## Acceptance criteria`)
+        : `${content.trimEnd()}\n\n${bugSections}\n`;
+    }
+
     if (opts.create || opts.start) {
       content = content
         .replace(/<Compacted research:[^>]*>/g, 'None noted.')
@@ -3532,6 +3608,66 @@ const commands = {
     if (opts.start) {
       opts.files = [relPath];
       await commands.start();
+    }
+  },
+
+  async takeover() {
+    const branch = git(['symbolic-ref', '--short', 'HEAD'], { allowFail: true }) || '(detached)';
+    const divergence = git(['rev-list', '--left-right', '--count', 'origin/main...HEAD'], {
+      allowFail: true,
+    });
+    const [behind, ahead] = divergence.split(/\s+/);
+    const worktrees = git(['worktree', 'list'], { allowFail: true });
+    const status = git(['--no-optional-locks', 'status', '--porcelain', '--untracked-files=all'], {
+      allowFail: true,
+    });
+    const dirtyCount = status ? status.split(/\r?\n/).length : 0;
+    const activePlans = allPlans().filter((plan) => plan.meta.status === 'in-progress');
+    const activeBlueprints = architectureBlueprints().filter((blueprint) => blueprint.status === 'active');
+
+    console.log('=== Session Takeover Brief ===');
+    console.log(`Branch: ${branch}`);
+    console.log(`origin/main: ${divergence ? `${behind} behind, ${ahead} ahead` : 'comparison unavailable'}`);
+    console.log(`Worktrees:\n${worktrees || '  (unavailable)'}`);
+    console.log(`Dirty files: ${dirtyCount}`);
+    console.log('Open PRs:');
+    try {
+      const pulls = JSON.parse(execFileSync('gh', ['pr', 'list', '--state', 'open', '--json', 'number,title,headRefName'], {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+        timeout: 5000,
+      }));
+      if (!pulls.length) console.log('  (none)');
+      for (const pr of pulls) console.log(`  #${pr.number} ${pr.title} (${pr.headRefName})`);
+    } catch {
+      console.log('  (unavailable via gh)');
+    }
+    console.log('Active plans:');
+    if (!activePlans.length) console.log('  (none)');
+    for (const plan of activePlans) {
+      const latest = (section(plan.body, 'Progress log') || '')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .at(-1);
+      console.log(`  ${plan.rel} (${plan.meta.branch || 'branch unset'})`);
+      console.log(`    Latest progress: ${latest || '(none)'}`);
+    }
+    console.log('Active blueprints:');
+    if (!activeBlueprints.length) console.log('  (none)');
+    for (const blueprint of activeBlueprints) console.log(`  ${blueprint.rel}`);
+
+    const currentPlan = activePlans.find((plan) => plan.meta.branch === branch)
+      || activePlans.find((plan) => !plan.meta.branch);
+    if (currentPlan) {
+      console.log(`Recommended next: Read ${currentPlan.rel} and continue at its first open step or verify it for review.`);
+    } else if (activePlans.length) {
+      const plan = activePlans[0];
+      console.log(`Recommended next: Read ${plan.rel} and locate its branch ${plan.meta.branch} in the worktree list.`);
+    } else {
+      console.log(`Recommended next: ${dirtyCount ? 'Inspect the dirty files with git status --short.' : 'Run node scripts/ticket.mjs ready to find a plan to start.'}`);
     }
   },
 
@@ -5827,33 +5963,17 @@ const commands = {
     }
 
     if (!rawTopic || rawTopic.trim().toLowerCase() === 'list') {
-      const files = existsSync(archDir)
-        ? readdirSync(archDir)
-            .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
-            .sort()
-        : [];
-      if (!files.length) {
+      const blueprints = architectureBlueprints();
+      if (!blueprints.length) {
         console.log(
           'No architecture blueprints found in docs/architecture/. Create one with: node scripts/ticket.mjs blueprint "<Topic>" [--version <ver>]',
         );
         return;
       }
-      console.log(`=== Architecture Blueprints (${files.length}) ===`);
-      for (const f of files) {
-        const text = readFileSync(join(archDir, f), 'utf8').replace(/\r\n/g, '\n');
-        const fm = text.match(/^---\n([\s\S]*?)\n---\n/);
-        const meta = {};
-        if (fm) {
-          for (const line of fm[1].split('\n')) {
-            const idx = line.indexOf(':');
-            if (idx > 0) meta[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
-          }
-        }
-        const heading = (text.match(/^#\s+(.+)$/m) || [])[1] || '';
-        const title = meta.title || heading || f;
-        const status = meta.status || 'active';
-        const verPart = meta.version ? ` | version: ${meta.version}` : '';
-        console.log(`- docs/architecture/${f} | status: ${status}${verPart} | ${title}`);
+      console.log(`=== Architecture Blueprints (${blueprints.length}) ===`);
+      for (const { rel, title, status, version } of blueprints) {
+        const verPart = version ? ` | version: ${version}` : '';
+        console.log(`- ${rel} | status: ${status}${verPart} | ${title}`);
       }
       return;
     }
@@ -5875,13 +5995,14 @@ const commands = {
         ? String(opts.version).replace(/^["']|["']$/g, '').trim()
         : '';
     const plannerModel = resolveRoleModel('planner');
-    const content = [
+    const date = today();
+    const fallback = [
       '---',
       `title: Blueprint: ${topic}`,
       'status: active',
       ...(version ? [`version: ${version}`] : []),
       ...(plannerModel ? [`plannerModel: ${plannerModel}`] : []),
-      `created: ${today()}`,
+      `created: ${date}`,
       '---',
       `# Architecture Blueprint: ${topic}`,
       '',
@@ -5906,6 +6027,13 @@ const commands = {
       '',
       '<Links to ADRs (`ticket.mjs adr`), evolved boundaries, and slice completion notes.>',
     ].join('\n');
+    const content = renderDocumentTemplate(join(archDir, '_BLUEPRINT.template.md'), {
+      topic,
+      versionLine: version ? `version: ${version}` : '',
+      plannerModelLine: plannerModel ? `plannerModel: ${plannerModel}` : '',
+      date,
+      path: relPath,
+    }, fallback);
 
     mkdirSync(dirname(fullPath), { recursive: true });
     writeFileSync(fullPath, `${content}\n`, 'utf8');
@@ -5947,11 +6075,12 @@ const commands = {
     const relPath = join('docs', 'decisions', filename).replace(/\\/g, '/');
 
     const agent = opts.agent || process.env.AI_CLIENT || 'Gemini';
-    const content = [
+    const date = today();
+    const fallback = [
       `# ADR ${numStr}: ${title}`,
       '',
       `- **Status:** Accepted`,
-      `- **Date:** ${today()}`,
+      `- **Date:** ${date}`,
       `- **Author:** ${agent}`,
       `- **Deciders:** Aaron, ${agent}`,
       '',
@@ -5970,8 +6099,14 @@ const commands = {
       '- <What constraints or follow-ups does this introduce?>',
       '',
     ].join('\n');
+    const content = renderDocumentTemplate(join(decisionsDir, '_ADR.template.md'), {
+      number: numStr,
+      title,
+      date,
+      agent,
+    }, fallback.trimEnd());
 
-    writeFileSync(fullPath, content, 'utf8');
+    writeFileSync(fullPath, `${content}\n`, 'utf8');
     console.log(`Created ADR: ${relPath}`);
   },
 
@@ -7376,11 +7511,17 @@ const commands = {
         allOverlaps: Boolean(opts.allOverlaps),
       }),
     );
+    const hookCounts = hookBlocksByClient();
+    const telemetry = hookCounts ? { hookBlocksByClient: hookCounts } : {};
+    if (hookCounts && !opts.json) {
+      const summary = Object.entries(hookCounts).map(([client, count]) => `${client}=${count}`).join(', ');
+      console.log(`Hook blocks by client: ${summary || 'none'}`);
+    }
 
     if (perRepo.length === 1) {
       const s = perRepo[0];
       if (opts.json) {
-        return console.log(JSON.stringify(s, null, 2));
+        return console.log(JSON.stringify({ ...s, ...telemetry }, null, 2));
       }
       if (opts.compact) {
         printTable(
@@ -7456,6 +7597,7 @@ const commands = {
 
     const fleetSummary = {
       fleet: true,
+      ...telemetry,
       days,
       repoCount: perRepo.length,
       totalPlans,
