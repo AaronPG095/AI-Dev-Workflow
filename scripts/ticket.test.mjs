@@ -4261,7 +4261,7 @@ test('T3.5: verify --pre-push, prePushVerify hook/doctor, merge local Notion clo
 
   const older = f.git('rev-parse', 'HEAD');
   f.git('add', 'scripts/ticket.config.json');
-  f.git('commit', '-m', 'enable pre-push verification');
+  f.git('commit', '--no-verify', '-m', 'enable pre-push verification');
   const head = f.git('rev-parse', 'HEAD');
   const invokeVerify = (sha) => f.run('verify', ['--pre-push', '--pushed-head', sha], [], { omitPlan: true });
   const exact = invokeVerify(head);
