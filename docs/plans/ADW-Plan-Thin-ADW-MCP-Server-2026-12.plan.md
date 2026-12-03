@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Thin ADW MCP Server
 ticket: local://ADW:ADW-Plan-Thin-ADW-MCP-Server-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 01a23c42-13c8-7e43-9b68-bee39cf938aa
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: a584288499bc67c4d1381db2264cc60bf1f9ab1c332941f2a94008eabfe5d00b
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/75
 ---
 # Thin ADW MCP Server
 
