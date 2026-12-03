@@ -2,7 +2,7 @@
 // Installs or checks the universal `adw` CLI and global skill links for
 // Antigravity (~/.gemini/config/skills), Claude (~/.claude/skills), and Codex (~/.agents/skills).
 
-import { existsSync, lstatSync, mkdirSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -115,6 +115,75 @@ for (const root of SKILL_ROOTS) {
     }
     console.log(`${dryRun ? '[dry-run] ' : '[LINKED] '}${dest} -> ${target}`);
   }
+}
+
+// 3. Global Codex hooks (~/.codex/hooks.json)
+const codexHooksPath = join(home, '.codex', 'hooks.json');
+const hookScript = join(workflowRoot, 'scripts', 'hooks', 'adw-hook.mjs').replace(/\\/g, '/');
+const HOOK_SPEC = [
+  { event: 'SessionStart', matcher: 'startup|resume', sub: 'session-start' },
+  { event: 'UserPromptSubmit', matcher: '', sub: 'prompt-guard' },
+  { event: 'PreToolUse', matcher: '*', sub: 'pre-tool' },
+  { event: 'PostToolUse', matcher: 'Edit|Write|MultiEdit|apply_patch', sub: 'post-tool' },
+  { event: 'Stop', matcher: '*', sub: 'stop' },
+];
+const isAdwEntry = (e) =>
+  e &&
+  typeof e === 'object' &&
+  ((typeof e.command === 'string' && e.command.includes('adw-hook.mjs')) ||
+    (Array.isArray(e.hooks) && e.hooks.some((h) => typeof h?.command === 'string' && h.command.includes('adw-hook.mjs'))));
+
+let codexCfg = {};
+if (existsSync(codexHooksPath)) {
+  try {
+    codexCfg = JSON.parse(readFileSync(codexHooksPath, 'utf8'));
+  } catch {
+    codexCfg = {};
+  }
+}
+if (!codexCfg || typeof codexCfg !== 'object' || Array.isArray(codexCfg)) codexCfg = {};
+const existingCodexHooks =
+  codexCfg.hooks && typeof codexCfg.hooks === 'object' && !Array.isArray(codexCfg.hooks)
+    ? { ...codexCfg.hooks }
+    : {};
+
+if (checkOnly) {
+  const wired = HOOK_SPEC.filter(
+    ({ event }) => Array.isArray(existingCodexHooks[event]) && existingCodexHooks[event].some(isAdwEntry),
+  );
+  if (wired.length === HOOK_SPEC.length) {
+    console.log(`[OK] ${codexHooksPath} (${wired.length}/${HOOK_SPEC.length} events)`);
+  } else {
+    console.log(`[MISSING] ${codexHooksPath} (${wired.length}/${HOOK_SPEC.length} events)`);
+    issues++;
+  }
+} else if (uninstall) {
+  for (const { event } of HOOK_SPEC) {
+    if (!Array.isArray(existingCodexHooks[event])) continue;
+    const rem = existingCodexHooks[event].filter((e) => !isAdwEntry(e));
+    if (rem.length) existingCodexHooks[event] = rem;
+    else delete existingCodexHooks[event];
+  }
+  if (Object.keys(existingCodexHooks).length) codexCfg.hooks = existingCodexHooks;
+  else delete codexCfg.hooks;
+  if (existsSync(codexHooksPath)) {
+    if (!dryRun) writeFileSync(codexHooksPath, `${JSON.stringify(codexCfg, null, 2)}\n`, 'utf8');
+    console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${codexHooksPath}`);
+  }
+} else {
+  for (const { event, matcher, sub } of HOOK_SPEC) {
+    const prev = Array.isArray(existingCodexHooks[event]) ? existingCodexHooks[event].filter((e) => !isAdwEntry(e)) : [];
+    const entry = { hooks: [{ type: 'command', command: `node "${hookScript}" ${sub}` }] };
+    if (matcher) entry.matcher = matcher;
+    prev.push(entry);
+    existingCodexHooks[event] = prev;
+  }
+  codexCfg.hooks = existingCodexHooks;
+  if (!dryRun) {
+    mkdirSync(dirname(codexHooksPath), { recursive: true });
+    writeFileSync(codexHooksPath, `${JSON.stringify(codexCfg, null, 2)}\n`, 'utf8');
+  }
+  console.log(`${dryRun ? '[dry-run] ' : '[LINKED] '}${codexHooksPath} (${HOOK_SPEC.length}/${HOOK_SPEC.length} events)`);
 }
 
 if (checkOnly && issues > 0) {

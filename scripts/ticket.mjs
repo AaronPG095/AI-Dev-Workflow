@@ -1675,14 +1675,14 @@ function readRepoConfig(dir) {
   }
 }
 
-function resolveHookPath(dir = repoRoot) {
+function resolveHookPath(dir = repoRoot, hookName = 'pre-push') {
   let gitDir;
   try {
     gitDir = git(['rev-parse', '--git-path', 'hooks'], { cwd: dir });
   } catch {
     gitDir = join(dir, '.git', 'hooks');
   }
-  return resolve(dir, gitDir, 'pre-push');
+  return resolve(dir, gitDir, hookName);
 }
 
 function resolveRepoActivePlan(dir, branch, repoCfg = {}) {
@@ -5341,78 +5341,86 @@ const commands = {
     };
 
     const manageAgentHooks = (dir, label) => {
-      const settingsPath = join(dir, '.claude', 'settings.json');
-      let settings = {};
-      if (existsSync(settingsPath)) {
-        try {
-          settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
-        } catch (err) {
-          fail(`${label}invalid JSON in ${settingsPath}: ${err.message}`);
-        }
-      }
-      if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
-        settings = {};
-      }
-      const existingHooks =
-        settings.hooks && typeof settings.hooks === 'object' && !Array.isArray(settings.hooks)
-          ? { ...settings.hooks }
-          : {};
-
       const spec = [
+        { event: 'SessionStart', matcher: 'startup|resume', sub: 'session-start' },
+        { event: 'UserPromptSubmit', matcher: '', sub: 'prompt-guard' },
         { event: 'PreToolUse', matcher: '*', sub: 'pre-tool' },
-        { event: 'PostToolUse', matcher: 'Edit|Write|MultiEdit', sub: 'post-tool' },
+        { event: 'PostToolUse', matcher: 'Edit|Write|MultiEdit|apply_patch', sub: 'post-tool' },
         { event: 'Stop', matcher: '*', sub: 'stop' },
       ];
+      const targets = [
+        join(dir, '.claude', 'settings.json'),
+        join(dir, '.codex', 'hooks.json'),
+      ];
 
-      if (action === 'install') {
-        for (const { event, matcher, sub } of spec) {
-          const prevList = Array.isArray(existingHooks[event])
-            ? existingHooks[event].filter((e) => !isAdwHookEntry(e))
-            : [];
-          prevList.push({
-            matcher,
-            hooks: [
-              {
-                type: 'command',
-                command: `node scripts/hooks/adw-hook.mjs ${sub}`,
-              },
-            ],
-          });
-          existingHooks[event] = prevList;
-        }
-        settings.hooks = existingHooks;
-        mkdirSync(dirname(settingsPath), { recursive: true });
-        writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
-        console.log(`${label}Agent runtime hooks installed: ${settingsPath}`);
-      } else if (action === 'uninstall') {
-        for (const { event } of spec) {
-          if (!Array.isArray(existingHooks[event])) continue;
-          const remaining = existingHooks[event].filter((e) => !isAdwHookEntry(e));
-          if (remaining.length) existingHooks[event] = remaining;
-          else delete existingHooks[event];
-        }
-        if (Object.keys(existingHooks).length) {
-          settings.hooks = existingHooks;
-        } else {
-          delete settings.hooks;
-        }
+      for (const settingsPath of targets) {
+        let settings = {};
         if (existsSync(settingsPath)) {
-          writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
-          console.log(`${label}Agent runtime hooks removed from ${settingsPath}`);
-        } else {
-          console.log(`${label}Agent runtime hooks not present: ${settingsPath}`);
+          try {
+            settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+          } catch (err) {
+            fail(`${label}invalid JSON in ${settingsPath}: ${err.message}`);
+          }
         }
-      } else {
-        const wired = spec.filter(
-          ({ event }) =>
-            Array.isArray(existingHooks[event]) &&
-            existingHooks[event].some((e) => isAdwHookEntry(e)),
-        );
-        console.log(
-          wired.length === spec.length
-            ? `${label}Agent runtime hooks installed (${wired.length}/${spec.length} events) in ${settingsPath}`
-            : `${label}Agent runtime hooks NOT fully installed (${wired.length}/${spec.length} events). Run 'node scripts/ticket.mjs hook install --agent-hooks'.`,
-        );
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+          settings = {};
+        }
+        const existingHooks =
+          settings.hooks && typeof settings.hooks === 'object' && !Array.isArray(settings.hooks)
+            ? { ...settings.hooks }
+            : {};
+
+        if (action === 'install') {
+          for (const { event, matcher, sub } of spec) {
+            const prevList = Array.isArray(existingHooks[event])
+              ? existingHooks[event].filter((e) => !isAdwHookEntry(e))
+              : [];
+            const entry = {
+              hooks: [
+                {
+                  type: 'command',
+                  command: `node scripts/hooks/adw-hook.mjs ${sub}`,
+                },
+              ],
+            };
+            if (matcher) entry.matcher = matcher;
+            prevList.push(entry);
+            existingHooks[event] = prevList;
+          }
+          settings.hooks = existingHooks;
+          mkdirSync(dirname(settingsPath), { recursive: true });
+          writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+          console.log(`${label}Agent runtime hooks installed: ${settingsPath}`);
+        } else if (action === 'uninstall') {
+          for (const { event } of spec) {
+            if (!Array.isArray(existingHooks[event])) continue;
+            const remaining = existingHooks[event].filter((e) => !isAdwHookEntry(e));
+            if (remaining.length) existingHooks[event] = remaining;
+            else delete existingHooks[event];
+          }
+          if (Object.keys(existingHooks).length) {
+            settings.hooks = existingHooks;
+          } else {
+            delete settings.hooks;
+          }
+          if (existsSync(settingsPath)) {
+            writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+            console.log(`${label}Agent runtime hooks removed from ${settingsPath}`);
+          } else {
+            console.log(`${label}Agent runtime hooks not present: ${settingsPath}`);
+          }
+        } else {
+          const wired = spec.filter(
+            ({ event }) =>
+              Array.isArray(existingHooks[event]) &&
+              existingHooks[event].some((e) => isAdwHookEntry(e)),
+          );
+          console.log(
+            wired.length === spec.length
+              ? `${label}Agent runtime hooks installed (${wired.length}/${spec.length} events) in ${settingsPath}`
+              : `${label}Agent runtime hooks NOT fully installed (${wired.length}/${spec.length} events) in ${settingsPath}. Run 'node scripts/ticket.mjs hook install --agent-hooks'.`,
+          );
+        }
       }
     };
 
@@ -5426,8 +5434,54 @@ const commands = {
         return;
       }
 
+      const preCommitPath = resolveHookPath(dir, 'pre-commit');
       if (action === 'install') {
         mkdirSync(dirname(hookPath), { recursive: true });
+        const preCommitScript = [
+          '#!/bin/sh',
+          '# AI-Dev-Workflow pre-commit hook: blocks commits on protected branches and non-trivial commits without an active plan',
+          '',
+          'if [ "$ADW_NO_PLAN" = "1" ] || [ "$GIT_ALLOW_PROTECTED_COMMIT" = "1" ]; then',
+          '  exit 0',
+          'fi',
+          '',
+          'node -e "',
+          "const fs = require('fs');",
+          "const path = require('path');",
+          "const { execFileSync } = require('child_process');",
+          "const git = (a) => execFileSync('git', a, { encoding: 'utf8' }).trim();",
+          "let cfg = {}; try { cfg = JSON.parse(fs.readFileSync('scripts/ticket.config.json', 'utf8')); } catch {}",
+          "const pb = Array.isArray(cfg.protectedBranches) && cfg.protectedBranches.length ? cfg.protectedBranches : ['main', 'master', 'develop'];",
+          "const cur = git(['rev-parse', '--abbrev-ref', 'HEAD']);",
+          "if (pb.includes(cur)) { console.error('BLOCKED: Direct commit to protected branch [' + cur + '] is disallowed by AI-Dev-Workflow. Create a feature branch or set GIT_ALLOW_PROTECTED_COMMIT=1.'); process.exit(1); }",
+          "const staged = git(['diff', '--cached', '--name-status']).split(/\\r?\\n/).filter(Boolean).map(l => { const [st, ...rest] = l.split(/\\t/); return { st, file: rest.pop() || '' }; });",
+          "if (!staged.length) process.exit(0);",
+          "const isPlanOnly = staged.every(s => /^(docs\\/plans|docs\\/architecture|docs\\/decisions)\\/|^docs\\/(_ROADMAP\\.template|ROADMAP)\\.md$/.test(s.file));",
+          "if (isPlanOnly) process.exit(0);",
+          "const maxLines = cfg.noPlan?.maxChangedLines ?? 40;",
+          "const noNewUnder = Array.isArray(cfg.noPlan?.noNewFilesUnder) && cfg.noPlan.noNewFilesUnder.length ? cfg.noPlan.noNewFilesUnder : ['src'];",
+          "let lines = 0; for (const row of git(['diff', '--cached', '--numstat']).split(/\\r?\\n/).filter(Boolean)) { const [a, d] = row.split(/\\t/); lines += (parseInt(a, 10) || 0) + (parseInt(d, 10) || 0); }",
+          "const hasNewSrc = staged.some(s => s.st.startsWith('A') && noNewUnder.some(dir => s.file.startsWith(dir.replace(/\\/+$/, '') + '/')));",
+          "if (lines <= maxLines && !hasNewSrc) process.exit(0);",
+          "const plansDir = cfg.plansDir || 'docs/plans';",
+          "let hasActive = false;",
+          "if (fs.existsSync(plansDir)) {",
+          "  for (const name of fs.readdirSync(plansDir)) {",
+          "    if (!name.endsWith('.plan.md') || name.startsWith('_')) continue;",
+          "    const body = fs.readFileSync(path.join(plansDir, name), 'utf8');",
+          "    if (!/^status:\\s*in-progress\\s*$/im.test(body)) continue;",
+          "    const bm = body.match(/^branch:\\s*(.+)\\s*$/im);",
+          "    if (!bm || bm[1].trim() === cur) { hasActive = true; break; }",
+          "  }",
+          "}",
+          "if (!hasActive) { console.error('BLOCKED: Non-trivial commit requires an active in-progress plan on [' + cur + ']. Run adw new -> create -> start, or set ADW_NO_PLAN=1 for trivial no-plan edits.'); process.exit(1); }",
+          '"',
+          'rc=$?',
+          'if [ $rc -ne 0 ]; then exit $rc; fi',
+          'exit 0',
+        ].join('\n');
+        writeFileSync(preCommitPath, `${preCommitScript}\n`, { mode: 0o755 });
+        console.log(`${label}Pre-commit hook installed: ${preCommitPath}`);
       const script = [
         '#!/bin/sh',
         '# AI-Dev-Workflow pre-push hook: guardrails against direct push to protected branches',
@@ -5504,6 +5558,12 @@ const commands = {
         writeFileSync(hookPath, `${script}\n`, { mode: 0o755 });
         console.log(`${label}Pre-push hook installed: ${hookPath}`);
       } else if (action === 'uninstall') {
+        if (existsSync(preCommitPath)) {
+          unlinkSync(preCommitPath);
+          console.log(`${label}Pre-commit hook removed: ${preCommitPath}`);
+        } else {
+          console.log(`${label}Pre-commit hook not present: ${preCommitPath}`);
+        }
         if (existsSync(hookPath)) {
           unlinkSync(hookPath);
           console.log(`${label}Pre-push hook removed: ${hookPath}`);
@@ -5511,6 +5571,11 @@ const commands = {
           console.log(`${label}Pre-push hook not present: ${hookPath}`);
         }
       } else if (action === 'status') {
+        console.log(
+          existsSync(preCommitPath)
+            ? `${label}Pre-commit hook is installed at ${preCommitPath}`
+            : `${label}Pre-commit hook is NOT installed. Run 'node scripts/ticket.mjs hook install' to install.`,
+        );
         console.log(
           existsSync(hookPath)
             ? `${label}Pre-push hook is installed at ${hookPath}`

@@ -3725,7 +3725,10 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
 
   const statusRes = f.run('hook', ['status', '--agent-hooks'], [], { omitPlan: true });
   assert.equal(statusRes.status, 0, statusRes.stderr);
-  assert.match(statusRes.stdout, /installed \(3\/3 events\)/);
+  assert.match(statusRes.stdout, /installed \(5\/5 events\)/);
+  const codexHooks = JSON.parse(readFileSync(join(f.root, '.codex/hooks.json'), 'utf8'));
+  assert.ok(codexHooks.hooks.SessionStart.some((e) => JSON.stringify(e).includes('adw-hook.mjs session-start')));
+  assert.ok(codexHooks.hooks.UserPromptSubmit.some((e) => JSON.stringify(e).includes('adw-hook.mjs prompt-guard')));
 
   const runHook = (mode, stdinObjOrRaw, extraArgs = []) => {
     const input =
@@ -3743,7 +3746,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(runHook('pre-tool', '{bad json').status, 0);
   assert.equal(runHook('pre-tool', '{bad json', ['--strict']).status, 2);
 
-  // pre-tool: block direct checkbox edit on .plan.md
+  // pre-tool: block direct checkbox edit on .plan.md (Claude Edit + Codex apply_patch)
   const blockCheckbox = runHook('pre-tool', {
     tool_name: 'Edit',
     tool_input: {
@@ -3754,6 +3757,43 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(blockCheckbox.status, 2);
   assert.match(blockCheckbox.stderr, /Direct edits to plan checkboxes/);
+
+  const blockPatchCheckbox = runHook('pre-tool', {
+    tool_name: 'apply_patch',
+    tool_input: '*** Begin Patch\n*** Update File: docs/plans/FO-Plan-Test.plan.md\n@@\n-- [ ] First criterion\n+- [x] First criterion\n*** End Patch',
+  });
+  assert.equal(blockPatchCheckbox.status, 2);
+  assert.match(blockPatchCheckbox.stderr, /Direct edits to plan checkboxes/);
+
+  // pre-tool: block source file edit on protected branch / without active plan, allow with ADW_NO_PLAN=1
+  const blockSrcOnMain = runHook('pre-tool', {
+    tool_name: 'Edit',
+    tool_input: { file_path: 'src/app.js', old_string: 'a', new_string: 'b' },
+  });
+  assert.equal(blockSrcOnMain.status, 2);
+  assert.match(blockSrcOnMain.stderr, /requires a feature branch and an active `in-progress` plan/);
+
+  const allowNoPlanEnv = spawnSync(process.execPath, [hookDest, 'pre-tool'], {
+    cwd: f.root,
+    input: JSON.stringify({ tool_name: 'Edit', tool_input: { file_path: 'src/app.js', old_string: 'a', new_string: 'b' } }),
+    encoding: 'utf8',
+    env: { ...process.env, ADW_NO_PLAN: '1' },
+  });
+  assert.equal(allowNoPlanEnv.status, 0, allowNoPlanEnv.stderr);
+
+  const allowRoadmapOnMain = runHook('pre-tool', {
+    tool_name: 'Edit',
+    tool_input: { file_path: 'docs/ROADMAP.md', old_string: 'a', new_string: 'b' },
+  });
+  assert.equal(allowRoadmapOnMain.status, 0, allowRoadmapOnMain.stderr);
+
+  // session-start and prompt-guard output live branch/plan/response-style reminders
+  const ssRes = runHook('session-start', {});
+  assert.equal(ssRes.status, 0);
+  assert.match(ssRes.stdout, /Active plan: NONE/);
+  const pgRes = runHook('prompt-guard', {});
+  assert.equal(pgRes.status, 0);
+  assert.match(pgRes.stdout, /grill-me/);
 
   // pre-tool: allow prose edit in Notes on .plan.md
   const allowProse = runHook('pre-tool', {
@@ -3805,6 +3845,12 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
       .replace('status: draft', 'status: in-progress')
       .replace('- [x] Implement', '- [ ] Implement'),
   );
+  // pre-tool: allow source file edit on feature branch with active in-progress plan
+  const allowSrcWithPlan = runHook('pre-tool', {
+    tool_name: 'Edit',
+    tool_input: { file_path: 'src/app.js', old_string: 'a', new_string: 'b' },
+  });
+  assert.equal(allowSrcWithPlan.status, 0, allowSrcWithPlan.stderr);
   writeFileSync(join(f.root, 'dirty.txt'), 'unlogged change\n');
 
   const stopBlocked = runHook('stop', {});
@@ -4221,7 +4267,7 @@ test('T3.5: verify --pre-push, prePushVerify hook/doctor, merge local Notion clo
 
   const older = f.git('rev-parse', 'HEAD');
   f.git('add', 'scripts/ticket.config.json');
-  f.git('commit', '-m', 'enable pre-push verification');
+  f.git('commit', '--no-verify', '-m', 'enable pre-push verification');
   const head = f.git('rev-parse', 'HEAD');
   const invokeVerify = (sha) => f.run('verify', ['--pre-push', '--pushed-head', sha], [], { omitPlan: true });
   const exact = invokeVerify(head);
