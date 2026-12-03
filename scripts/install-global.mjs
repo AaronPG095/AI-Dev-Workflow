@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Installs or checks the universal `adw` CLI and global skill links for
+// Installs or checks the `adw` and `adw-mcp` binaries and global skill links for
 // Antigravity (~/.gemini/config/skills), Claude (~/.claude/skills), and Codex (~/.agents/skills).
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -37,22 +37,24 @@ function runNpm(npmArgs) {
 
 let issues = 0;
 
-// 1. Global `adw` binary
+// 1. Global binaries
 if (checkOnly) {
-  const probe = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', ['adw'], {
-    encoding: 'utf8',
-  });
-  if (probe.status === 0) {
-    console.log(`[OK] adw on PATH: ${probe.stdout.trim().split(/\r?\n/)[0]}`);
-  } else {
-    console.log('[MISSING] adw not found on PATH');
-    issues++;
+  for (const bin of ['adw', 'adw-mcp']) {
+    const probe = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [bin], {
+      encoding: 'utf8',
+    });
+    if (probe.status === 0) {
+      console.log(`[OK] ${bin} on PATH: ${probe.stdout.trim().split(/\r?\n/)[0]}`);
+    } else {
+      console.log(`[MISSING] ${bin} not found on PATH`);
+      issues++;
+    }
   }
 } else if (uninstall) {
   if (!dryRun) {
     const res = runNpm(['unlink', '-g', 'ai-dev-workflow']);
     if (res.status !== 0) console.warn(`npm unlink warning: ${res.stderr || res.stdout}`);
-    else console.log('[REMOVED] global adw link');
+    else console.log('[REMOVED] global adw and adw-mcp links');
   } else {
     console.log('[dry-run] npm unlink -g ai-dev-workflow');
   }
@@ -64,6 +66,7 @@ if (checkOnly) {
       process.exit(1);
     }
     console.log(`[LINKED] adw -> ${join(workflowRoot, 'scripts', 'adw.mjs')}`);
+    console.log(`[LINKED] adw-mcp -> ${join(workflowRoot, 'scripts', 'mcp', 'adw-mcp.mjs')}`);
   } else {
     console.log(`[dry-run] npm link in ${workflowRoot}`);
   }

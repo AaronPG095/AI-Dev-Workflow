@@ -379,6 +379,36 @@ The Codex profile uses Sol Medium for planning, independent review, and broad ch
 
 ---
 
+## ADW MCP server (`adw-mcp`)
+
+`adw-mcp` runs the workflow over stdio with Node.js 22+ and zero npm dependencies. `node scripts/install-global.mjs` links it alongside `adw`. The client examples below launch the script directly.
+
+- Tools: `adw_status`, `adw_plan`, `adw_tick`, `adw_review`, `adw_ship`, and `adw_roadmap`.
+- Live Markdown resources: `adw://rules/workflow`, `adw://rules/response-style`, `adw://templates/plan`, and `adw://templates/roadmap`.
+
+Replace `/absolute/path/AI-Dev-Workflow` with the path to your workflow checkout. Pass the target repo’s absolute path as the tool’s `cwd` when it differs from the server’s working directory. Use `args` for additional CLI arguments, such as `["--compact"]` for `adw_status` with `action: "doctor"`.
+
+For Codex, add this entry to `~/.codex/config.toml`. [Codex MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+
+```toml
+[mcp_servers.adw]
+command = "node"
+args = ["/absolute/path/AI-Dev-Workflow/scripts/mcp/adw-mcp.mjs"]
+```
+
+For Claude Code, use the project’s `.mcp.json`. For Antigravity, use `~/.gemini/config/mcp_config.json`. [Claude Code MCP configuration](https://code.claude.com/docs/en/mcp), [Antigravity MCP configuration](https://antigravity.google/docs/mcp)
+
+```json
+{
+  "mcpServers": {
+    "adw": {
+      "command": "node",
+      "args": ["/absolute/path/AI-Dev-Workflow/scripts/mcp/adw-mcp.mjs"]
+    }
+  }
+}
+```
+
 ## Cross-Machine Syncing & Downstream Repositories
 
 ### Remote Sync (Any Machine, Zero Local Sibling Dependencies)
