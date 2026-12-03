@@ -122,6 +122,20 @@ Pre-tool and stop blocks (exit 2) append a best-effort JSONL record to `adw-tele
 
 ---
 
+### Approval Shorthand
+
+| Reply | Authorized workflow |
+|---|---|
+| `Approved` | Implement, run independent review, and open the PR. |
+| `Approved + merge` | Complete the above, merge after the gates pass, and close the ticket. |
+| `Approved + fleet` | Complete the merge and ticket close-out, then run `node scripts/sync.mjs --all-known --check`. |
+
+Use **Visual Decision Cards** for architecture or workflow proposals. Include a compact Mermaid diagram and a table of decision knobs numbered `#1`, `#2`, `#3`, so the user can steer by number. Link files by basename in IDE and chat UIs (`[basename](file:///...)`), and use `path:line` in plain terminals that cannot render file links.
+
+The generated development process in `AGENTS.md` includes **HARD STOPS**. Keep code edits off `protectedBranches` and under an active plan unless the trivial `no-plan` exception applies. Use the CLI to update `.plan.md` checkboxes and obtain independent review.
+
+Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans. Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories.
+
 ## Repository Structure
 
 ```text
@@ -130,7 +144,10 @@ AI-Dev-Workflow/
 │   ├── dev-workflow/SKILL.md      # Runnable 6-step checklist for agents
 │   ├── quick-review/SKILL.md      # Single-pass, token-lean code review skill
 │   ├── agentic-workflow/SKILL.md  # Layer 2 modular agentic execution engine
-│   └── response-style/SKILL.md    # Cross-client response formatting & interaction flow
+│   ├── response-style/SKILL.md    # Cross-client response formatting & interaction flow
+│   ├── takeover/SKILL.md         # Read-only session takeover
+│   ├── fleet-rollout/SKILL.md    # Downstream drift checks and rollout
+│   └── milestone-planner/SKILL.md # Roadmaps, blueprints, and PR slices
 ├── .claude/skills/                # Mirror for Claude Code skill discovery
 ├── .github/
 │   ├── workflows/
@@ -403,6 +420,9 @@ When developing locally with sibling repositories in the same parent folder, lis
 .\scripts\sync-repos.ps1 -AllKnown
 node scripts/sync.mjs --all-known [--ensure-invariants] [--ensure-ignore]
 
+# Run a full sync in the current repository, including instruction bridges
+node scripts/sync.mjs --ensure-bridges
+
 # Or switch to Universal (`adw`) Mode (install once globally, remove per-repo vendored copies)
 node scripts/install-global.mjs [--check|--uninstall]
 node scripts/sync.mjs --all-known --universal
@@ -413,6 +433,8 @@ node scripts/sync.mjs --all-known --universal
 
 Both installers and `sync.mjs` use the same versioned manifest. Remote sync resolves its ref to one Git commit before loading files. Use `--branch <commit-sha>` for an exact release. Existing `scripts/ticket.config.json` files are preserved. To upgrade an older copy without the manifest, run the current installer from GitHub in the target repo.
 
-`--check` exits with **0** when current, **1** for managed-file drift or absence, and **2** for an incomplete check such as missing config or a failed download. `--check --bundle-only` checks the manifest-managed files without checking generated agent documentation. Doctor uses this mode against the local bundle.
+Full sync generates `.cursor/rules/adw-workflow.mdc` with `alwaysApply: true` and adds a pointer to `.github/copilot-instructions.md`, preserving existing Copilot instructions. Both point to `AGENTS.md`. With no target, `--ensure-bridges` selects the current repository for a full sync and requires its workflow config.
+
+`--check` exits with **0** when current, **1** for managed-file drift or absence, and **2** for an incomplete check such as missing config or a failed download. `--check --bundle-only` checks the manifest-managed files and skips generated agent documentation. Add `--ensure-bridges` to include the bridge files in that check. Doctor uses bundle-only mode against the local bundle.
 
 See [`docs/dev-workflow/setup-other-repos.md`](docs/dev-workflow/setup-other-repos.md) for full details on Local vs. Notion configuration.
