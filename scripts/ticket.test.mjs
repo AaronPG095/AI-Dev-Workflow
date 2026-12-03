@@ -3223,7 +3223,7 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
       'log', 'handoff', 'resume', 'pack', 'review', 'check', 'lint', 'ship', 'pr', 'merge', 'done',
       'overview', 'hook', 'adr', 'exec', 'wt', 'recall', 'archive', 'doctor', 'verify',
       'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint',
-      'ready', 'map', 'route', 'model-check',
+      'ready', 'map', 'route', 'model-check', 'open',
     ].join(' '),
   );
   writeFileSync(join(f.root, 'package.json'), JSON.stringify({ name: 'test', dependencies: {} }));
@@ -3787,6 +3787,12 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(allowRoadmapOnMain.status, 0, allowRoadmapOnMain.stderr);
 
+  // open command respects ADW_NO_OPEN=1 and resolves active plan + docs/ROADMAP.md
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), '# Roadmap\n- [ ] Next item\n');
+  const openRes = f.run('open', [], [], { omitPlan: true, env: { ADW_NO_OPEN: '1' } });
+  assert.equal(openRes.status, 0, openRes.stderr);
+  assert.match(openRes.stdout, /docs\/ROADMAP\.md/);
+
   // session-start and prompt-guard output live branch/plan/response-style reminders
   const ssRes = runHook('session-start', {});
   assert.equal(ssRes.status, 0);
@@ -3862,6 +3868,11 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(handoffRes.status, 0, handoffRes.stderr);
   const stopAllowed = runHook('stop', {});
   assert.equal(stopAllowed.status, 0, stopAllowed.stderr);
+
+  // tick --commit commits on Step tick
+  const stepCommitRes = f.run('tick', ['--commit', 'Implement']);
+  assert.equal(stepCommitRes.status, 0, stepCommitRes.stderr);
+  assert.match(stepCommitRes.stdout, /Committed local slice: chore\(step\):/);
 
   // Uninstall removes only ADW entries and preserves user hook
   const uninstallRes = f.run('hook', ['uninstall', '--agent-hooks'], [], { omitPlan: true });

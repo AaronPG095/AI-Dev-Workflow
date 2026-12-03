@@ -112,6 +112,10 @@ The `ticket-done.yml` workflow looks up the merged PR and all changed files thro
 
 Notion writes require the page to match the plan's Dev Ticket Key, Development lane, configured data source, project, and exact plan path recorded in the Task's Description. When renaming a plan or reconciling an older Task with missing provenance, update the original Task's Description with `Plan: <repo-relative plan path>` as its final line. Preserve the Dev Ticket Key and Notion URL. The automatic workflow runs trusted default-branch code with the merge contents read as data. For repositories with contributors who can dispatch workflows on their branches, scope the Notion secret to a protected GitHub environment and attach the close-out job to it.
 
+- `node scripts/ticket.mjs open [<plan>]` — opens the active plan and `docs/ROADMAP.md` in your editor (`ADW_EDITOR` / `editor.command`, skipped in CI/tests or `ADW_NO_OPEN=1`).
+- `tick --commit` / `git.commitOnStepTick: true` and `handoff --commit` — creates a local checkpoint commit on Step ticks or session handoffs without pushing.
+- `merge` — prints a **Post-Merge Debrief** (next `docs/ROADMAP.md` item, global install check, and fleet repo count).
+
 Run `node scripts/ticket.mjs hook install` to install git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan) and `pre-push` guardrails. Add `--agent-hooks` to wire 5 runtime events (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`) into `.claude/settings.json` and `.codex/hooks.json` (`scripts/install-global.mjs` also wires global `~/.codex/hooks.json`). With `prePushVerify` configured, the hook requires a clean checkout of the commit being pushed. Push different commits separately. The hook checks the checkout again after verification.
 
 ---
