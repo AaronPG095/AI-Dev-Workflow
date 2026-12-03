@@ -1,0 +1,61 @@
+---
+title: Plan - Feature: Workflow V5 Skills And Prompt Hardening
+ticket: local://ADW:ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 0.9.0
+impact: minor
+blueprint: docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12
+agent: Codex
+---
+# Workflow V5 Skills And Prompt Hardening
+
+## Summary
+
+Implement Slice C of `ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md`: add Approval Shorthand (`dev-workflow`), Visual Decision Cards + terminal `file://` note (`response-style`), `fleet-rollout` and `milestone-planner` skills (mirrored + registered), `HARD STOPS` in `renderDevProcessSection` (`< 2000` chars) & `AGENTS.md`, and Cursor/Copilot rule bridges in `scripts/sync.mjs`.
+
+## Context
+
+- `scripts/sync.mjs` (`renderDevProcessSection`, lines 162–184) renders `AGENTS.md` and must stay strictly `< 2000` characters (`K1` in `scripts/ticket.test.mjs`).
+- `.agents/skills/` and `.claude/skills/` must remain byte-identical (`invariants.mirrorDirs`).
+- `scripts/workflow-manifest.json` (`copy`) and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`) distribute managed skills.
+
+## Open questions
+
+None.
+
+## Acceptance criteria
+
+- [ ] AC1: `.agents/skills/dev-workflow/SKILL.md` (mirrored to `.claude/skills/dev-workflow/SKILL.md`) documents Approval Shorthand (`Approved`, `Approved + merge`, `Approved + fleet`).
+- [ ] AC2: `.agents/skills/response-style/SKILL.md` (mirrored to `.claude/skills/response-style/SKILL.md`) documents Visual Decision Cards (Mermaid + numbered knobs table `#1, #2, ...`) and the terminal vs. IDE `file://` link note (`path:line` fallback in plain CLI terminals).
+- [ ] AC3: `.agents/skills/fleet-rollout/SKILL.md` and `.agents/skills/milestone-planner/SKILL.md` exist, are mirrored identically to `.claude/skills/`, and are registered in `scripts/workflow-manifest.json`, `scripts/sync.mjs` (universal cleanup list), and `scripts/install-global.mjs` (`WORKFLOW_SKILLS`).
+- [ ] AC4: `renderDevProcessSection` in `scripts/sync.mjs` includes a compact `HARD STOPS` line, stays strictly `< 2000` chars in both standard and universal modes, `AGENTS.md` matches it verbatim, and `sync.mjs` syncs `.cursor/rules/adw-workflow.mdc` and `.github/copilot-instructions.md` bridges when `--ensure-bridges` or syncing repos (with `README.md` updated).
+- [ ] AC5: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass with new test assertions covering AC1–AC4.
+
+## Steps
+
+- [ ] Add Approval Shorthand to `dev-workflow/SKILL.md` and Visual Decision Cards + terminal `file://` note to `response-style/SKILL.md` (AC1, AC2)
+- [ ] Create `fleet-rollout` and `milestone-planner` skills (both mirrors) and register in manifest, `sync.mjs`, and `install-global.mjs` (AC3)
+- [ ] Add `HARD STOPS` to `renderDevProcessSection` (`< 2000` chars) + `AGENTS.md` and Cursor/Copilot bridges to `sync.mjs` (AC4)
+- [ ] Update `README.md` and `scripts/ticket.test.mjs`, and verify full suite + `sync --check --bundle-only .` (AC5)
+
+## Risks
+
+- **`AGENTS.md` `< 2000` char budget:** Mitigated by keeping `HARD STOPS` ultra-compact and verifying `K1` in `scripts/ticket.test.mjs`.
+
+## Out of scope
+
+- Slice D (`adw-mcp` server and Universal fleet migration).
+
+## Notes
+
+> Merge and continue implementing everything still remaining in the roadmap, all on Codex.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
