@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Skills And Prompt Hardening
 ticket: local://ADW:ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 01a23c33-1445-7210-90d8-a12fe40dd814
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: a822b853b0047fbc9b5a40a3ba4fd888ee53a4cd65e01b0b680e2ea996154929
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/74
 ---
 # Workflow V5 Skills And Prompt Hardening
 
