@@ -88,7 +88,6 @@ function gitOut(root, args) {
 }
 
 function recordHookBlock(root, mode, reason) {
-  if (mode !== 'pre-tool' && mode !== 'stop') return;
   try {
     const gitDir = gitOut(root, ['rev-parse', '--absolute-git-dir']);
     if (!gitDir) return;
