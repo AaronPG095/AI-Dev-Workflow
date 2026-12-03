@@ -136,6 +136,7 @@ AI-Dev-Workflow/
 │   ├── decisions/                 # In-repo Architecture Decision Records (ADRs)
 │   ├── dev-workflow/
 │   │   └── setup-other-repos.md   # Guide for bootstrapping and syncing target repos
+│   ├── _ROADMAP.template.md       # Canonical subversion milestone checklist roadmap template
 │   └── plans/
 │       └── _template.plan.md      # Canonical plan template
 ├── scripts/

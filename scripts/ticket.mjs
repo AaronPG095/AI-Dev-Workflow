@@ -7417,35 +7417,53 @@ const commands = {
       }
       const curVer = verCfg.currentVersion || '1.0.0';
       const activeTrain = verCfg.activeTrain || '1.1.0';
-      const roadmapTemplate = [
-        `# ${config.prefix || basename(repoRoot)} Product & Release Roadmap`,
-        '',
-        'Canonical single-file release roadmap connecting strategic forward version trains with per-PR plan execution (`docs/plans/*.plan.md`).',
-        '',
-        '## Current Shipped Release',
-        '',
-        `### ${curVer}`,
-        '- Status: **Shipped**',
-        '- Baseline production release.',
-        '',
-        '## Active Release Train',
-        '',
-        `### ${activeTrain}`,
-        '- Status: **In Progress**',
-        '- Target plans carry `version: ' + activeTrain + '` in `docs/plans/*.plan.md`.',
-        '- Run `node scripts/ticket.mjs release status ' + activeTrain + '` to inspect train progress.',
-        '',
-        '## Upcoming Release Trains',
-        '',
-        '### Next Minor / Major Train',
-        '- Status: **Planned**',
-        '- Candidate capabilities queued for future trains.',
-        '',
-        '## Candidate Backlog (Unassigned)',
-        '',
-        '- Ideas and capabilities awaiting version-train assignment.',
-        '',
-      ].join('\n');
+      const bumpMinor = (ver, delta) => {
+        const m = String(ver || '1.0.0').match(/^v?(\d+)\.(\d+)/);
+        return m ? `${m[1]}.${Number(m[2]) + delta}.0` : `1.${delta}.0`;
+      };
+      const nextMinor = bumpMinor(activeTrain, 1);
+      const futureMinor = bumpMinor(activeTrain, 2);
+      const templatePath = join(repoRoot, 'docs', '_ROADMAP.template.md');
+      const rawTemplate = existsSync(templatePath)
+        ? readFileSync(templatePath, 'utf8')
+        : [
+            '# <PREFIX> Product & Release Roadmap',
+            '',
+            'Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a milestone with a checklist linked to `docs/plans/*.plan.md` or `docs/architecture/*.md`.',
+            '',
+            '## Shipped Milestones',
+            '',
+            '### <CURRENT_VERSION>',
+            '- **Status:** Shipped',
+            '- [x] Baseline production release',
+            '',
+            '## Active Milestone',
+            '',
+            '### <ACTIVE_TRAIN>',
+            '- **Status:** In Progress',
+            '- [ ] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout <ACTIVE_TRAIN>`)',
+            '',
+            '## Upcoming Milestones',
+            '',
+            '### <NEXT_MINOR>',
+            '- **Status:** Planned',
+            '- [ ] <Planned capability 1>',
+            '',
+            '### <FUTURE_MINOR>',
+            '- **Status:** Planned',
+            '- [ ] <Planned capability 1>',
+            '',
+            '## Backlog (Unassigned)',
+            '',
+            '- [ ] <Candidate idea awaiting milestone assignment>',
+            '',
+          ].join('\n');
+      const roadmapTemplate = rawTemplate
+        .replace(/<PREFIX>/g, config.prefix || basename(repoRoot))
+        .replace(/<CURRENT_VERSION>/g, curVer)
+        .replace(/<ACTIVE_TRAIN>/g, activeTrain)
+        .replace(/<NEXT_MINOR>/g, nextMinor)
+        .replace(/<FUTURE_MINOR>/g, futureMinor);
       mkdirSync(dirname(roadmapFull), { recursive: true });
       writeFileSync(roadmapFull, roadmapTemplate, 'utf8');
       console.log(`Initialized canonical roadmap: ${roadmapRel}`);
