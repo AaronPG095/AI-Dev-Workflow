@@ -4,7 +4,7 @@
 // Exits 0 to allow, 2 to block with concise stderr feedback.
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,6 +85,27 @@ function gitOut(root, args) {
   } catch {
     return '';
   }
+}
+
+function recordHookBlock(root, mode, reason) {
+  if (mode !== 'pre-tool' && mode !== 'stop') return;
+  try {
+    const gitDir = gitOut(root, ['rev-parse', '--absolute-git-dir']);
+    if (!gitDir) return;
+    const { ADW_CLIENT, CODEX_THREAD_ID, CLAUDE_CODE } = process.env;
+    const client = ADW_CLIENT || (CODEX_THREAD_ID ? 'Codex' : CLAUDE_CODE ? 'Claude' : 'Unknown');
+    const branch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
+    const event = { ts: new Date().toISOString(), mode, client, branch, reason };
+    appendFileSync(join(gitDir, 'adw-telemetry.jsonl'), `${JSON.stringify(event)}\n`, 'utf8');
+  } catch {
+    // Telemetry must not change hook enforcement.
+  }
+}
+
+function block(root, mode, reason) {
+  console.error(`[adw-hook] BLOCKED: ${reason}`);
+  recordHookBlock(root, mode, reason);
+  return 2;
 }
 
 function toRelPosix(root, filePath) {
@@ -296,19 +317,17 @@ function handlePreTool(root, cfg, payload) {
 
     // 1. Block direct checkbox edits in active .plan.md files
     if (rel.endsWith('.plan.md') && !basename(rel).startsWith('_') && item.touchesCheckboxes) {
-      console.error(
-        `[adw-hook] BLOCKED: Direct edits to plan checkboxes in ${rel} are disallowed. Use \`node scripts/ticket.mjs tick|defer|split\` instead.`,
+      return block(root, 'pre-tool',
+        `Direct edits to plan checkboxes in ${rel} are disallowed. Use \`node scripts/ticket.mjs tick|defer|split\` instead.`,
       );
-      return 2;
     }
 
     // 2. Block workflow file edits when no matching active in-progress plan exists on current branch
     if (isWorkflowPath(rel, workflowSet)) {
       if (!active.length || onProtected) {
-        console.error(
-          `[adw-hook] BLOCKED: Editing workflow file ${rel} requires an active \`in-progress\` plan on the current feature branch. Scaffold, ticket, and start a plan first.`,
+        return block(root, 'pre-tool',
+          `Editing workflow file ${rel} requires an active \`in-progress\` plan on the current feature branch. Scaffold, ticket, and start a plan first.`,
         );
-        return 2;
       }
     }
 
@@ -317,10 +336,9 @@ function handlePreTool(root, cfg, payload) {
     const noPlanBypass = process.env.ADW_NO_PLAN === '1';
     if (strictGate && !noPlanBypass && !isPlanningDoc(rel) && !isWorkflowPath(rel, workflowSet)) {
       if (onProtected || !active.length) {
-        console.error(
-          `[adw-hook] BLOCKED: Editing ${rel} requires a feature branch and an active \`in-progress\` plan (branch: ${curBranch || 'unknown'}). Run \`adw new\` -> \`create\` -> \`start\`, or set ADW_NO_PLAN=1 for trivial no-plan edits.`,
+        return block(root, 'pre-tool',
+          `Editing ${rel} requires a feature branch and an active \`in-progress\` plan (branch: ${curBranch || 'unknown'}). Run \`adw new\` -> \`create\` -> \`start\`, or set ADW_NO_PLAN=1 for trivial no-plan edits.`,
         );
-        return 2;
       }
     }
   }
@@ -329,10 +347,9 @@ function handlePreTool(root, cfg, payload) {
   if (command) {
     const blockedBranch = detectsProtectedPush(root, command, protectedBranches);
     if (blockedBranch) {
-      console.error(
-        `[adw-hook] BLOCKED: Direct \`git push\` to protected branch "${blockedBranch}" is disallowed by AI-Dev-Workflow.`,
+      return block(root, 'pre-tool',
+        `Direct \`git push\` to protected branch "${blockedBranch}" is disallowed by AI-Dev-Workflow.`,
       );
-      return 2;
     }
   }
 
@@ -408,16 +425,14 @@ function handleStop(root, cfg) {
   const hasHandoff = /\(handoff\):/i.test(lastLog);
 
   if (dirtyNonPlan.length && !hasHandoff) {
-    console.error(
-      `[adw-hook] BLOCKED: Active plan ${matching.rel} has ${dirtyNonPlan.length} unlogged dirty file(s) and failing \`check\`. Run \`node scripts/ticket.mjs handoff ...\` or close out the plan before stopping.`,
+    return block(root, 'stop',
+      `Active plan ${matching.rel} has ${dirtyNonPlan.length} unlogged dirty file(s) and failing \`check\`. Run \`node scripts/ticket.mjs handoff ...\` or close out the plan before stopping.`,
     );
-    return 2;
   }
   if (!hasHandoff) {
-    console.error(
-      `[adw-hook] BLOCKED: Active plan ${matching.rel} is not closed out and has no latest handoff entry. Run \`node scripts/ticket.mjs handoff ...\` or finish closing out.`,
+    return block(root, 'stop',
+      `Active plan ${matching.rel} is not closed out and has no latest handoff entry. Run \`node scripts/ticket.mjs handoff ...\` or finish closing out.`,
     );
-    return 2;
   }
   return 0;
 }
@@ -511,7 +526,9 @@ if (rawStdin) {
   try {
     payload = JSON.parse(rawStdin);
   } catch (err) {
-    console.error(`[adw-hook] warning: malformed JSON stdin (${err.message})`);
+    const reason = `malformed JSON stdin (${err.message})`;
+    console.error(`[adw-hook] warning: ${reason}`);
+    if (strict) recordHookBlock(root, mode, 'malformed JSON stdin');
     process.exit(strict ? 2 : 0);
   }
 }

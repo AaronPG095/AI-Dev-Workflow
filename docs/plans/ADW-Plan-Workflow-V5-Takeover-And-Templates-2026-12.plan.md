@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Takeover And Templates
 ticket: local://ADW:ADW-Plan-Workflow-V5-Takeover-And-Templates-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ dependsOn:
 blueprint: docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md
 devTicketKey: ADW:ADW-Plan-Workflow-V5-Takeover-And-Templates-2026-12
 agent: Codex
+branch: feat/workflow-v5-takeover-and-templates
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
 ---
 # Workflow V5 Takeover And Templates
 
@@ -29,19 +32,19 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: `ticket.mjs takeover` prints a zero-token handoff brief. Byte-identical takeover skills are registered in the workflow manifest, universal cleanup, and global installer.
-- [ ] AC2: Blueprint and ADR commands load their respective Markdown templates, which sync copies via the workflow manifest.
-- [ ] AC3: `new --type Bug` includes Reproduction (Red Command), Root Cause, and Regression Test sections.
-- [ ] AC4: Runtime hook exit-2 blocks append JSONL to `.git/adw-telemetry.jsonl`, and `stats` reports Hook blocks by client.
-- [ ] AC5: README and T1.5 fixture describe takeover. Unit tests cover takeover, Bug plans, templates, and skill parity. The ticket suite and bundle-only sync check pass.
+- [x] AC1: `ticket.mjs takeover` prints a zero-token handoff brief. Byte-identical takeover skills are registered in the workflow manifest, universal cleanup, and global installer. verified(test): takeover command, byte-identical skills, manifest/sync/install-global verified; ticket.test.mjs and sync --check --bundle-only . exit 0
+- [x] AC2: Blueprint and ADR commands load their respective Markdown templates, which sync copies via the workflow manifest. verified(test): Template scaffolding and manifest tests pass, and bundle-only sync passes in the temporary copy with both skill files
+- [x] AC3: `new --type Bug` includes Reproduction (Red Command), Root Cause, and Regression Test sections. verified(test): Bug plan regression test confirms all three sections with the plan template and inline fallback
+- [x] AC4: Runtime hook exit-2 blocks append JSONL to `.git/adw-telemetry.jsonl`, and `stats` reports Hook blocks by client. verified(test): Hook lifecycle regression verifies pre-tool and stop JSONL records and client counts in compact stats
+- [x] AC5: README and T1.5 fixture describe takeover. Unit tests cover takeover, Bug plans, templates, and skill parity. The ticket suite and bundle-only sync check pass. verified(test): takeover command, byte-identical skills, manifest/sync/install-global verified; ticket.test.mjs and sync --check --bundle-only . exit 0
 
 ## Steps
 
-- [ ] Implement the takeover brief and distribute the takeover skill (AC1)
-- [ ] Scaffold blueprints and ADRs from managed templates (AC2)
-- [ ] Add Bug-specific plan sections (AC3)
-- [ ] Log hook blocks and aggregate them in stats (AC4)
-- [ ] Document changes, add regression coverage, and run both verification commands (AC5)
+- [x] Implement the takeover brief and distribute the takeover skill (AC1) verified(test): completed
+- [x] Scaffold blueprints and ADRs from managed templates (AC2) verified(test): Template scaffolding and manifest tests pass, and bundle-only sync passes in the temporary copy with both skill files
+- [x] Add Bug-specific plan sections (AC3) verified(test): Bug plan regression test confirms all three sections with the plan template and inline fallback
+- [x] Log hook blocks and aggregate them in stats (AC4) verified(test): Hook lifecycle regression verifies pre-tool and stop JSONL records and client counts in compact stats
+- [x] Document changes, add regression coverage, and run both verification commands (AC5) verified(test): completed
 
 ## Risks
 
