@@ -3998,6 +3998,8 @@ test('T3.3: release init, status, notes (--write), closeout, and prime/resume/pa
   const rmContent = readFileSync(join(f.root, 'docs/ROADMAP.md'), 'utf8');
   assert.match(rmContent, /### 1\.1\.0/);
   assert.match(rmContent, /### 1\.2\.0/);
+  assert.match(rmContent, /### 1\.3\.0/);
+  assert.match(rmContent, /- \[ \] /);
 
   // 2. release status --json aggregates active + archived plans and detects ROADMAP.md entry
   const statusRes = f.run('release', ['status', '1.2.0', '--json'], [], { omitPlan: true });

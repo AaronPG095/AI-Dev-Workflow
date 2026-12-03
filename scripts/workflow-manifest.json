@@ -15,6 +15,7 @@
     "scripts/install.ps1",
     "scripts/install.sh",
     "docs/plans/_template.plan.md",
+    "docs/_ROADMAP.template.md",
     ".agents/skills/quick-review/SKILL.md",
     ".claude/skills/quick-review/SKILL.md",
     ".agents/skills/agentic-workflow/SKILL.md",

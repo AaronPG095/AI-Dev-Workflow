@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Milestone Template
 ticket: local://ADW:ADW-Plan-Roadmap-Milestone-Template-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Roadmap-Milestone-Template-2026-12
 agent: Gemini
+branch: feat/roadmap-milestone-template
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
 ---
 # Roadmap Milestone Template
 
@@ -30,18 +33,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/_ROADMAP.template.md` exists with the 4-tier horizon header and subversion milestone checklist sections (`Shipped Milestones`, `Active Milestone`, `Upcoming Milestones`, `Backlog`) and is listed in `scripts/workflow-manifest.json` (`copy`).
-- [ ] AC2: `node scripts/ticket.mjs release init` loads `docs/_ROADMAP.template.md` (falling back to the same milestone-checklist template) and substitutes `<PREFIX>`, `<CURRENT_VERSION>`, `<ACTIVE_TRAIN>`, `<NEXT_MINOR>`, and `<FUTURE_MINOR>`.
-- [ ] AC3: `.agents/skills/dev-workflow/SKILL.md` and `.claude/skills/dev-workflow/SKILL.md` are byte-identical and document the 4-tier horizon routing rule (Trivial → `no-plan`, Single PR → `Plan`, 2+ PRs in one milestone → `Blueprint`, new product or ≥ 2 milestones → `docs/ROADMAP.md` via `release init`).
-- [ ] AC4: `README.md` documents `docs/_ROADMAP.template.md` and the 4-tier horizon rule.
-- [ ] AC5: `node --test scripts/ticket.test.mjs` (with updated `T3.3` assertions for milestone checklists & `<NEXT_MINOR>`) and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `docs/_ROADMAP.template.md` exists with the 4-tier horizon header and subversion milestone checklist sections (`Shipped Milestones`, `Active Milestone`, `Upcoming Milestones`, `Backlog`) and is listed in `scripts/workflow-manifest.json` (`copy`). verified: T3.3 and sync --check --bundle-only . passed
+- [x] AC2: `node scripts/ticket.mjs release init` loads `docs/_ROADMAP.template.md` (falling back to the same milestone-checklist template) and substitutes `<PREFIX>`, `<CURRENT_VERSION>`, `<ACTIVE_TRAIN>`, `<NEXT_MINOR>`, and `<FUTURE_MINOR>`. verified: T3.3 and sync --check --bundle-only . passed
+- [x] AC3: `.agents/skills/dev-workflow/SKILL.md` and `.claude/skills/dev-workflow/SKILL.md` are byte-identical and document the 4-tier horizon routing rule (Trivial → `no-plan`, Single PR → `Plan`, 2+ PRs in one milestone → `Blueprint`, new product or ≥ 2 milestones → `docs/ROADMAP.md` via `release init`). verified: T3.3 and sync --check --bundle-only . passed
+- [x] AC4: `README.md` documents `docs/_ROADMAP.template.md` and the 4-tier horizon rule. verified: T3.3 and sync --check --bundle-only . passed
+- [x] AC5: `node --test scripts/ticket.test.mjs` (with updated `T3.3` assertions for milestone checklists & `<NEXT_MINOR>`) and `node scripts/sync.mjs --check --bundle-only .` pass. verified: T3.3 and sync --check --bundle-only . passed
 
 ## Steps
 
-- [ ] Create `docs/_ROADMAP.template.md` and register it in `scripts/workflow-manifest.json` (AC1)
-- [ ] Update `scripts/ticket.mjs` (`release init`) to render `docs/_ROADMAP.template.md` with `bumpMinor` (AC2)
-- [ ] Add the 4-tier horizon routing rule to `.agents/skills/dev-workflow/SKILL.md` and mirror to `.claude/skills/dev-workflow/SKILL.md` (AC3)
-- [ ] Update `README.md` and `scripts/ticket.test.mjs` (`T3.3`) and verify full suite + bundle check (AC4, AC5)
+- [x] Create `docs/_ROADMAP.template.md` and register it in `scripts/workflow-manifest.json` (AC1) verified: completed
+- [x] Update `scripts/ticket.mjs` (`release init`) to render `docs/_ROADMAP.template.md` with `bumpMinor` (AC2) verified: completed
+- [x] Add the 4-tier horizon routing rule to `.agents/skills/dev-workflow/SKILL.md` and mirror to `.claude/skills/dev-workflow/SKILL.md` (AC3) verified: completed
+- [x] Update `README.md` and `scripts/ticket.test.mjs` (`T3.3`) and verify full suite + bundle check (AC4, AC5) verified: completed
 
 ## Risks
 
