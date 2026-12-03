@@ -38,7 +38,7 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { execFileSync, execSync, spawnSync } from 'node:child_process';
+import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import {
@@ -234,6 +234,8 @@ const BOOLEAN_FLAGS = new Set([
   '--compact',
   '--complete',
   '--archive',
+  '--commit',
+  '--no-commit',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
@@ -3135,6 +3137,47 @@ function printTable(columns, rows) {
   for (const r of rows) console.log(formatRow(r));
 }
 
+function openInEditor(filePaths, { force = false } = {}) {
+  if (
+    process.env.CI === '1' ||
+    process.env.ADW_NO_OPEN === '1' ||
+    (!force && process.env.NODE_TEST_CONTEXT) ||
+    (!force && config.editor?.autoOpen === false)
+  ) {
+    return null;
+  }
+  const existing = (filePaths || []).filter((p) => p && existsSync(p));
+  if (!existing.length) return null;
+
+  const probe = (cmd) => {
+    const res = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [cmd], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return res.status === 0;
+  };
+  const editorCmd =
+    process.env.ADW_EDITOR ||
+    config.editor?.command ||
+    ['antigravity', 'agy', 'cursor', 'code'].find(probe) ||
+    '';
+  if (!editorCmd) return null;
+  if (process.env.NODE_TEST_CONTEXT) return editorCmd;
+
+  try {
+    const c = spawn(editorCmd, ['--reuse-window', ...existing], {
+      cwd: repoRoot,
+      detached: true,
+      stdio: 'ignore',
+      shell: process.platform === 'win32',
+    });
+    c.unref();
+    return editorCmd;
+  } catch {
+    return null;
+  }
+}
+
 const commands = {
   async 'model-check'() {
     if (!opts.complete) fail('usage: node scripts/ticket.mjs model-check --complete');
@@ -3170,6 +3213,26 @@ const commands = {
       ...(profile?.optIn ? { optIn: profile.optIn } : {}),
       ...(profile?.offload ? { offload: profile.offload } : {}),
     }, null, 2));
+  },
+
+  async open() {
+    const targets = [];
+    const curBranch = git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) || '';
+    const plan = opts.files.length ? onePlan() : resolveRepoActivePlan(repoRoot, curBranch, config);
+    if (plan) targets.push(plan.path || plan.full);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    if (existsSync(rmFull)) targets.push(rmFull);
+    if (!targets.length) {
+      console.log('No active plan or docs/ROADMAP.md found to open.');
+      return;
+    }
+    const opened = openInEditor(targets, { force: true });
+    console.log(
+      opened
+        ? `Opened in editor (${opened}): ${targets.map((p) => relative(repoRoot, p).replace(/\\/g, '/')).join(', ')}`
+        : `Editor auto-open skipped (CI/ADW_NO_OPEN=1/no editor CLI): ${targets.map((p) => relative(repoRoot, p).replace(/\\/g, '/')).join(', ')}`,
+    );
   },
 
   async new() {
@@ -3767,6 +3830,24 @@ const commands = {
     writePlan(plan);
 
     console.log(`Ticked [${match.openIndex}]: - [x] ${updatedText}`);
+
+    if (
+      match.section.toLowerCase() === 'steps' &&
+      (opts.commit || config.git?.commitOnStepTick === true) &&
+      !opts.noCommit
+    ) {
+      const statusOut = git(['status', '--porcelain'], { allowFail: true });
+      if (statusOut) {
+        git(['add', '-u'], { allowFail: true });
+        git(['add', plan.rel], { allowFail: true });
+        const stepTitle = updatedText.replace(/\s*\(AC[^)]*\)\s*$/i, '').trim().slice(0, 56);
+        const msg = `chore(step): ${stepTitle}`;
+        const commitOut = git(['commit', '-m', msg], { allowFail: true });
+        if (commitOut !== null) {
+          console.log(`Committed local slice: ${msg}`);
+        }
+      }
+    }
 
     const afterItems = findCheckboxes(plan.body).items.filter(
       (it) => it.openIndex !== null,
@@ -4367,6 +4448,19 @@ const commands = {
       `Tree:  ${dirtyCount ? `${dirtyCount} uncommitted file(s)` : 'clean'}`,
     );
     console.log(`Logged in: ${plan.rel}\n`);
+
+    if (opts.commit) {
+      const statusOut = git(['status', '--porcelain'], { allowFail: true });
+      if (statusOut) {
+        git(['add', '-u'], { allowFail: true });
+        git(['add', plan.rel], { allowFail: true });
+        const msg = `chore(handoff): ${(done || 'pause session').slice(0, 54)}`;
+        const commitOut = git(['commit', '-m', msg], { allowFail: true });
+        if (commitOut !== null) {
+          console.log(`Committed local handoff: ${msg}`);
+        }
+      }
+    }
   },
 
   async resume() {
@@ -4971,6 +5065,23 @@ const commands = {
       await closeMergedPullPlan(pr, plan, pullRequestFiles(pr));
     }
     autoCaptureBugLesson(plan);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    const nextRmItem = existsSync(rmFull)
+      ? readFileSync(rmFull, 'utf8')
+          .split(/\r?\n/)
+          .find((l) => /^\s*-\s*\[\s\]\s+/.test(l))
+          ?.trim()
+      : null;
+    const knownCount = Array.isArray(config.knownRepos) ? config.knownRepos.length : 0;
+    console.log('\n--- Post-Merge Debrief ---');
+    console.log(`Roadmap next: ${nextRmItem || '(none or no docs/ROADMAP.md)'}`);
+    if (existsSync(join(repoRoot, 'scripts', 'install-global.mjs'))) {
+      console.log('Global check: node scripts/install-global.mjs --check');
+    }
+    if (knownCount > 0) {
+      console.log(`Fleet repos:  ${knownCount} configured (sync: node scripts/sync.mjs --all-known --check)`);
+    }
     console.log(`Ticket set to Done: ${plan.meta.ticket}`);
   },
 
@@ -5059,6 +5170,23 @@ const commands = {
       console.log(`Ticket set to Done: ${plan.meta.ticket}`);
     }
     autoCaptureBugLesson(plan);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    const nextRmItem = existsSync(rmFull)
+      ? readFileSync(rmFull, 'utf8')
+          .split(/\r?\n/)
+          .find((l) => /^\s*-\s*\[\s\]\s+/.test(l))
+          ?.trim()
+      : null;
+    const knownCount = Array.isArray(config.knownRepos) ? config.knownRepos.length : 0;
+    console.log('\n--- Post-Merge Debrief ---');
+    console.log(`Roadmap next: ${nextRmItem || '(none or no docs/ROADMAP.md)'}`);
+    if (existsSync(join(repoRoot, 'scripts', 'install-global.mjs'))) {
+      console.log('Global check: node scripts/install-global.mjs --check');
+    }
+    if (knownCount > 0) {
+      console.log(`Fleet repos:  ${knownCount} configured (sync: node scripts/sync.mjs --all-known --check)`);
+    }
     if (opts.archive && existsSync(plan.full)) {
       const month = plan.meta.completedAt?.slice(0, 7) || today().slice(0, 7);
       const archiveDir = join(repoRoot, config.plansDir || 'docs/plans', 'archive', month);
@@ -7467,6 +7595,7 @@ const commands = {
       mkdirSync(dirname(roadmapFull), { recursive: true });
       writeFileSync(roadmapFull, roadmapTemplate, 'utf8');
       console.log(`Initialized canonical roadmap: ${roadmapRel}`);
+      openInEditor([roadmapFull]);
       return;
     }
 

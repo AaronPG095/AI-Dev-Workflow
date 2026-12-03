@@ -3787,6 +3787,12 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(allowRoadmapOnMain.status, 0, allowRoadmapOnMain.stderr);
 
+  // open command respects ADW_NO_OPEN=1 and resolves active plan + docs/ROADMAP.md
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), '# Roadmap\n- [ ] Next item\n');
+  const openRes = f.run('open', [], [], { omitPlan: true, env: { ADW_NO_OPEN: '1' } });
+  assert.equal(openRes.status, 0, openRes.stderr);
+  assert.match(openRes.stdout, /docs\/ROADMAP\.md/);
+
   // session-start and prompt-guard output live branch/plan/response-style reminders
   const ssRes = runHook('session-start', {});
   assert.equal(ssRes.status, 0);
@@ -3862,6 +3868,11 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(handoffRes.status, 0, handoffRes.stderr);
   const stopAllowed = runHook('stop', {});
   assert.equal(stopAllowed.status, 0, stopAllowed.stderr);
+
+  // tick --commit commits on Step tick
+  const stepCommitRes = f.run('tick', ['--commit', 'Implement']);
+  assert.equal(stepCommitRes.status, 0, stepCommitRes.stderr);
+  assert.match(stepCommitRes.stdout, /Committed local slice: chore\(step\):/);
 
   // Uninstall removes only ADW entries and preserves user hook
   const uninstallRes = f.run('hook', ['uninstall', '--agent-hooks'], [], { omitPlan: true });

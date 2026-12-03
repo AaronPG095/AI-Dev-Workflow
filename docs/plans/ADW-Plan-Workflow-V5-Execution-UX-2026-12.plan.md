@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Execution UX
 ticket: local://ADW:ADW-Plan-Workflow-V5-Execution-UX-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ blueprint: docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Workflow-V5-Execution-UX-2026-12
 agent: Gemini
+branch: feat/workflow-v5-execution-ux
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
 ---
 # Workflow V5 Execution UX
 
@@ -31,18 +34,18 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: `ticket.mjs tick` supports `--commit` / `--no-commit` and `config.git.commitOnStepTick`, creating a local commit only on Step ticks (never AC ticks, never pushing), and `ticket.mjs handoff --commit` creates a local commit.
-- [ ] AC2: `ticket.mjs` implements `openInEditor(paths)` (guarded against `CI`, `NODE_TEST_CONTEXT`, `ADW_NO_OPEN=1`, `editor.autoOpen === false`) and `open [<plan>]`, wired into `new`, `start`, `prime`, `resume`, `release init`, and `adw-hook.mjs session-start`.
-- [ ] AC3: `ticket.mjs merge` prints a compact `--- Post-Merge Debrief ---` block with the next unticked `docs/ROADMAP.md` item, `install-global.mjs --check` hint, and `knownRepos` count.
-- [ ] AC4: `docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md` and `docs/ROADMAP.md` are initialized and committed.
-- [ ] AC5: `README.md`, `.agents/skills/dev-workflow/SKILL.md` (mirrored to `.claude/skills/dev-workflow/SKILL.md`), and `scripts/ticket.test.mjs` are updated, and `node --test scripts/ticket.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `ticket.mjs tick` supports `--commit` / `--no-commit` and `config.git.commitOnStepTick`, creating a local commit only on Step ticks (never AC ticks, never pushing), and `ticket.mjs handoff --commit` creates a local commit. verified: T2.3 and sync --check --bundle-only . passed
+- [x] AC2: `ticket.mjs` implements `openInEditor(paths)` (guarded against `CI`, `NODE_TEST_CONTEXT`, `ADW_NO_OPEN=1`, `editor.autoOpen === false`) and `open [<plan>]`, wired into `new`, `start`, `prime`, `resume`, `release init`, and `adw-hook.mjs session-start`. verified: T2.3 and sync --check --bundle-only . passed
+- [x] AC3: `ticket.mjs merge` prints a compact `--- Post-Merge Debrief ---` block with the next unticked `docs/ROADMAP.md` item, `install-global.mjs --check` hint, and `knownRepos` count. verified: T2.3 and sync --check --bundle-only . passed
+- [x] AC4: `docs/architecture/ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md` and `docs/ROADMAP.md` are initialized and committed. verified: T2.3 and sync --check --bundle-only . passed
+- [x] AC5: `README.md`, `.agents/skills/dev-workflow/SKILL.md` (mirrored to `.claude/skills/dev-workflow/SKILL.md`), and `scripts/ticket.test.mjs` are updated, and `node --test scripts/ticket.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass. verified: T2.3 and sync --check --bundle-only . passed
 
 ## Steps
 
-- [ ] Implement `--commit` / `--no-commit` in `tick` and `--commit` in `handoff` (AC1)
-- [ ] Implement `openInEditor`, `open` command, and `session-start` auto-open (AC2)
-- [ ] Implement Post-Merge Debrief in `ticket.mjs merge` (AC3)
-- [ ] Update `README.md`, `dev-workflow/SKILL.md` (both mirrors), and `scripts/ticket.test.mjs`, and verify full suite + bundle check (AC4, AC5)
+- [x] Implement `--commit` / `--no-commit` in `tick` and `--commit` in `handoff` (AC1) verified: completed
+- [x] Implement `openInEditor`, `open` command, and `session-start` auto-open (AC2) verified: completed
+- [x] Implement Post-Merge Debrief in `ticket.mjs merge` (AC3) verified: completed
+- [x] Update `README.md`, `dev-workflow/SKILL.md` (both mirrors), and `scripts/ticket.test.mjs`, and verify full suite + bundle check (AC4, AC5) verified: completed
 
 ## Risks
 

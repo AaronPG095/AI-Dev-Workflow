@@ -3,7 +3,7 @@
 // Zero external dependencies; Node.js 22+ only.
 // Exits 0 to allow, 2 to block with concise stderr feedback.
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -440,6 +440,31 @@ function handleSessionStart(root, cfg) {
       `[adw] ${planLine}\n` +
       `[adw] Hard rules: never hand-edit .plan.md checkboxes (use tick/defer); never commit/push directly to ${protectedBranches.join('/')}; follow response-style (concise answer-first GFM, clickable file:// basename links, no filler).`,
   );
+  if (
+    process.env.CI !== '1' &&
+    process.env.ADW_NO_OPEN !== '1' &&
+    !process.env.NODE_TEST_CONTEXT &&
+    cfg.editor?.autoOpen !== false
+  ) {
+    const targets = [];
+    if (active.length) targets.push(active[0].full);
+    const rmFull = join(root, cfg.versioning?.roadmapPath || 'docs/ROADMAP.md');
+    if (existsSync(rmFull)) targets.push(rmFull);
+    if (targets.length) {
+      const editorCmd = process.env.ADW_EDITOR || cfg.editor?.command || '';
+      if (editorCmd) {
+        try {
+          const c = spawn(editorCmd, ['--reuse-window', ...targets], {
+            cwd: root,
+            detached: true,
+            stdio: 'ignore',
+            shell: process.platform === 'win32',
+          });
+          c.unref();
+        } catch {}
+      }
+    }
+  }
   return 0;
 }
 
