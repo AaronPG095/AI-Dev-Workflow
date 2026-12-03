@@ -67,8 +67,8 @@
   },
   "versioning": {
     "enabled": false,
-    "currentVersion": "1.0.0",
-    "activeTrain": "1.1.0",
+    "currentVersion": "0.9.0",
+    "activeTrain": "1.0.0",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",
     "tagPrefix": "v",
@@ -112,7 +112,11 @@
         },
         "offload": {
           "privacy": "local",
-          "tasks": ["commit_msg", "log_trim", "classify"]
+          "tasks": [
+            "commit_msg",
+            "log_trim",
+            "classify"
+          ]
         }
       }
     }

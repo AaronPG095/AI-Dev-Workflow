@@ -13,21 +13,17 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Cross-client mechanical enforcement (`PreToolUse`, `SessionStart`, `UserPromptSubmit`, `Stop`, git `pre-commit` / `pre-push`, `~/.codex/hooks.json`) — `docs/plans/ADW-Plan-Cross-Client-Mechanical-Enforcement-2026-12.plan.md`
 - [x] Milestone checklist roadmap template & 4-tier horizon rule — `docs/plans/ADW-Plan-Roadmap-Milestone-Template-2026-12.plan.md`
 
----
-
-## Active Milestone
-
 ### 0.9.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Eliminate handoff/execution friction, standardize templates & visual steering, and harden prompt compliance across all clients.
 - [x] Slice A: Execution UX (step-commits, auto-open plan/roadmap, post-merge debrief) — `docs/plans/ADW-Plan-Workflow-V5-Execution-UX-2026-12.plan.md`
 - [x] Slice B: Handoff, Templates & Telemetry (`adw takeover`, `_BLUEPRINT.template.md`, `_ADR.template.md`, Bug plan shape, client telemetry) — `docs/plans/ADW-Plan-Workflow-V5-Takeover-And-Templates-2026-12.plan.md`
 - [x] Slice C: Skills & Prompt Hardening (approval shorthand, Visual Decision Cards, `fleet-rollout` & `milestone-planner`, `HARD STOPS`, Cursor/Copilot bridges) — `docs/plans/ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12.plan.md`
-- [ ] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout 0.9.0`)
+- [x] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout 0.9.0`) — `docs/plans/ADW-Plan-Release-Closeout-0-9-0-2026-12.plan.md`
 
 ---
 
-## Upcoming Milestones
+## Active Milestone
 
 ### 1.0.0
 - **Status:** In Progress
