@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross Client Mechanical Enforcement
 ticket: local://ADW:ADW-Plan-Cross-Client-Mechanical-Enforcement-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 15dc1f4f-2e0e-4663-a340-85bbb5020302
 baseBranch: main
 reviewFingerprint: c641b919b69cbdbbcc9543d408c7f7ab05a70f4a0cfbf0b76361647cf2ed02a4
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/70
 ---
 # Cross Client Mechanical Enforcement
 
