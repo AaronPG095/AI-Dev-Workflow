@@ -16,9 +16,9 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-03
 reviewedBy: Gemini
 reviewVerdict: pass
-reviewSession: 15dc1f4f-2e0e-4663-a340-85bbb5020302
+reviewSession: af416e29-d547-48c1-a606-a7f0ad0df77d
 baseBranch: main
-reviewFingerprint: c641b919b69cbdbbcc9543d408c7f7ab05a70f4a0cfbf0b76361647cf2ed02a4
+reviewFingerprint: c02a26ff5b27a70557cce7fbb6e3924908128d15948361a3bf74e68094b69833
 pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/70
 ---
 # Cross Client Mechanical Enforcement
@@ -71,3 +71,4 @@ None.
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-03 08:40 UTC, Gemini (review: pass): All 6 plan ACs verified: 105/105 tests pass, sync --check --bundle-only . passes, working tree clean. [reviewer: 15dc1f4f-2e0e-4663-a340-85bbb5020302]
+- 2026-12-03 09:00 UTC, Gemini (review: pass): Added docs/ROADMAP.md and docs/_ROADMAP.template.md to planning-doc allowlist; T2.3 and bundle check pass. [reviewer: af416e29-d547-48c1-a606-a7f0ad0df77d]
