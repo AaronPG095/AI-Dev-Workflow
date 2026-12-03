@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Takeover And Templates
 ticket: local://ADW:ADW-Plan-Workflow-V5-Takeover-And-Templates-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 01a23c1d-6a4c-78e1-9193-bae2ab741ce2
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: 4d470d2e13dd6aad2c70249adde48eadac71533c5b8c27a7e90dd8fb14a37a95
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/73
 ---
 # Workflow V5 Takeover And Templates
 
