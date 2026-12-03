@@ -3781,6 +3781,12 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(allowNoPlanEnv.status, 0, allowNoPlanEnv.stderr);
 
+  const allowRoadmapOnMain = runHook('pre-tool', {
+    tool_name: 'Edit',
+    tool_input: { file_path: 'docs/ROADMAP.md', old_string: 'a', new_string: 'b' },
+  });
+  assert.equal(allowRoadmapOnMain.status, 0, allowRoadmapOnMain.stderr);
+
   // session-start and prompt-guard output live branch/plan/response-style reminders
   const ssRes = runHook('session-start', {});
   assert.equal(ssRes.status, 0);

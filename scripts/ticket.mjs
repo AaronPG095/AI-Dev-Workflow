@@ -5456,7 +5456,7 @@ const commands = {
           "if (pb.includes(cur)) { console.error('BLOCKED: Direct commit to protected branch [' + cur + '] is disallowed by AI-Dev-Workflow. Create a feature branch or set GIT_ALLOW_PROTECTED_COMMIT=1.'); process.exit(1); }",
           "const staged = git(['diff', '--cached', '--name-status']).split(/\\r?\\n/).filter(Boolean).map(l => { const [st, ...rest] = l.split(/\\t/); return { st, file: rest.pop() || '' }; });",
           "if (!staged.length) process.exit(0);",
-          "const isPlanOnly = staged.every(s => /^(docs\\/plans|docs\\/architecture|docs\\/decisions)\\//.test(s.file));",
+          "const isPlanOnly = staged.every(s => /^(docs\\/plans|docs\\/architecture|docs\\/decisions)\\/|^docs\\/(_ROADMAP\\.template|ROADMAP)\\.md$/.test(s.file));",
           "if (isPlanOnly) process.exit(0);",
           "const maxLines = cfg.noPlan?.maxChangedLines ?? 40;",
           "const noNewUnder = Array.isArray(cfg.noPlan?.noNewFilesUnder) && cfg.noPlan.noNewFilesUnder.length ? cfg.noPlan.noNewFilesUnder : ['src'];",

@@ -103,6 +103,8 @@ function isWorkflowPath(relPath, workflowSet) {
 
 function isPlanningDoc(relPath) {
   return (
+    relPath === 'docs/ROADMAP.md' ||
+    relPath === 'docs/_ROADMAP.template.md' ||
     relPath.startsWith('docs/plans/') ||
     relPath.startsWith('docs/architecture/') ||
     relPath.startsWith('docs/decisions/')
