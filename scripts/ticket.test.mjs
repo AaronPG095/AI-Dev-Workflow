@@ -1462,6 +1462,74 @@ test('doctor command reports repository diagnostics', (t) => {
   assert.match(r.stdout, /Worktrees:/);
 });
 
+test('adw-mcp serves workflow resources and delegates commands over stdio', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local' });
+  const universalRepo = join(f.root, 'universal-repo');
+  mkdirSync(join(universalRepo, 'scripts'), { recursive: true });
+  writeFileSync(join(universalRepo, 'scripts', 'ticket.config.json'), '{"tracker":"local"}');
+
+  const roadmapUri = 'adw://templates/roadmap';
+  const request = (id, method, params) => ({ jsonrpc: '2.0', id, method, params });
+  const doctor = (id, cwd) => request(id, 'tools/call', {
+    name: 'adw_status',
+    arguments: { action: 'doctor', cwd, args: ['--compact'] },
+  });
+  const messages = [
+    request(1, 'initialize', {
+      protocolVersion: '2024-11-05',
+      capabilities: {},
+      clientInfo: { name: 'test', version: '1.0.0' },
+    }),
+    request(undefined, 'notifications/initialized'),
+    request(2, 'ping'),
+    request(3, 'tools/list'),
+    request(4, 'resources/list'),
+    request(5, 'resources/read', { uri: roadmapUri }),
+    doctor(6, f.root),
+    doctor(7),
+    doctor(8, join(f.root, 'missing')),
+  ];
+  const result = spawnSync(process.execPath, [join(scripts, 'mcp', 'adw-mcp.mjs')], {
+    cwd: universalRepo,
+    env: { ...process.env, ADW_REPO_ROOT: join(f.root, 'missing') },
+    input: `\r\n${messages.map((message) => JSON.stringify(message)).join('\r\n')}\r\n`,
+    encoding: 'utf8',
+    timeout: 15_000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const responses = result.stdout.trim().split(/\r?\n/).map((line) => JSON.parse(line));
+  assert.deepEqual(responses.map(({ id }) => id).sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.ok(responses.every(({ jsonrpc }) => jsonrpc === '2.0'));
+  assert.ok(responses.every(({ error }) => !error), result.stdout);
+  const byId = new Map(responses.map(({ id, result }) => [id, result]));
+  assert.deepEqual(byId.get(1), {
+    protocolVersion: '2024-11-05',
+    capabilities: { tools: {}, resources: {} },
+    serverInfo: { name: 'adw-mcp', version: '1.0.0' },
+  });
+  assert.deepEqual(byId.get(2), {});
+  assert.deepEqual(byId.get(3).tools.map(({ name }) => name).sort(),
+    ['adw_plan', 'adw_review', 'adw_roadmap', 'adw_ship', 'adw_status', 'adw_tick']);
+  assert.deepEqual(byId.get(4).resources.map(({ uri }) => uri).sort(), [
+    'adw://rules/response-style', 'adw://rules/workflow', 'adw://templates/plan', roadmapUri,
+  ]);
+  assert.deepEqual(byId.get(5).contents, [{
+    uri: roadmapUri,
+    mimeType: 'text/markdown',
+    text: readFileSync(join(scripts, '..', 'docs', '_ROADMAP.template.md'), 'utf8'),
+  }]);
+  for (const [id, repo] of [[6, f.root], [7, universalRepo]]) {
+    const { content, isError } = byId.get(id);
+    assert.equal(isError, false);
+    assert.equal(content[0].type, 'text');
+    assert.ok(content[0].text.includes(basename(repo)), content[0].text);
+    assert.match(content[0].text, /=== AI-Dev-Workflow Doctor/);
+    assert.match(content[0].text, /no-git/);
+  }
+  assert.equal(byId.get(8).isError, true);
+});
+
 test('wt command lists worktrees and supports prune in dry-run mode', (t) => {
   const f = fixture(
     t,
