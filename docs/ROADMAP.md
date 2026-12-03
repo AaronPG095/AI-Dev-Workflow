@@ -28,11 +28,22 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ### 1.0.0
 - **Status:** In Progress
 - **Goal:** Zero-sync distribution across all repositories via Universal Mode and a thin `adw-mcp` server.
-- [ ] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — 8 PRs opened (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5) + 2 local branches (AIC, FSAUTO); FSW & PW pending
+- [ ] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — 9 PRs opened (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5, FSW#58) + AIC `master` fast-forwarded + FSAUTO local branch; PW pending
 - [x] Slice D2: Thin `adw-mcp` server (6 coarse tools + live `adw://` resources) — `docs/plans/ADW-Plan-Thin-ADW-MCP-Server-2026-12.plan.md`
+
+---
+
+## Upcoming Milestones
+
+### 1.1.0
+- **Status:** Planned
+- **Goal:** Auto-bootstrap every new repository/project with `AI-Dev-Workflow` + adjacent tooling picker, and standardize recursive project-improvement audits.
+- [ ] Auto-bootstrap new repos & projects (`adw init` + global `SessionStart` / `new-project` guard) — automatically install Universal `AI-Dev-Workflow`, `docs/ROADMAP.md`, git hooks, and editor bridges whenever a new repo/project starts, then prompt which adjacent tools to wire in (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`, `MCP-Audit`, `Durable-Workflow-Engine`, `adw-mcp`)
+- [ ] Recursive project improvement skill (`recursive-improve`) — portable skill/prompt for any repo that brainstorms, researches, audits, and assesses the single most meaningful next step or improvement and presents it as a Visual Decision Card
 
 ---
 
 ## Backlog (Unassigned)
 
-- [ ] Close Wave 4 loose ends (`fluent-study-system#1`, `AI-Cortex` & `Fluent-Studio-Automations` local branches)
+- [x] Merge `fluent-study-system#1` and fast-forward `AI-Cortex` `master`
+- [ ] Finish `my-minimalist-portfolio` (`PW`) Universal V5 PR and merge `Fluent-Studio-Automations` local branch
