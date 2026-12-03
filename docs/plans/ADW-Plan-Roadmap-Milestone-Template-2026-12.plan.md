@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Milestone Template
 ticket: local://ADW:ADW-Plan-Roadmap-Milestone-Template-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 68383524-cd40-4f42-b5b1-a30a1de380d1
 baseBranch: main
 reviewFingerprint: 909527e7c5c347cd934c6eb0ea242b0b5576dc3b9710c624f433cf38e6d5cc03
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/71
 ---
 # Roadmap Milestone Template
 
