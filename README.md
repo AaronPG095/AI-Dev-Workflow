@@ -1,53 +1,62 @@
-# AI-Dev-Workflow — Deterministic & Agentic Engineering Harness
+# AI-Dev-Workflow — V5 Engineering Workflow
 
-A lightweight, **token-lean**, two-layer development and execution harness for **Claude Code**, **OpenAI Codex**, **Google Gemini / Antigravity**, and **Cursor**.
+A portable, token-lean development workflow for **Claude Code, OpenAI Codex, Gemini / Antigravity, Cursor, and GitHub Copilot**. It combines human-approved planning, evidence-backed implementation, independent review, and close-out gates with optional agentic execution. The core CLI has **zero external npm dependencies** and runs on Node.js 22+.
 
-Designed for software engineers and high-velocity multi-agent coding on real-world token budgets—combining a **Deterministic Core** (plan discipline, verifiable acceptance criteria, single-pass code review, CI close-out gates) with an **Opt-In Modular Agentic Engine** (self-healing step execution loops, role-isolated adversarial reviews, parallel worktree waves) with **zero external npm dependencies** on Node.js 22+.
+**Release status:** `0.9.0` is shipped. `1.0.0` is in progress, bringing Universal Mode fleet migration and the thin `adw-mcp` server.
 
 ---
 
-## Two-Layer Architecture
+## Four Layers of Mechanical Enforcement
 
 ```mermaid
 flowchart TD
-    subgraph Layer1 ["Layer 1: Deterministic Core (Guided & Token-Lean)"]
-        P1["Plan Scaffolding & Doc\n(ticket.mjs new / split)"]
-        P2["Session Ignition (0 Tokens)\n(ticket.mjs prime)"]
-        P3["Deterministic Verification\n(ticket.mjs verify / hygiene)"]
-        P4["Single-Pass Review Digest (0 Tokens)\n(ticket.mjs pack --test)"]
-        P5["CI Close-Out Gatekeeper\n(ticket.mjs check / ci-check)"]
-        P1 --> P2 --> P3 --> P4 --> P5
-    end
-
-    subgraph Layer2 ["Layer 2: Modular Agentic Engine (Autonomous Add-On)"]
-        A1["Level A: Autonomous Step Loop & Supervisor\n(ticket.mjs step / checkpoint / run)"]
-        A2["Level B: Adversarial Builder ↔ Reviewer\n(ticket.mjs step --role builder|reviewer|fixer)"]
-        A3["Level C: Worktree Wave Swarm\n(ticket.mjs wave --spawn|--status|--check|--prune)"]
-    end
-
-    Layer1 -.->|"Opt-In Autonomy"| Layer2
-    Layer2 -.->|"Deterministic Gating"| Layer1
+    I["1. Instructions\nAGENTS.md · Claude bridge · editor bridges"] --> S["2. Portable skills\n7 mirrored workflow skills"]
+    S --> H["3. Runtime hooks\nSession and tool lifecycle checks"]
+    H --> G["4. Git and CI gates\npre-commit · pre-push · plan-check"]
+    G --> E["Verified, independently reviewed change"]
 ```
+
+1. **Instructions** define shared process and hard stops; Claude Code imports `AGENTS.md` through `CLAUDE.md`, while Cursor and Copilot receive pointers.
+2. **Portable skills** provide reusable planning, review, response, takeover, and rollout routines.
+3. **Runtime hooks** guard selected client actions and can run bounded post-edit checks (`hook install --agent-hooks`).
+4. **Git and CI** guard branches, commits, pushes, plan criteria, review freshness, and close-out.
 
 ---
 
-## Why This Exists
+## Choose the Planning Horizon
 
-Most AI coding workflows fail in one of two ways:
-1. **Too loose:** The agent jumps straight into code, forgets half the requirements, deletes failing checks, or ships unverified changes.
-2. **Too bloated:** Heavy multi-agent pipelines, redundant sub-agent reviews, and 6-turn exploratory tool loops burn through token quotas on plans like Gemini Flash/Pro and ChatGPT Plus (Codex) before the real work is done.
+Use the smallest planning structure that covers the work:
 
-`AI-Dev-Workflow` delivers the best of both worlds:
-- **Layer 1 (Deterministic Core):** Enforces plan fidelity, verified criteria evidence, zero-token context ignition (`prime`), zero-token review digests (`pack`), and strict pre-push/CI gates.
-- **Layer 2 (Modular Agentic Engine):** Enables autonomous self-healing loops with retry circuit breakers (`step` / `run`), verification-gated atomic git checkpoints (`checkpoint`), adversarial role briefs (`--role builder|reviewer|fixer`), and parallel git worktree waves (`wave`).
-- **One canonical process in `AGENTS.md`** (loaded natively by Codex, Antigravity/Gemini, Cursor, and via `@AGENTS.md` in Claude Code).
-- **One zero-dependency CLI (`scripts/ticket.mjs`)** with hermetic tests for plan scaffolding, session ignition, local or Notion ticket tracking, handoff logs, review packets, git guardrails, and GitHub Actions CI gates.
-- **Zero-token session ignition (`ticket.mjs prime`)** that prints a compact ~20-line context primer for fresh agent chat sessions (active plan, branch, open criteria, next steps, tiered verify commands).
-- **Zero-token review preparation (`ticket.mjs pack`)** that replaces 6+ exploratory tool calls with a single compact digest (plan criteria + working-tree hygiene + lockfile-filtered git diff + optional test verification proof via `--test`).
-- **Instant context switching & worktrees (`ticket.mjs switch`)** to jump between main and isolated worktrees on-demand with automatic `.env` inheritance.
-- **Automated plan splitting (`ticket.mjs split`)** to partition oversized plans into consecutive PR milestones without deleting checkboxes.
-- **Tiered verification matrix & working-tree hygiene guardrails (`ticket.mjs verify`, `ticket.mjs hygiene`)** to detect unmerged conflicts, build debris, and oversized files before reviews and PR merges.
-- **Drift-proof cross-machine portability (`scripts/sync.mjs --remote`)** to sync or check the workflow from GitHub anywhere with zero local folder dependencies.
+| Scope | Use | Purpose |
+|---|---|---|
+| Trivial: at most 40 changed lines, no new files under `scripts/`, no managed workflow changes | `no-plan` | Fast path for a small PR; repository invariants still apply |
+| One PR | **Plan** | Acceptance criteria, implementation steps, review, and close-out |
+| Two or more PRs in one milestone | **Blueprint** | Architecture, dependencies, and ordered PR slices |
+| New product or work spanning two or more milestones | `docs/ROADMAP.md` | Milestone goals, release horizons, and backlog |
+
+Scaffold plans with `node scripts/ticket.mjs new`, blueprints with `blueprint`, and a canonical roadmap with `release init`. The starter templates live at `docs/plans/_template.plan.md`, `docs/architecture/_BLUEPRINT.template.md`, `docs/decisions/_ADR.template.md`, and `docs/_ROADMAP.template.md`.
+
+---
+
+## Seven Portable Skills
+
+The seven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, and `milestone-planner`.
+
+---
+
+## Universal Mode and `adw-mcp`
+
+**Universal Mode** installs the `adw` CLI once per machine; `scripts/sync.mjs --universal` configures repositories to use it. The thin **`adw-mcp`** stdio server exposes six workflow tools and live `adw://` resources. Both are part of the active `1.0.0` release train; see `docs/ROADMAP.md` and the setup sections below.
+
+---
+
+## Execution UX
+
+- `tick --commit` and `handoff --commit` can create local checkpoint commits without pushing.
+- `ticket.mjs open` opens the active plan and roadmap in the configured editor; session start can also open them.
+- `merge` prints a Post-Merge Debrief with the next roadmap item and follow-up checks.
+- `takeover` provides a compact read-only snapshot of branch, worktrees, plans, and next action; `stats` reports hook blocks by client.
+- Approval shorthand and Visual Decision Cards make workflow proposals easier to review and steer.
 
 ---
 
@@ -66,7 +75,8 @@ curl -fsSL https://raw.githubusercontent.com/AaronPG095/AI-Dev-Workflow/main/scr
 ```powershell
 irm https://raw.githubusercontent.com/AaronPG095/AI-Dev-Workflow/main/scripts/install.ps1 | iex
 # Or with a custom ticket prefix:
-& (irm https://raw.githubusercontent.com/AaronPG095/AI-Dev-Workflow/main/scripts/install.ps1) -Prefix FO
+$installer = [scriptblock]::Create((irm https://raw.githubusercontent.com/AaronPG095/AI-Dev-Workflow/main/scripts/install.ps1))
+& $installer -Prefix FO
 ```
 
 **What the installer does automatically:**
@@ -140,51 +150,37 @@ Use the `milestone-planner` skill to turn roadmap milestones into blueprints and
 
 ```text
 AI-Dev-Workflow/
-├── .agents/skills/
-│   ├── dev-workflow/SKILL.md      # Runnable 6-step checklist for agents
-│   ├── quick-review/SKILL.md      # Single-pass, token-lean code review skill
-│   ├── agentic-workflow/SKILL.md  # Layer 2 modular agentic execution engine
-│   ├── response-style/SKILL.md    # Cross-client response formatting & interaction flow
-│   ├── takeover/SKILL.md         # Read-only session takeover
-│   ├── fleet-rollout/SKILL.md    # Downstream drift checks and rollout
-│   └── milestone-planner/SKILL.md # Roadmaps, blueprints, and PR slices
-├── .claude/skills/                # Mirror for Claude Code skill discovery
+├── .agents/skills/               # Seven portable workflow skills
+├── .claude/skills/               # Mirrored skills for Claude Code
 ├── .github/
-│   ├── workflows/
-│   │   ├── ci.yml                 # Runs the test suite on push/PR
-│   │   ├── plan-check.yml         # Blocks PRs with unclosed plans or unverified criteria
-│   │   └── ticket-done.yml        # Closes Notion tickets from the full merged PR file list
+│   ├── workflows/                # CI, plan gates, reusable gates, ticket close-out
 │   └── pull_request_template.md
 ├── docs/
-│   ├── decisions/                 # In-repo Architecture Decision Records (ADRs)
-│   ├── dev-workflow/
-│   │   └── setup-other-repos.md   # Guide for bootstrapping and syncing target repos
-│   ├── _ROADMAP.template.md       # Canonical subversion milestone checklist roadmap template
-│   └── plans/
-│       └── _template.plan.md      # Canonical plan template
+│   ├── architecture/             # Blueprints and multi-PR plans
+│   ├── decisions/                # Architecture Decision Records (ADRs)
+│   ├── dev-workflow/             # Downstream setup guide
+│   ├── plans/                    # Plans and plan template
+│   ├── _ROADMAP.template.md      # Canonical milestone roadmap template
+│   └── ROADMAP.md                # Shipped, active, upcoming, and backlog horizons
 ├── scripts/
-│   ├── hooks/
-│   │   └── adw-hook.mjs           # Opt-in runtime hook handler (PreToolUse, PostToolUse, Stop)
-│   ├── lib/
-│   │   ├── markdown-plan.mjs      # Pure markdown & plan checkbox parser helpers
-│   │   ├── invariants-lint.mjs    # Pure invariant, test-file, and diff-filter helpers
-│   │   ├── stats-lessons.mjs      # Workflow lessons & escaped-defect stats helpers
-│   │   └── symbols-map.mjs        # Zero-dep repo symbol outline & dependency token parser
-│   ├── ticket.mjs                 # Zero-dependency workflow & review CLI (Node 22+)
-│   ├── ticket.config.json         # Repository configuration (local mode default)
-│   ├── ticket.test.mjs            # 101 hermetic unit and integration tests (node:test)
-│   ├── workflow-manifest.json     # Versioned distribution manifest for sync & installers
-│   ├── sync.mjs                   # Cross-platform sync and drift engine (--remote & local)
-│   ├── sync-repos.ps1             # PowerShell wrapper for multi-repo sync
-│   ├── install.ps1                # One-line Windows bootstrapper (irm | iex)
-│   └── install.sh                 # One-line macOS/Linux/WSL bootstrapper (curl | bash)
-├── AGENTS.md                      # Universal instructions for Codex, Gemini/Antigravity, Cursor
-├── CLAUDE.md                      # @AGENTS.md import for Claude Code
-└── ticket.config.example.json     # Example config for Local and Notion tracker modes
+│   ├── hooks/adw-hook.mjs        # Optional client runtime hooks
+│   ├── lib/                      # Plan, invariant, stats, and symbol helpers
+│   ├── mcp/adw-mcp.mjs           # Thin stdio MCP server
+│   ├── adw.mjs                   # Universal CLI entry point
+│   ├── ticket.mjs                # Zero-dependency workflow CLI (Node 22+)
+│   ├── ticket.test.mjs           # Hermetic node:test suite
+│   ├── workflow-manifest.json    # Files and templates distributed to repositories
+│   ├── sync.mjs                  # Local, remote, and Universal Mode sync
+│   ├── install-global.mjs        # Global `adw` and MCP installation
+│   ├── sync-repos.ps1            # PowerShell multi-repository wrapper
+│   ├── install.ps1               # Windows bootstrapper
+│   └── install.sh                # macOS / Linux / WSL bootstrapper
+├── AGENTS.md                     # Shared agent instructions and hard stops
+├── CLAUDE.md                     # Imports AGENTS.md for Claude Code
+└── ticket.config.example.json    # Local and Notion tracker configuration example
 ```
 
 ---
-
 ## CLI Reference (`scripts/ticket.mjs`)
 
 Requires **Node.js 22+**. When `<plan>` is omitted on a feature branch, `ticket.mjs` automatically resolves the active plan for the current branch.
@@ -330,7 +326,7 @@ node scripts/ticket.mjs exec "git status --short"
 node scripts/ticket.mjs hook install
 node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet]
 
-# 7. Layer 2: Modular Agentic Coding Engine (Levels A, B, C)
+# 7. Optional Agentic Engine (Levels A, B, C)
 # Level A: Get the next unticked step, verify command, and retry budget
 node scripts/ticket.mjs step
 node scripts/ticket.mjs step --json

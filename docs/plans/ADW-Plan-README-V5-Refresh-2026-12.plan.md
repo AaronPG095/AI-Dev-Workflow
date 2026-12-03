@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: README V5 Refresh
 ticket: local://ADW:ADW-Plan-README-V5-Refresh-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-README-V5-Refresh-2026-12
 agent: Codex
+branch: docs/readme-v5-refresh
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
+reviewedBy: Codex
+reviewVerdict: pass
+reviewModel: gpt-6.2-sol
+reviewSession: /root/readme_reviewer
+baseBranch: main
+reviewFingerprint: 59a1b450a7e1d4db591bf4e5afac9a3f74b08a424511ed77a70e98373158208b
 ---
 # README V5 Refresh
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `README.md` showcases V5 enforcement, Universal Mode + `adw-mcp`, 7 portable skills, 4-tier horizon & templates, and execution UX.
-- [ ] AC2: `node --test scripts/ticket.test.mjs` (including `T1.5: readmeCliSync`) passes 100%.
-- [ ] AC3: `node scripts/sync.mjs --check --bundle-only .` passes.
+- [x] AC1: `README.md` showcases V5 enforcement, Universal Mode + `adw-mcp`, 7 portable skills, 4-tier horizon & templates, and execution UX. verified(inspect): README includes the four enforcement layers, Universal Mode and adw-mcp, all seven skills, planning tiers and execution commands; CLI Reference preserved
+- [x] AC2: `node --test scripts/ticket.test.mjs` (including `T1.5: readmeCliSync`) passes 100%. verified(test): node --test scripts/ticket.test.mjs passed 112/112; focused T1.5 passed
+- [x] AC3: `node scripts/sync.mjs --check --bundle-only .` passes. verified(cmd): node scripts/sync.mjs --check --bundle-only . exited 0; workflow bundle is up to date
 
 ## Steps
 
-- [ ] Delegate `README.md` V5 overhaul to `codex exec --sandbox workspace-write -` (AC1)
-- [ ] Verify `T1.5` (`readmeCliSync`), full `node --test scripts/ticket.test.mjs`, and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3)
-- [ ] Run independent read-only Codex review and stamp `review` + `check` (AC1, AC2, AC3)
+- [x] Delegate `README.md` V5 overhaul to `codex exec --sandbox workspace-write -` (AC1)
+- [x] Verify `T1.5` (`readmeCliSync`), full `node --test scripts/ticket.test.mjs`, and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3)
+- [x] Run independent read-only Codex review and stamp `review` + `check` (AC1, AC2, AC3)
 
 ## Risks
 
@@ -53,3 +62,5 @@ Aaron's approval: "Also, has the AI dev workflow readme been updated at any poin
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-03 21:59 UTC, Codex (review: block): README repeats the full quickstart, and the custom PowerShell installer example invokes downloaded text as a command. The packet exceeds appetite S. (model: gpt-6.2-sol)
+- 2026-12-03 22:05 UTC, Codex (review: pass): One Quickstart remains, the PowerShell installer forwards its prefix via a script block, V5 coverage is intact, and no CLI commands were lost. Diff remains within appetite. [reviewer: /root/readme_reviewer] (model: gpt-6.2-sol)
