@@ -28,7 +28,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ### 1.0.0
 - **Status:** In Progress
 - **Goal:** Zero-sync distribution across all repositories via Universal Mode and a thin `adw-mcp` server.
-- [ ] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`)
+- [ ] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — 8 PRs opened (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5) + 2 local branches (AIC, FSAUTO); FSW & PW pending
 - [x] Slice D2: Thin `adw-mcp` server (6 coarse tools + live `adw://` resources) — `docs/plans/ADW-Plan-Thin-ADW-MCP-Server-2026-12.plan.md`
 
 ---
