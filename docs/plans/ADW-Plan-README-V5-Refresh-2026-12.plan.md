@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: README V5 Refresh
 ticket: local://ADW:ADW-Plan-README-V5-Refresh-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewModel: gpt-6.2-sol
 reviewSession: /root/readme_reviewer
 baseBranch: main
 reviewFingerprint: 59a1b450a7e1d4db591bf4e5afac9a3f74b08a424511ed77a70e98373158208b
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/80
 ---
 # README V5 Refresh
 
