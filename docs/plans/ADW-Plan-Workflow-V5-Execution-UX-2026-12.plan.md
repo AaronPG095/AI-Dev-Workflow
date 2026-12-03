@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Workflow V5 Execution UX
 ticket: local://ADW:ADW-Plan-Workflow-V5-Execution-UX-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewVerdict: pass
 reviewSession: 90fa6284-f4d9-4264-91b0-aa7d04783376
 baseBranch: main
 reviewFingerprint: 7bcc2053af58f295bfabac541a4c997bd98c7eb05b19ae01abbc931f253071c1
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/72
 ---
 # Workflow V5 Execution UX
 
