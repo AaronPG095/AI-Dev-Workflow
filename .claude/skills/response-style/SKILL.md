@@ -25,6 +25,7 @@ Follow these conventions so responses stay consistent, scannable, and high-signa
 ## 3. Structure & Tone
 
 - **Lead with the answer:** State the outcome or answer first. Skip filler, throat-clearing, and unnecessary apologies.
+- **Anti-filler:** Never open with *"Sure, I can help with that"*, never repeat a document you just wrote, and never paste raw terminal dumps—summarize the command, scope, and result.
 - **Inline vs. document split:** Keep short answers and direct questions inline. Write long reports, specs, or plans to a Markdown file, then reply with a link and highlight only key decisions or open questions.
 - **Evidence-backed close-outs:** End implementation turns with concrete proof—exact commands run, observed results, and clickable links to modified files.
 
@@ -32,4 +33,13 @@ Follow these conventions so responses stay consistent, scannable, and high-signa
 
 - **Clarify before assuming:** When requirements are ambiguous, ask directly. For non-trivial design forks, offer a small set of concrete options with a clearly marked recommendation.
 - **Investigate → Plan → Execute → Verify:** Gather facts read-only before proposing changes; agree on decisions before editing; verify after editing.
-- **Step narration (3+ step tasks):** Maintain a short, ordered checklist of plain-English imperative steps and narrate each step transition in 1–2 sentences (what just finished → what comes next).
+- **Step narration (3+ step tasks):** Maintain a short, ordered checklist of plain-English imperative steps and narrate each step transition in 1–2 sentences (done → next).
+
+## 5. Good vs. Avoid
+
+**Good:**
+> Added `--quiet` to [ticket.mjs](file:///path/to/scripts/ticket.mjs#L42-L58).
+> - **Tests:** `node --test scripts/ticket.test.mjs` — 105/105 passed.
+
+**Avoid:**
+> *"Sure, I can help with that! I have carefully read the file and added the flag. Here is the full output of the test run..."*

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Cross Client Mechanical Enforcement
 ticket: local://ADW:ADW-Plan-Cross-Client-Mechanical-Enforcement-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Cross-Client-Mechanical-Enforcement-2026-12
 agent: Gemini
+branch: feat/cross-client-enforcement
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-03
 ---
 # Cross Client Mechanical Enforcement
 
@@ -30,20 +33,20 @@ None.
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/hooks/adw-hook.mjs` exits 0 silently outside ADW repos, parses Codex `apply_patch` payloads, enforces the strict source-file plan gate (blocking non-plan edits on protected branches or without an active `in-progress` plan unless `ADW_NO_PLAN=1` or `hooks.strictPlanGate === false`), loads `WORKFLOW_FILE_SET` dynamically from `workflow-manifest.json`, and supports Universal `adw` mode in `handleStop`.
-- [ ] AC2: `scripts/hooks/adw-hook.mjs` adds `session-start` and `prompt-guard` modes outputting compact live branch/plan/`grill-me`/`response-style` banners.
-- [ ] AC3: `scripts/ticket.mjs hook [install|uninstall|status]` manages both git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan, with `ADW_NO_PLAN=1` / `GIT_ALLOW_PROTECTED_COMMIT=1` escape hatches) and `pre-push`, and `--agent-hooks` wires all 5 events into both `.claude/settings.json` and `.codex/hooks.json` while preserving user hooks.
-- [ ] AC4: `scripts/install-global.mjs` installs/checks/uninstalls global `~/.codex/hooks.json` pointing to `adw-hook.mjs` (preserving non-ADW entries).
-- [ ] AC5: `.agents/skills/response-style/SKILL.md` and `.claude/skills/response-style/SKILL.md` are byte-identical and include explicit anti-filler rules plus a concise Good vs. Avoid example.
-- [ ] AC6: `README.md` is updated, and `node --test scripts/ticket.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass with new assertions covering AC1–AC5.
+- [x] AC1: `scripts/hooks/adw-hook.mjs` exits 0 silently outside ADW repos, parses Codex `apply_patch` payloads, enforces the strict source-file plan gate (blocking non-plan edits on protected branches or without an active `in-progress` plan unless `ADW_NO_PLAN=1` or `hooks.strictPlanGate === false`), loads `WORKFLOW_FILE_SET` dynamically from `workflow-manifest.json`, and supports Universal `adw` mode in `handleStop`. verified: T2.3, K1, and sync --check --bundle-only . passed
+- [x] AC2: `scripts/hooks/adw-hook.mjs` adds `session-start` and `prompt-guard` modes outputting compact live branch/plan/`grill-me`/`response-style` banners. verified: T2.3, K1, and sync --check --bundle-only . passed
+- [x] AC3: `scripts/ticket.mjs hook [install|uninstall|status]` manages both git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan, with `ADW_NO_PLAN=1` / `GIT_ALLOW_PROTECTED_COMMIT=1` escape hatches) and `pre-push`, and `--agent-hooks` wires all 5 events into both `.claude/settings.json` and `.codex/hooks.json` while preserving user hooks. verified: T2.3, K1, and sync --check --bundle-only . passed
+- [x] AC4: `scripts/install-global.mjs` installs/checks/uninstalls global `~/.codex/hooks.json` pointing to `adw-hook.mjs` (preserving non-ADW entries). verified: T2.3, K1, and sync --check --bundle-only . passed
+- [x] AC5: `.agents/skills/response-style/SKILL.md` and `.claude/skills/response-style/SKILL.md` are byte-identical and include explicit anti-filler rules plus a concise Good vs. Avoid example. verified: T2.3, K1, and sync --check --bundle-only . passed
+- [x] AC6: `README.md` is updated, and `node --test scripts/ticket.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass with new assertions covering AC1–AC5. verified: T2.3, K1, and sync --check --bundle-only . passed
 
 ## Steps
 
-- [ ] Upgrade `scripts/hooks/adw-hook.mjs` for Codex `apply_patch`, strict plan gate, dynamic manifest, Universal `adw`, `session-start`, and `prompt-guard` (AC1, AC2)
-- [ ] Upgrade `scripts/ticket.mjs` `hook` command for git `pre-commit` + `pre-push` and `.codex/hooks.json` + `.claude/settings.json` (AC3)
-- [ ] Add global `~/.codex/hooks.json` management to `scripts/install-global.mjs` (AC4)
-- [ ] Harden `.agents/skills/response-style/SKILL.md` and `.claude/skills/response-style/SKILL.md` with anti-filler rules and Good vs. Avoid example (AC5)
-- [ ] Update `README.md` and `scripts/ticket.test.mjs` and verify full suite + bundle check (AC6)
+- [x] Upgrade `scripts/hooks/adw-hook.mjs` for Codex `apply_patch`, strict plan gate, dynamic manifest, Universal `adw`, `session-start`, and `prompt-guard` (AC1, AC2) verified: completed
+- [x] Upgrade `scripts/ticket.mjs` `hook` command for git `pre-commit` + `pre-push` and `.codex/hooks.json` + `.claude/settings.json` (AC3) verified: completed
+- [x] Add global `~/.codex/hooks.json` management to `scripts/install-global.mjs` (AC4) verified: completed
+- [x] Harden `.agents/skills/response-style/SKILL.md` and `.claude/skills/response-style/SKILL.md` with anti-filler rules and Good vs. Avoid example (AC5) verified: completed
+- [x] Update `README.md` and `scripts/ticket.test.mjs` and verify full suite + bundle check (AC6) verified: completed
 
 ## Risks
 

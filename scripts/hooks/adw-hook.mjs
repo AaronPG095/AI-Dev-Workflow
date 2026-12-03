@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Opt-in runtime hook handler for Claude Code / AI clients (PreToolUse, PostToolUse, Stop).
+// Opt-in runtime hook handler for Codex CLI & Claude Code (SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop).
 // Zero external dependencies; Node.js 22+ only.
 // Exits 0 to allow, 2 to block with concise stderr feedback.
 
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const WORKFLOW_FILE_SET = new Set([
+const STATIC_WORKFLOW_FILES = [
   'scripts/workflow-manifest.json',
-  '.github/workflows/ci.yml',
+  'scripts/adw.mjs',
   'scripts/ticket.mjs',
   'scripts/ticket.test.mjs',
   'scripts/hooks/adw-hook.mjs',
@@ -27,12 +28,31 @@ const WORKFLOW_FILE_SET = new Set([
   '.claude/skills/dev-workflow/SKILL.md',
   '.agents/skills/agentic-workflow/SKILL.md',
   '.claude/skills/agentic-workflow/SKILL.md',
+  '.agents/skills/response-style/SKILL.md',
+  '.claude/skills/response-style/SKILL.md',
   '.github/pull_request_template.md',
+  '.github/workflows/ci.yml',
   '.github/workflows/plan-check.yml',
   '.github/workflows/ticket-done.yml',
   'AGENTS.md',
   'CLAUDE.md',
-]);
+];
+
+function buildWorkflowFileSet(root) {
+  const set = new Set(STATIC_WORKFLOW_FILES);
+  const manifestPath = join(root, 'scripts', 'workflow-manifest.json');
+  if (existsSync(manifestPath)) {
+    try {
+      const m = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      for (const list of [m.copy, m.prefix, m.branches]) {
+        if (Array.isArray(list)) {
+          for (const p of list) set.add(String(p));
+        }
+      }
+    } catch {}
+  }
+  return set;
+}
 
 function resolveRepoRoot() {
   try {
@@ -73,11 +93,19 @@ function toRelPosix(root, filePath) {
   return relative(root, abs).replace(/\\/g, '/');
 }
 
-function isWorkflowPath(relPath) {
+function isWorkflowPath(relPath, workflowSet) {
   if (!relPath) return false;
   return (
-    WORKFLOW_FILE_SET.has(relPath) ||
+    workflowSet.has(relPath) ||
     /^\.github\/workflows\/[^/]+\.ya?ml$/i.test(relPath)
+  );
+}
+
+function isPlanningDoc(relPath) {
+  return (
+    relPath.startsWith('docs/plans/') ||
+    relPath.startsWith('docs/architecture/') ||
+    relPath.startsWith('docs/decisions/')
   );
 }
 
@@ -125,12 +153,13 @@ function extractPayloadFields(payload) {
   const toolName = String(
     payload.tool_name || payload.toolName || payload.tool?.name || '',
   ).trim();
-  const input =
-    payload.tool_input ||
-    payload.toolInput ||
-    payload.input ||
-    payload.tool?.input ||
+  const rawInput =
+    payload.tool_input ??
+    payload.toolInput ??
+    payload.input ??
+    payload.tool?.input ??
     payload;
+  const input = typeof rawInput === 'object' && rawInput !== null ? rawInput : {};
   const filePath =
     input.file_path ||
     input.filePath ||
@@ -151,8 +180,31 @@ function extractPayloadFields(payload) {
     null;
   const fullContent =
     input.content ?? input.CodeContent ?? input.code_content ?? null;
+  const patchText =
+    typeof rawInput === 'string'
+      ? rawInput
+      : String(input.patch || input.input || input.diff || '');
 
-  return { toolName, input, filePath, command, edits, oldStr, newStr, fullContent };
+  return { toolName, input, filePath, command, edits, oldStr, newStr, fullContent, patchText };
+}
+
+function extractApplyPatchChanges(patchText) {
+  if (!patchText || !patchText.includes('*** ')) return [];
+  const changes = [];
+  let current = null;
+  for (const line of String(patchText).split(/\r?\n/)) {
+    const header = line.match(/^\*\*\*\s+(?:Update|Add|Delete)\s+File:\s*(.+?)\s*$/);
+    if (header) {
+      if (current) changes.push(current);
+      current = { filePath: header[1].trim(), touchesCheckboxes: false };
+      continue;
+    }
+    if (current && /^[+-]\s*-\s*\[[ xX]\]\s/.test(line)) {
+      current.touchesCheckboxes = true;
+    }
+  }
+  if (current) changes.push(current);
+  return changes;
 }
 
 function touchesPlanCheckboxes(root, filePath, { edits, oldStr, newStr, fullContent }) {
@@ -194,7 +246,6 @@ function detectsProtectedPush(root, cmd, protectedBranches) {
     .trim()
     .split(/\s+/)
     .filter((t) => t && !t.startsWith('-'));
-  // Tokens after remote (e.g. `origin main` or `origin HEAD:main`)
   for (const tok of tokens.slice(1)) {
     const target = tok.includes(':') ? tok.split(':').pop() : tok;
     const cleanTarget = target.replace(/^refs\/heads\//, '');
@@ -202,7 +253,6 @@ function detectsProtectedPush(root, cmd, protectedBranches) {
       return cleanTarget;
     }
   }
-  // No explicit branch token: check current branch
   if (tokens.length <= 1) {
     const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
     if (protectedBranches.includes(curBranch)) return curBranch;
@@ -211,17 +261,39 @@ function detectsProtectedPush(root, cmd, protectedBranches) {
 }
 
 function handlePreTool(root, cfg, payload) {
-  const { filePath, command, edits, oldStr, newStr, fullContent } =
+  const { filePath, command, edits, oldStr, newStr, fullContent, patchText } =
     extractPayloadFields(payload);
+  const workflowSet = buildWorkflowFileSet(root);
+  const plansDir = cfg.plansDir || 'docs/plans';
+  const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
+  const active = listActivePlans(root, plansDir).filter(
+    (p) => !p.branch || !curBranch || p.branch === curBranch,
+  );
+  const onProtected = Boolean(curBranch && protectedBranches.includes(curBranch));
 
-  // 1. Block direct checkbox edits in active .plan.md files
+  const touched = [];
   if (filePath) {
-    const rel = toRelPosix(root, filePath);
-    if (
-      rel.endsWith('.plan.md') &&
-      !basename(rel).startsWith('_') &&
-      touchesPlanCheckboxes(root, filePath, { edits, oldStr, newStr, fullContent })
-    ) {
+    touched.push({
+      filePath,
+      touchesCheckboxes: touchesPlanCheckboxes(root, filePath, {
+        edits,
+        oldStr,
+        newStr,
+        fullContent,
+      }),
+    });
+  }
+  for (const patchChange of extractApplyPatchChanges(patchText)) {
+    touched.push(patchChange);
+  }
+
+  for (const item of touched) {
+    const rel = toRelPosix(root, item.filePath);
+    if (!rel) continue;
+
+    // 1. Block direct checkbox edits in active .plan.md files
+    if (rel.endsWith('.plan.md') && !basename(rel).startsWith('_') && item.touchesCheckboxes) {
       console.error(
         `[adw-hook] BLOCKED: Direct edits to plan checkboxes in ${rel} are disallowed. Use \`node scripts/ticket.mjs tick|defer|split\` instead.`,
       );
@@ -229,25 +301,30 @@ function handlePreTool(root, cfg, payload) {
     }
 
     // 2. Block workflow file edits when no matching active in-progress plan exists on current branch
-    if (isWorkflowPath(rel)) {
-      const plansDir = cfg.plansDir || 'docs/plans';
-      const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
-      const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
-      const active = listActivePlans(root, plansDir).filter(
-        (p) => !p.branch || !curBranch || p.branch === curBranch,
-      );
-      if (!active.length || (curBranch && protectedBranches.includes(curBranch))) {
+    if (isWorkflowPath(rel, workflowSet)) {
+      if (!active.length || onProtected) {
         console.error(
           `[adw-hook] BLOCKED: Editing workflow file ${rel} requires an active \`in-progress\` plan on the current feature branch. Scaffold, ticket, and start a plan first.`,
         );
         return 2;
       }
     }
+
+    // 3. Strict source-file plan gate
+    const strictGate = cfg.hooks?.strictPlanGate !== false;
+    const noPlanBypass = process.env.ADW_NO_PLAN === '1';
+    if (strictGate && !noPlanBypass && !isPlanningDoc(rel) && !isWorkflowPath(rel, workflowSet)) {
+      if (onProtected || !active.length) {
+        console.error(
+          `[adw-hook] BLOCKED: Editing ${rel} requires a feature branch and an active \`in-progress\` plan (branch: ${curBranch || 'unknown'}). Run \`adw new\` -> \`create\` -> \`start\`, or set ADW_NO_PLAN=1 for trivial no-plan edits.`,
+        );
+        return 2;
+      }
+    }
   }
 
-  // 3. Block direct git push to protected branches
+  // 4. Block direct git push to protected branches
   if (command) {
-    const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
     const blockedBranch = detectsProtectedPush(root, command, protectedBranches);
     if (blockedBranch) {
       console.error(
@@ -267,8 +344,9 @@ function handlePostTool(root, cfg, payload, strict) {
     process.env.ADW_HOOK_POST_VERIFY === '1';
   if (!enabled) return 0;
 
-  const { filePath } = extractPayloadFields(payload);
-  if (!filePath) return 0;
+  const { filePath, patchText } = extractPayloadFields(payload);
+  const patchChanges = extractApplyPatchChanges(patchText);
+  if (!filePath && !patchChanges.length) return 0;
 
   const verifyCfg = cfg.verify || {};
   const cmd = verifyCfg.fast || verifyCfg.test || cfg.verifyCommand || '';
@@ -301,15 +379,18 @@ function handleStop(root, cfg) {
   const matching =
     active.find((p) => !p.branch || p.branch === curBranch) || active[0];
 
-  // Check if ticket.mjs check passes
+  const localTicket = join(root, 'scripts', 'ticket.mjs');
+  const ticketScript = existsSync(localTicket)
+    ? localTicket
+    : resolve(dirname(fileURLToPath(import.meta.url)), '..', 'ticket.mjs');
+
   const checkRes = spawnSync(
     process.execPath,
-    [join(root, 'scripts', 'ticket.mjs'), 'check', matching.rel],
+    [ticketScript, 'check', matching.rel],
     { cwd: root, encoding: 'utf8' },
   );
   if (checkRes.status === 0) return 0;
 
-  // Check dirty files & handoff log state
   const statusShort = gitOut(root, ['status', '--short']);
   const dirtyNonPlan = statusShort
     .split(/\r?\n/)
@@ -339,16 +420,63 @@ function handleStop(root, cfg) {
   return 0;
 }
 
+function handleSessionStart(root, cfg) {
+  const plansDir = cfg.plansDir || 'docs/plans';
+  const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
+  const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
+  const active = listActivePlans(root, plansDir).filter(
+    (p) => !p.branch || !curBranch || p.branch === curBranch,
+  );
+  const planLine = active.length
+    ? `Active plan: ${active[0].rel}`
+    : 'Active plan: NONE — MUST investigate read-only, propose plan + offer grill-me/grill-me-list/continue, and get approval before editing code.';
+  const branchNote = protectedBranches.includes(curBranch)
+    ? `${curBranch} (PROTECTED — create feature branch before editing)`
+    : curBranch;
+  console.log(
+    `[adw] Repo: ${basename(root)} | Branch: ${branchNote}\n` +
+      `[adw] ${planLine}\n` +
+      `[adw] Hard rules: never hand-edit .plan.md checkboxes (use tick/defer); never commit/push directly to ${protectedBranches.join('/')}; follow response-style (concise answer-first GFM, clickable file:// basename links, no filler).`,
+  );
+  return 0;
+}
+
+function handlePromptGuard(root, cfg) {
+  const plansDir = cfg.plansDir || 'docs/plans';
+  const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
+  const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
+  const active = listActivePlans(root, plansDir).filter(
+    (p) => !p.branch || !curBranch || p.branch === curBranch,
+  );
+  if (protectedBranches.includes(curBranch) || !active.length) {
+    console.log(
+      `[adw] No active in-progress plan on "${curBranch}" — do NOT edit code until a plan is approved (offer grill-me / grill-me-list / continue first).\n` +
+        `[adw] Response style: answer-first GFM, clickable file:// basename links, clarify before guessing, no filler.`,
+    );
+  } else {
+    console.log(
+      `[adw] Active plan: ${active[0].rel} (${curBranch}) — use tick/defer (never hand-edit checkboxes) and follow response-style.`,
+    );
+  }
+  return 0;
+}
+
 const args = process.argv.slice(2);
 const mode = (args.find((a) => !a.startsWith('--')) || '').toLowerCase();
 const strict = args.includes('--strict');
 
-if (!['pre-tool', 'post-tool', 'stop'].includes(mode)) {
-  console.error('usage: node scripts/hooks/adw-hook.mjs <pre-tool|post-tool|stop> [--strict]');
+if (!['pre-tool', 'post-tool', 'stop', 'session-start', 'prompt-guard'].includes(mode)) {
+  console.error(
+    'usage: node scripts/hooks/adw-hook.mjs <pre-tool|post-tool|stop|session-start|prompt-guard> [--strict]',
+  );
   process.exit(1);
 }
 
 const root = resolveRepoRoot();
+if (!existsSync(join(root, 'scripts', 'ticket.config.json'))) {
+  process.exit(0);
+}
+
 const cfg = readConfig(root);
 const rawStdin = readStdinText().trim();
 let payload = {};
@@ -365,5 +493,7 @@ let code = 0;
 if (mode === 'pre-tool') code = handlePreTool(root, cfg, payload);
 else if (mode === 'post-tool') code = handlePostTool(root, cfg, payload, strict);
 else if (mode === 'stop') code = handleStop(root, cfg);
+else if (mode === 'session-start') code = handleSessionStart(root, cfg);
+else if (mode === 'prompt-guard') code = handlePromptGuard(root, cfg);
 
 process.exit(code);
