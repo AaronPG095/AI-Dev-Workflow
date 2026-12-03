@@ -13,6 +13,12 @@ agent: Codex
 branch: release/v0.9.0
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-03
+reviewedBy: Codex
+reviewVerdict: warn
+reviewSession: 01a23c88-07c3-7ba3-b7f3-c153958f25ed
+reviewModel: gpt-6.2-sol
+baseBranch: main
+reviewFingerprint: 6883a1ff36eea71d7c117bd2c6af42329d4a5c4919f18525bf07f9bd6f19a5f4
 ---
 # Release Closeout 0.9.0
 
@@ -60,3 +66,4 @@ Scaffolded via `node scripts/ticket.mjs release closeout 0.9.0`.
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-03 15:32 UTC, Codex (review: warn): CHANGELOG.md, currentVersion 0.9.0, activeTrain 1.0.0, and docs/ROADMAP.md verified; bundle check passes. [reviewer: 01a23c88-07c3-7ba3-b7f3-c153958f25ed] (model: gpt-6.2-sol)
