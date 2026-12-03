@@ -40,11 +40,19 @@ let issues = 0;
 // 1. Global binaries
 if (checkOnly) {
   for (const bin of ['adw', 'adw-mcp']) {
-    const probe = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [bin], {
-      encoding: 'utf8',
-    });
-    if (probe.status === 0) {
-      console.log(`[OK] ${bin} on PATH: ${probe.stdout.trim().split(/\r?\n/)[0]}`);
+    const candidates = process.platform === 'win32' ? [bin, `${bin}.cmd`] : [bin];
+    let foundPath = '';
+    for (const candidate of candidates) {
+      const probe = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [candidate], {
+        encoding: 'utf8',
+      });
+      if (probe.status === 0 && probe.stdout.trim()) {
+        foundPath = probe.stdout.trim().split(/\r?\n/)[0];
+        break;
+      }
+    }
+    if (foundPath) {
+      console.log(`[OK] ${bin} on PATH: ${foundPath}`);
     } else {
       console.log(`[MISSING] ${bin} not found on PATH`);
       issues++;
