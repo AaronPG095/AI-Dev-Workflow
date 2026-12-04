@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Local First Support Routing
 ticket: local://ADW:ADW-Plan-Codex-Local-First-Support-Routing-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewModel: gpt-6.2-sol
 reviewSession: /root/support_routing_reviewer
 baseBranch: main
 reviewFingerprint: b695618ee703b760c4482a9d6e2f1a6a9ca87b3ff38b4bb331cebc9e4b401496
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/83
 ---
 # Codex Local First Support Routing
 
