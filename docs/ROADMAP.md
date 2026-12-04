@@ -43,6 +43,17 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ---
 
+## Approved Initiative · Codex Token Efficiency and Orchestration
+
+- **Status:** Approved direction and first slice. Release assignment pending.
+- **Goal:** Match the efficiency of Aaron’s Antigravity workflow while preserving completion quality and independent review. GPT‑6.2 Sol medium plans and reviews, GPT‑6 Luna handles scoped implementation, and the Local LLM Router handles as much eligible, verifiable support work as possible.
+- **Blueprint:** [Codex Token Efficiency and Orchestration](architecture/ADW-Blueprint-Codex-Token-Efficiency-and-Orchestration.md)
+- [ ] **First milestone · Context and polling enforcement.** Reproduce the incident patterns, make compact Gatekeeper reads and bounded waits enforceable, and establish before/after metrics. [First plan](plans/ADW-Plan-Codex-Context-and-Polling-Enforcement-2026-12.plan.md).
+- [ ] **Second milestone · Orchestration and support routing.** Verify actual Sol/Luna dispatch and compact role handoffs. Make eligible support local-first and permit only explicitly approved, verifiably zero-cost remote routes for non-sensitive work.
+- [ ] **Third milestone · Pilot and rollout.** Run matched Codex workloads and compare with Antigravity where observable. Demonstrate lower usage with equivalent verification before a global or fleet rollout.
+
+---
+
 ## Backlog (Unassigned)
 
 - [x] Merge `fluent-study-system#1` and fast-forward `AI-Cortex` `master`

@@ -3758,7 +3758,10 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
     requireReview: false,
     protectedBranches: ['main'],
     verify: { fast: 'node -e "console.error(\'post fail\'); process.exit(1)"' },
-    hooks: { postToolVerify: true },
+    hooks: {
+      postToolVerify: true,
+      codexTokenPolicy: { enabled: true, maxOutputTokens: 2000, minEmptyPollMs: 15000 },
+    },
   });
   const hookSrc = readFileSync(join(scripts, 'hooks', 'adw-hook.mjs'), 'utf8');
   mkdirSync(join(f.root, 'scripts', 'hooks'), { recursive: true });
@@ -3788,6 +3791,8 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   const installedSettings = JSON.parse(readFileSync(join(f.root, '.claude/settings.json'), 'utf8'));
   assert.equal(installedSettings.theme, 'dark');
   assert.equal(installedSettings.hooks.PreToolUse.length, 2);
+  assert.match(JSON.stringify(installedSettings.hooks.PreToolUse), /adw-hook\.mjs pre-tool --client claude/);
+  assert.doesNotMatch(JSON.stringify(installedSettings.hooks.PreToolUse), /--client codex/);
   assert.ok(installedSettings.hooks.PostToolUse.some((e) => JSON.stringify(e).includes('adw-hook.mjs post-tool')));
   assert.ok(installedSettings.hooks.Stop.some((e) => JSON.stringify(e).includes('adw-hook.mjs stop')));
 
@@ -3797,6 +3802,9 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   const codexHooks = JSON.parse(readFileSync(join(f.root, '.codex/hooks.json'), 'utf8'));
   assert.ok(codexHooks.hooks.SessionStart.some((e) => JSON.stringify(e).includes('adw-hook.mjs session-start')));
   assert.ok(codexHooks.hooks.UserPromptSubmit.some((e) => JSON.stringify(e).includes('adw-hook.mjs prompt-guard')));
+  assert.match(JSON.stringify(codexHooks.hooks.PreToolUse), /adw-hook\.mjs pre-tool --client codex/);
+  const globalInstaller = readFileSync(join(scripts, 'install-global.mjs'), 'utf8');
+  assert.ok(globalInstaller.includes('${sub} --client codex'));
 
   const runHook = (mode, stdinObjOrRaw, extraArgs = [], envOverrides = {}) => {
     const input =
@@ -3810,6 +3818,8 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
       env: { ...process.env, ADW_CLIENT: 'Test', ...envOverrides },
     });
   };
+  const runCodexHook = (mode, payload, extraArgs = [], envOverrides = {}) =>
+    runHook(mode, payload, ['--client', 'codex', ...extraArgs], envOverrides);
 
   // Malformed JSON: fail open by default, block under --strict
   assert.equal(runHook('pre-tool', '{bad json').status, 0);
@@ -3866,6 +3876,12 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   const ssRes = runHook('session-start', {});
   assert.equal(ssRes.status, 0);
   assert.match(ssRes.stdout, /Active plan: NONE/);
+  const codexSession = runCodexHook('session-start', {});
+  assert.match(codexSession.stdout, /Context Gatekeeper/);
+  assert.match(codexSession.stdout, /yield_time_ms >= 15000/);
+  assert.match(codexSession.stdout, /interception is unverified/);
+  const claudeSession = runHook('session-start', {}, ['--client', 'claude']);
+  assert.doesNotMatch(claudeSession.stdout, /Codex context/);
   const pgRes = runHook('prompt-guard', {});
   assert.equal(pgRes.status, 0);
   assert.match(pgRes.stdout, /grill-me/);
@@ -3903,6 +3919,123 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(blockPushWithC.status, 2);
   assert.match(blockPushWithC.stderr, /protected branch "main"/);
+
+  // Codex inspection policy: only canonical Bash payloads are enforced.
+  const broadDiff = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff' },
+  });
+  assert.equal(broadDiff.status, 2);
+  assert.match(broadDiff.stderr, /no verifiable output cap/);
+  assert.match(broadDiff.stderr, /Context Gatekeeper/);
+  const chainedBroadDiff = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'cd . && git diff' },
+  });
+  assert.equal(chainedBroadDiff.status, 0, chainedBroadDiff.stderr);
+
+  const boundedDiff = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff --stat' },
+  });
+  assert.equal(boundedDiff.status, 0, boundedDiff.stderr);
+
+  const broadPatchAfterSummary = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff --stat --patch' },
+  });
+  assert.equal(broadPatchAfterSummary.status, 2);
+
+  const gitExeDiff = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: '& git.exe diff' },
+  });
+  assert.equal(gitExeDiff.status, 2);
+
+  const outputFileDiff = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff --output=change.patch' },
+  });
+  assert.equal(outputFileDiff.status, 0, outputFileDiff.stderr);
+
+  const mixedCommand = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'echo keep; git diff' },
+  });
+  assert.equal(mixedCommand.status, 0, mixedCommand.stderr);
+
+  const backgroundCommand = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff & touch marker' },
+  });
+  assert.equal(backgroundCommand.status, 0, backgroundCommand.stderr);
+
+  const substitutedCommand = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff "$(touch marker)"' },
+  });
+  assert.equal(substitutedCommand.status, 0, substitutedCommand.stderr);
+
+  const quotedPowerShellRead = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'Get-Content "src/app file.ts"' },
+  });
+  assert.equal(quotedPowerShellRead.status, 2);
+
+  const literalPathPowerShellRead = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'Get-Content -LiteralPath "src/app file.ts"' },
+  });
+  assert.equal(literalPathPowerShellRead.status, 2);
+
+  const lineBoundedRead = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'Get-Content -TotalCount 20 "src/app file.ts"' },
+  });
+  assert.equal(lineBoundedRead.status, 0, lineBoundedRead.stderr);
+
+  const claudeBroadDiff = runHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff' },
+  }, ['--client', 'claude']);
+  assert.equal(claudeBroadDiff.status, 0, claudeBroadDiff.stderr);
+
+  const legacyUnmarkedBash = runHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff' },
+  }, [], { CODEX_THREAD_ID: '' });
+  assert.equal(legacyUnmarkedBash.status, 0, legacyUnmarkedBash.stderr);
+
+  const planGatePrecedesRedirect = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: {
+      command: 'git diff',
+      file_path: 'scripts/ticket.mjs',
+      old_string: 'a',
+      new_string: 'b',
+    },
+  });
+  assert.equal(planGatePrecedesRedirect.status, 2);
+  assert.match(planGatePrecedesRedirect.stderr, /Editing workflow file/);
+
+  const policyPath = join(f.root, 'scripts', 'ticket.config.json');
+  const policyConfig = JSON.parse(readFileSync(policyPath, 'utf8'));
+  policyConfig.hooks.codexTokenPolicy.maxOutputTokens = 2400;
+  writeFileSync(policyPath, JSON.stringify(policyConfig, null, 2));
+  const configuredGuidance = runCodexHook('session-start', {});
+  assert.match(configuredGuidance.stdout, /max_output_tokens <= 2400/);
+  policyConfig.hooks.codexTokenPolicy.maxOutputTokens = 2000;
+  writeFileSync(policyPath, JSON.stringify(policyConfig, null, 2));
+
+  policyConfig.hooks.codexTokenPolicy.enabled = false;
+  writeFileSync(policyPath, JSON.stringify(policyConfig, null, 2));
+  const disabledPolicy = runCodexHook('pre-tool', {
+    tool_name: 'Bash',
+    tool_input: { command: 'git diff' },
+  });
+  assert.equal(disabledPolicy.status, 0, disabledPolicy.stderr);
+  policyConfig.hooks.codexTokenPolicy.enabled = true;
+  writeFileSync(policyPath, JSON.stringify(policyConfig, null, 2));
 
   // post-tool: reports verify failure output boundedly
   const postRes = runHook('post-tool', {

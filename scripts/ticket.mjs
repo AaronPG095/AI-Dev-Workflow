@@ -5613,11 +5613,11 @@ const commands = {
         { event: 'Stop', matcher: '*', sub: 'stop' },
       ];
       const targets = [
-        join(dir, '.claude', 'settings.json'),
-        join(dir, '.codex', 'hooks.json'),
+        { settingsPath: join(dir, '.claude', 'settings.json'), client: 'claude' },
+        { settingsPath: join(dir, '.codex', 'hooks.json'), client: 'codex' },
       ];
 
-      for (const settingsPath of targets) {
+      for (const { settingsPath, client } of targets) {
         let settings = {};
         if (existsSync(settingsPath)) {
           try {
@@ -5643,7 +5643,7 @@ const commands = {
               hooks: [
                 {
                   type: 'command',
-                  command: `node scripts/hooks/adw-hook.mjs ${sub}`,
+                  command: `node scripts/hooks/adw-hook.mjs ${sub} --client ${client}`,
                 },
               ],
             };
