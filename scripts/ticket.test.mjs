@@ -4748,6 +4748,120 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
       offload: codex.offload,
     });
   }
+  const dispatchFile = join(f.root, 'handoff.md');
+  const handoff = 'Implement the scoped change.\n';
+  writeFileSync(dispatchFile, handoff);
+  const dispatched = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_01',
+  ], undefined, { omitPlan: true });
+  assert.equal(dispatched.status, 0, dispatched.stderr);
+  const dispatch = JSON.parse(dispatched.stdout);
+  assert.equal(dispatch.model, codex.models.builder);
+  assert.equal(dispatch.reasoning, codex.reasoning.builder);
+  assert.deepEqual(dispatch.nativeSpawnArgs, {
+    task_name: 'builder_01',
+    message: handoff,
+    fork_turns: 'none',
+    model: codex.models.builder,
+    reasoning_effort: codex.reasoning.builder,
+  });
+  assert.deepEqual(dispatch.receipt, {
+    requested: {
+      role: 'builder', taskName: 'builder_01',
+      model: codex.models.builder, reasoning: codex.reasoning.builder,
+    },
+    escalated: false,
+    exceptionReason: null,
+    handoffUtf8Bytes: Buffer.byteLength(handoff, 'utf8'),
+    observed: {
+      workerId: 'unverified', model: 'unverified', reasoning: 'unverified',
+      firstInput: { tokens: 'unverified', source: 'unverified' },
+    },
+  });
+  assert.equal(JSON.stringify(dispatch.receipt).includes(handoff), false);
+
+  writeFileSync(dispatchFile, 'é'.repeat(2001));
+  const oversized = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_02',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(oversized.status, 0);
+  assert.match(oversized.stderr, /4000/);
+  assert.equal(oversized.stdout, '');
+  const excepted = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_03',
+    '--reason', 'User approved this larger handoff for a necessary specification.',
+  ], undefined, { omitPlan: true });
+  assert.equal(excepted.status, 0, excepted.stderr);
+  assert.equal(JSON.parse(excepted.stdout).receipt.handoffUtf8Bytes, 4002);
+  assert.equal(
+    JSON.parse(excepted.stdout).receipt.exceptionReason,
+    'User approved this larger handoff for a necessary specification.',
+  );
+  writeFileSync(dispatchFile, handoff);
+  const noReasonForEscalation = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_04', '--escalate',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(noReasonForEscalation.status, 0);
+  assert.match(noReasonForEscalation.stderr, /requires --reason/);
+  const escalated = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_05',
+    '--escalate', '--reason', 'Routine route hit a documented blocker.',
+  ], undefined, { omitPlan: true });
+  assert.equal(escalated.status, 0, escalated.stderr);
+  const escalationResult = JSON.parse(escalated.stdout);
+  assert.equal(escalationResult.model, codex.escalation.model);
+  assert.equal(escalationResult.reasoning, codex.escalation.reasoning);
+  assert.equal(escalationResult.receipt.exceptionReason, 'Routine route hit a documented blocker.');
+  const unsupportedDispatch = f.run('route', [
+    '--client', 'antigravity', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_06',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(unsupportedDispatch.status, 0);
+  assert.match(unsupportedDispatch.stderr, /only supported with --client codex/);
+
+  const missingFileValue = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(missingFileValue.status, 0);
+  assert.match(missingFileValue.stderr, /--file requires a value/);
+  const missingTaskName = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+  ], undefined, { omitPlan: true });
+  assert.notEqual(missingTaskName.status, 0);
+  assert.match(missingTaskName.stderr, /requires --task-name/);
+  const invalidTaskName = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'Builder-07',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(invalidTaskName.status, 0);
+  assert.match(invalidTaskName.stderr, /lowercase letters, digits, and underscores/);
+  const duplicateFile = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_08', '--file', dispatchFile,
+  ], undefined, { omitPlan: true });
+  assert.notEqual(duplicateFile.status, 0);
+  assert.match(duplicateFile.stderr, /accepts --file only once/);
+  const swallowedEscalation = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_09', '--reason', '--escalate',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(swallowedEscalation.status, 0);
+  assert.match(swallowedEscalation.stderr, /--reason requires a value/);
+
+  writeFileSync(dispatchFile, Buffer.from([0xc3, 0x28]));
+  const invalidUtf8 = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_10',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(invalidUtf8.status, 0);
+  assert.match(invalidUtf8.stderr, /valid UTF-8/);
+  rmSync(dispatchFile);
+
   const antigravity = f.run('route', ['--client', 'antigravity', '--role', 'planner']);
   assert.equal(antigravity.status, 0, antigravity.stderr);
   assert.deepEqual(JSON.parse(antigravity.stdout), {
