@@ -1,7 +1,7 @@
 ---
 title: Plan - Docs: Codex Efficiency Pilot
 ticket: local://ADW:ADW-Plan-Codex-Efficiency-Pilot-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: /root/pilot_report_reviewer
 reviewModel: gpt-6.2-sol
 baseBranch: main
 reviewFingerprint: 1c7003d7098c6c152dd6b666f8d395c436749c5714e382cf6be48ed4123b518c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/84
 ---
 # Codex Efficiency Pilot
 
