@@ -37,6 +37,7 @@ import {
   mkdtempSync,
   rmSync,
 } from 'node:fs';
+import { isUtf8 } from 'node:buffer';
 import { dirname, join, resolve, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process';
@@ -230,6 +231,7 @@ const BOOLEAN_FLAGS = new Set([
   '--keep-branch',
   '--claim',
   '--release',
+  '--escalate',
   '--all-steps',
   '--quiet',
   '--compact',
@@ -3251,24 +3253,109 @@ const commands = {
   },
 
   async route() {
+    const routeValueFlags = ['--client', '--role', '--file', '--task-name', '--reason'];
+    for (const flag of routeValueFlags) {
+      const positions = rest.flatMap((arg, index) => arg === flag ? [index] : []);
+      if (positions.length > 1) fail(`route accepts ${flag} only once`);
+      if (positions.length) {
+        const value = rest[positions[0] + 1];
+        if (value === undefined || value.startsWith('--')) {
+          fail(`route ${flag} requires a value`);
+        }
+      }
+    }
+    const routeBooleanFlags = ['--escalate'];
+    for (const flag of routeBooleanFlags) {
+      if (rest.filter((arg) => arg === flag).length > 1) {
+        fail(`route accepts ${flag} only once`);
+      }
+    }
+    const codexDispatch = rest.includes('--file');
+    if (!codexDispatch && opts.taskName !== undefined) {
+      fail('route --task-name requires --file');
+    }
     const role = (opts.role || '').trim().toLowerCase();
     if (!AGENTIC_ROLES.includes(role)) {
       fail(`route requires --role [${AGENTIC_ROLES.join('|')}]`);
     }
     const profile = resolveModelProfile();
-    const model = resolveRoleModel(role);
-    if (!model) fail(`no model configured for role "${role}"`);
+    if (codexDispatch && (opts.client || '').trim().toLowerCase() !== 'codex') {
+      fail('route --file is only supported with --client codex');
+    }
+    if (codexDispatch && (opts.files.length || !opts.file?.trim())) {
+      fail('route --file requires one file path and no positional arguments');
+    }
+    if (codexDispatch && !/^[a-z0-9_]+$/.test(opts.taskName || '')) {
+      fail('route --file requires --task-name using only lowercase letters, digits, and underscores');
+    }
+    if (!codexDispatch && (opts.reason !== undefined || opts.escalate)) {
+      fail('route --reason and --escalate require --file');
+    }
+    const reason = typeof opts.reason === 'string' ? opts.reason.trim() : '';
+    if (opts.escalate && !reason) fail('route --escalate requires --reason');
     const executionRole = role === 'builder' || role === 'fixer';
-    console.log(JSON.stringify({
+    const escalated = Boolean(opts.escalate);
+    if (escalated && !profile?.escalation?.model) {
+      fail(`route has no escalation model configured for role "${role}"`);
+    }
+    const model = escalated
+      ? profile?.escalation?.model
+      : resolveRoleModel(role);
+    const reasoning = escalated
+      ? profile?.escalation?.reasoning
+      : profile?.reasoning?.[role];
+    if (!model) fail(`no model configured for role "${role}"`);
+    const result = {
       client: (opts.client || 'default').trim().toLowerCase(),
       role,
       model,
-      ...(profile?.reasoning?.[role] ? { reasoning: profile.reasoning[role] } : {}),
+      ...(reasoning ? { reasoning } : {}),
       ...(executionRole && profile?.complexExecution ? { complexExecution: profile.complexExecution } : {}),
       ...(profile?.escalation ? { escalation: profile.escalation } : {}),
       ...(profile?.optIn ? { optIn: profile.optIn } : {}),
       ...(profile?.offload ? { offload: profile.offload } : {}),
-    }, null, 2));
+    };
+    if (codexDispatch) {
+      let handoff;
+      try {
+        const filePath = resolve(repoRoot, opts.file);
+        const fileStat = statSync(filePath);
+        if (!fileStat.isFile()) fail('route --file must refer to a regular file');
+        if (fileStat.size > 65_536) {
+          fail('route --file exceeds the 65536-byte hard read limit');
+        }
+        handoff = readFileSync(filePath);
+      } catch (error) {
+        if (error?.code === 'ERR_SCRIPT_FAILURE') throw error;
+        fail(`route could not read --file (${error.code || 'read error'})`);
+      }
+      if (!isUtf8(handoff)) fail('route --file must contain valid UTF-8');
+      const message = handoff.toString('utf8');
+      const handoffBytes = handoff.byteLength;
+      if (handoffBytes > 4000 && !reason) {
+        fail(`route handoff is ${handoffBytes} UTF-8 bytes; the default limit is 4000 (supply --reason to record an exception)`);
+      }
+      result.nativeSpawnArgs = {
+        task_name: opts.taskName,
+        message,
+        fork_turns: 'none',
+        model,
+        ...(reasoning ? { reasoning_effort: reasoning } : {}),
+      };
+      result.receipt = {
+        requested: { role, taskName: opts.taskName, model, ...(reasoning ? { reasoning } : {}) },
+        escalated,
+        exceptionReason: reason || null,
+        handoffUtf8Bytes: handoffBytes,
+        observed: {
+          workerId: 'unverified',
+          model: 'unverified',
+          reasoning: 'unverified',
+          firstInput: { tokens: 'unverified', source: 'unverified' },
+        },
+      };
+    }
+    console.log(JSON.stringify(result, null, 2));
   },
 
   async open() {
