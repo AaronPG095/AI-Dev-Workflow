@@ -1,7 +1,7 @@
 ---
 title: Plan - Bug: Codex Context and Polling Enforcement
 ticket: local://ADW:ADW-Plan-Codex-Context-and-Polling-Enforcement-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewModel: gpt-6.2-sol
 reviewSession: /root/context_polling_reviewer
 baseBranch: main
 reviewFingerprint: f345ef90d962bbbc4a3db530fd31328113580fb0eba655990213f97e9f839b0b
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/81
 ---
 # Codex Context and Polling Enforcement
 
