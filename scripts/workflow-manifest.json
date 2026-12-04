@@ -8,6 +8,7 @@
     "scripts/lib/invariants-lint.mjs",
     "scripts/lib/stats-lessons.mjs",
     "scripts/lib/symbols-map.mjs",
+    "scripts/lib/codex-support-routing.mjs",
     "scripts/ticket.test.mjs",
     "scripts/hooks/adw-hook.mjs",
     "scripts/sync.mjs",
