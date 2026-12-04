@@ -1,7 +1,7 @@
 ---
 title: Plan - Docs: Codex Efficiency Pilot
 ticket: local://ADW:ADW-Plan-Codex-Efficiency-Pilot-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,15 @@ dependsOn:
 blueprint: docs/architecture/ADW-Blueprint-Codex-Token-Efficiency-and-Orchestration.md
 devTicketKey: ADW:ADW-Plan-Codex-Efficiency-Pilot-2026-12
 agent: Codex
+branch: codex/efficiency-pilot-results
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-04
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: /root/pilot_report_reviewer
+reviewModel: gpt-6.2-sol
+baseBranch: main
+reviewFingerprint: 1c7003d7098c6c152dd6b666f8d395c436749c5714e382cf6be48ed4123b518c
 ---
 # Codex Efficiency Pilot
 
@@ -29,14 +38,14 @@ None. The pilot can produce a hold decision. Wider rollout requires stronger mea
 
 ## Acceptance criteria
 
-- [ ] AC1: Publish a report with frozen baseline and thresholds, declared workload and client conditions, both candidate attempts, verification outcomes, calls, output volume, cached and uncached input, output, local usage, and runtime, with unavailable metrics labeled.
-- [ ] AC2: Record the rollout decision in the roadmap from the evidence. Keep global and fleet rollout on hold unless the criteria pass. Preserve native polling and Antigravity parity as open issues.
-- [ ] AC3: Verify the recorded arithmetic, benchmark links, and unchanged workflow scope, with an independent review.
+- [x] AC1: Publish a report with frozen baseline and thresholds, declared workload and client conditions, both candidate attempts, verification outcomes, calls, output volume, cached and uncached input, output, local usage, and runtime, with unavailable metrics labeled. verified: Pilot report matches the frozen baseline and both logged candidate attempts; verified table includes tool volume, model requests, polls, input split and output, duration, and separate local smoke evidence.
+- [x] AC2: Record the rollout decision in the roadmap from the evidence. Keep global and fleet rollout on hold unless the criteria pass. Preserve native polling and Antigravity parity as open issues. verified: Roadmap links merged PRs 81-83 and the pilot disposition. Candidate missed verification or uncached targets; native polling, parity and global rollout remain open.
+- [x] AC3: Verify the recorded arithmetic, benchmark links, and unchanged workflow scope, with an independent review. verified: Sanitized report JSON parses; relative links and all arithmetic verified against frozen benchmark evidence; git diff HEAD --check passed; independent Sol medium reviewer passed.
 
 ## Steps
 
-- [ ] Publish pilot input and measurements with limits (AC1).
-- [ ] Update the scoped milestone status and verify the evidence (AC2, AC3).
+- [x] Publish pilot input and measurements with limits (AC1). verified: Published the protocol, pre-registered thresholds, and all three recorded runs; no failed attempt omitted.
+- [x] Update the scoped milestone status and verify the evidence (AC2, AC3). verified: Roadmap preserves earlier release work and records only verified scoped milestones and the rollout hold. Independent docs review passed.
 
 ## Risks
 
@@ -53,5 +62,6 @@ Aaron approved continued iteration through all three milestones.
 > Keep iterating until you finish those three milestones.
 
 ## Progress log
+- 2026-12-04 17:22 UTC, Codex (review: pass): Independent Sol review confirmed arithmetic, retained first failure, rollout hold, resolvable sanitized data, and unavailable measurements disclosed; whitespace clean. [reviewer: /root/pilot_report_reviewer] (model: gpt-6.2-sol)
 
 
