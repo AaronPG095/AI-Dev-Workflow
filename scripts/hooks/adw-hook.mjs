@@ -210,6 +210,72 @@ function extractPayloadFields(payload) {
   return { toolName, input, filePath, command, edits, oldStr, newStr, fullContent, patchText };
 }
 
+const DEFAULT_CODEX_TOKEN_POLICY = Object.freeze({
+  enabled: true,
+  maxOutputTokens: 2000,
+  minEmptyPollMs: 15000,
+});
+
+function codexTokenPolicy(cfg) {
+  const configured = cfg.hooks?.codexTokenPolicy || {};
+  const maxOutputTokens = Number(configured.maxOutputTokens);
+  const minEmptyPollMs = Number(configured.minEmptyPollMs);
+  return {
+    enabled: configured.enabled !== false,
+    maxOutputTokens:
+      Number.isSafeInteger(maxOutputTokens) && maxOutputTokens > 0
+        ? maxOutputTokens
+        : DEFAULT_CODEX_TOKEN_POLICY.maxOutputTokens,
+    minEmptyPollMs:
+      Number.isSafeInteger(minEmptyPollMs) && minEmptyPollMs >= DEFAULT_CODEX_TOKEN_POLICY.minEmptyPollMs
+        ? minEmptyPollMs
+        : DEFAULT_CODEX_TOKEN_POLICY.minEmptyPollMs,
+  };
+}
+
+function isRecognizedBulkyInspection(command) {
+  const text = String(command || '').trim();
+  if (!text) return false;
+  // Only inspect a single direct command. Mixed commands, pipelines, and redirects
+  // can have side effects or combine unrelated work, so never reroute those wholesale.
+  if (/(?:&&|\|\||[;|\r\n<>])/.test(text)) return false;
+  const commandText = text.replace(/^&\s+/, ''); // PowerShell invocation operator.
+  if (/[&`]/.test(commandText) || /\$\(/.test(commandText)) return false;
+
+  const gitMatch = commandText.match(
+    /^(?:git(?:\.exe|\.cmd)?)\s+(?:(?:-C)\s+(?:"[^"]+"|'[^']+'|\S+)\s+)?(diff|show)\b(.*)$/i,
+  );
+  if (gitMatch) {
+    const args = gitMatch[2];
+    // Output redirection writes a file; keep it outside the inspection redirect.
+    if (/(?:^|\s)(?:--output(?:=|\s)|-o(?:=|\s))/i.test(args)) return false;
+
+    const patchFlag =
+      /(?:^|\s)(?:-p\d*|-u\d*|--patch(?:-[\w-]+)?|--binary|--raw|--word-diff(?:=[\w-]+)?)(?=\s|=|$)/i;
+    if (patchFlag.test(args)) return true;
+    return !/(?:^|\s)(?:--stat|--name-only|--numstat|--check)(?=\s|=|$)/i.test(args);
+  }
+
+  const readMatch = commandText.match(/^(?:cat|type|Get-Content|gc)\s+(.+)$/i);
+  if (!readMatch) return false;
+  let pathArg = readMatch[1].trim();
+  pathArg = pathArg.replace(/^(?:(?:-Path|-LiteralPath|-Raw)\s+)+/i, '').trim();
+  if ((pathArg.startsWith('"') && pathArg.endsWith('"')) ||
+      (pathArg.startsWith("'") && pathArg.endsWith("'"))) {
+    pathArg = pathArg.slice(1, -1);
+  } else if (/\s/.test(pathArg)) {
+    return false;
+  }
+  return /\.(?:c|cc|cpp|h|hpp|js|jsx|mjs|cjs|ts|tsx|py|go|rs|java|md|json|ya?ml)$/i.test(pathArg);
+}
+
+function codexInspectionBlockReason(toolName, input, policy) {
+  if (!policy.enabled || !isCodexRuntimeHook() || toolName !== 'Bash' || !isRecognizedBulkyInspection(input.command)) {
+    return null;
+  }
+  return 'This broad inspection has no verifiable output cap. Use Context Gatekeeper: repo_map → symbol_outline → read_symbol, or run_compact → fetch_chunk.';
+}
+
 function extractApplyPatchChanges(patchText) {
   if (!patchText || !patchText.includes('*** ')) return [];
   const changes = [];
@@ -283,7 +349,7 @@ function detectsProtectedPush(root, cmd, protectedBranches) {
 }
 
 function handlePreTool(root, cfg, payload) {
-  const { filePath, command, edits, oldStr, newStr, fullContent, patchText } =
+  const { toolName, input, filePath, command, edits, oldStr, newStr, fullContent, patchText } =
     extractPayloadFields(payload);
   const workflowSet = buildWorkflowFileSet(root);
   const plansDir = cfg.plansDir || 'docs/plans';
@@ -351,6 +417,10 @@ function handlePreTool(root, cfg, payload) {
       );
     }
   }
+
+  // Keep the existing plan/write and protected-push guards authoritative first.
+  const inspectionBlock = codexInspectionBlockReason(toolName, input, codexTokenPolicy(cfg));
+  if (inspectionBlock) return block(root, 'pre-tool', inspectionBlock);
 
   return 0;
 }
@@ -458,6 +528,12 @@ function handleSessionStart(root, cfg) {
       `[adw] ${planLine}\n` +
       `[adw] Hard rules: never hand-edit .plan.md checkboxes (use tick/defer); never commit/push directly to ${protectedBranches.join('/')}; follow response-style (concise answer-first GFM, clickable file:// basename links, no filler).`,
   );
+  const tokenPolicy = codexTokenPolicy(cfg);
+  if (tokenPolicy.enabled && isCodexRuntimeHook()) {
+    console.log(
+      `[adw] Codex context: compact broad reads with Context Gatekeeper (repo_map → symbol_outline → read_symbol; run_compact → fetch_chunk). For functions.exec, set max_output_tokens <= ${tokenPolicy.maxOutputTokens} and yield_time_ms to 15000+; for functions.wait, wait only on active work with yield_time_ms >= ${tokenPolicy.minEmptyPollMs}. This hook observes canonical Bash commands; desktop functions.exec/functions.wait interception is unverified.`,
+    );
+  }
   if (
     process.env.CI !== '1' &&
     process.env.ADW_NO_OPEN !== '1' &&
@@ -507,8 +583,16 @@ function handlePromptGuard(root, cfg) {
 }
 
 const args = process.argv.slice(2);
+const clientArgIndex = args.indexOf('--client');
+const hookClient = clientArgIndex >= 0 ? String(args[clientArgIndex + 1] || '').toLowerCase() : '';
 const mode = (args.find((a) => !a.startsWith('--')) || '').toLowerCase();
 const strict = args.includes('--strict');
+
+function isCodexRuntimeHook() {
+  if (hookClient === 'codex' || hookClient === 'claude') return hookClient === 'codex';
+  if (process.env.CLAUDE_CODE) return false;
+  return Boolean(process.env.CODEX_THREAD_ID) || process.env.ADW_CLIENT?.toLowerCase() === 'codex';
+}
 
 if (!['pre-tool', 'post-tool', 'stop', 'session-start', 'prompt-guard'].includes(mode)) {
   console.error(

@@ -192,7 +192,7 @@ if (checkOnly) {
 } else {
   for (const { event, matcher, sub } of HOOK_SPEC) {
     const prev = Array.isArray(existingCodexHooks[event]) ? existingCodexHooks[event].filter((e) => !isAdwEntry(e)) : [];
-    const entry = { hooks: [{ type: 'command', command: `node "${hookScript}" ${sub}` }] };
+    const entry = { hooks: [{ type: 'command', command: `node "${hookScript}" ${sub} --client codex` }] };
     if (matcher) entry.matcher = matcher;
     prev.push(entry);
     existingCodexHooks[event] = prev;

@@ -116,9 +116,39 @@ Notion writes require the page to match the plan's Dev Ticket Key, Development l
 - `tick --commit` / `git.commitOnStepTick: true` and `handoff --commit` — creates a local checkpoint commit on Step ticks or session handoffs without pushing.
 - `merge` — prints a **Post-Merge Debrief** (next `docs/ROADMAP.md` item, global install check, and fleet repo count).
 
-Run `node scripts/ticket.mjs hook install` to install git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan) and `pre-push` guardrails. Add `--agent-hooks` to wire 5 runtime events (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`) into `.claude/settings.json` and `.codex/hooks.json` (`scripts/install-global.mjs` also wires global `~/.codex/hooks.json`). With `prePushVerify` configured, the hook requires a clean checkout of the commit being pushed. Push different commits separately. The hook checks the checkout again after verification.
+Run `node scripts/ticket.mjs hook install` to install git `pre-commit` (blocks protected-branch commits and non-trivial commits without an active plan) and `pre-push` guardrails. Add `--agent-hooks` to wire 5 runtime events (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Stop`) into `.claude/settings.json` and `.codex/hooks.json`, with explicit client markers on each registration (`scripts/install-global.mjs` also wires global `~/.codex/hooks.json` as Codex). With `prePushVerify` configured, the hook requires a clean checkout of the commit being pushed. Push different commits separately. The hook checks the checkout again after verification.
 
 Pre-tool and stop blocks (exit 2) append a best-effort JSONL record to `adw-telemetry.jsonl` in the current worktree's Git directory. Each record includes the timestamp, mode, client, branch, and reason. Client detection uses `ADW_CLIENT`, then `CODEX_THREAD_ID` for Codex, then `CLAUDE_CODE` for Claude, and otherwise records `Unknown`. When the file is present, `stats` shows all recorded blocks by client for the current worktree, including with `--compact`. With `--json`, the counts appear under `hookBlocksByClient`.
+
+Codex PreToolUse redirects recognized direct canonical `Bash` inspections such as full `git diff`, `git show`, and full-file reads with `cat` or `Get-Content` to Context Gatekeeper. A `--client codex` marker is added to Codex registrations; the same Bash rule does not run for Claude. Legacy hook commands without a marker use runtime client identifiers when available and otherwise keep the previous behavior. Rerun `node scripts/ticket.mjs hook install --agent-hooks` to refresh repository registrations or `node scripts/install-global.mjs` to refresh the global Codex registration.
+
+Compact summaries such as `git diff --stat` remain available only when no patch flag is present; `git diff --stat --patch` is redirected. Commands with `--output` are left alone because they write a file. Mixed commands, pipelines, shell redirections, background operators, backticks, and `$()` substitutions are also left alone because the handler does not parse or reroute compound or side-effecting shell commands. Quoted PowerShell file paths and `git.exe` forms are recognized. Line-limited reads such as `Get-Content -TotalCount 20` are caller-bounded, but a line count is not a guaranteed token cap. The documented canonical Bash payload guarantees `command` only, so this hook cannot verify an output cap and does not infer one from shell syntax or JavaScript passed to `functions.exec`.
+
+The Codex policy is configurable in `scripts/ticket.config.json`:
+
+```json
+{
+  "hooks": {
+    "codexTokenPolicy": {
+      "enabled": true,
+      "maxOutputTokens": 2000,
+      "minEmptyPollMs": 15000
+    }
+  }
+}
+```
+
+Set `enabled` to `false` to disable the inspection redirect and its SessionStart guidance. `maxOutputTokens` is a recommended caller limit for `functions.exec`; it is guidance only because PreToolUse cannot see that wrapper's parameters. `minEmptyPollMs` changes the suggested wait duration and cannot be configured below 15,000 ms. For example, a compact invocation can use the wrapper pragma:
+
+```js
+// @exec: {"yield_time_ms":15000,"max_output_tokens":2000}
+const result = await tools.mcp__context_gatekeeper__run_compact({
+  command: "git diff",
+});
+text(result);
+```
+
+If `functions.exec` returns an active cell ID, call `functions.wait` with `yield_time_ms` at or above the configured floor (default 15,000 ms) and a bounded `max_tokens`, for example `{"cell_id":"<active-cell-id>","yield_time_ms":15000,"max_tokens":2000}`. Do not poll completed cells; leave interactive stdin and completed-job queries alone. The handler has no verified PreToolUse coverage for `functions.exec` or `functions.wait`; those paths are guidance only. Desktop hook delivery has not been observed here, so do not treat this policy as desktop-wide enforcement. To roll back only this guard, set `hooks.codexTokenPolicy.enabled` to `false` in the repository's `scripts/ticket.config.json`.
 
 ---
 
