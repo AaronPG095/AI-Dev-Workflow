@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex ADW Role Dispatch
 ticket: local://ADW:ADW-Plan-Codex-ADW-Role-Dispatch-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewModel: gpt-6.2-sol
 reviewSession: /root/role_dispatch_final_review
 baseBranch: main
 reviewFingerprint: ebb014105df3fbea53efcbcc4c746496c05519a2d6ab947d1ef7a2ffaf4d769b
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/82
 ---
 # Codex ADW Role Dispatch
 
