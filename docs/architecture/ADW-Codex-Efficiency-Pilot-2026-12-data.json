@@ -1,0 +1,95 @@
+{
+  "sourceRevision": "05e930058509edfb944d6aa0a5615ee9b82ef614",
+  "client": {
+    "host": "local Codex desktop",
+    "worker": "fresh GPT-6 Luna high for each run"
+  },
+  "conditions": {
+    "controlToolOutputCapTokens": 1000,
+    "cache": "natural; cache state not experimentally controlled",
+    "comparison": "one matched, read-only role audit; first candidate failed, followed by one corrected retry"
+  },
+  "frozenThresholds": {
+    "identicalVerifiedFacts": true,
+    "maxRequests": 2,
+    "maxToolOutputChars": 710,
+    "maxElapsedSeconds": 44,
+    "maxUncachedInputTokensForDirectionalTarget": 1378
+  },
+  "runs": [
+    {
+      "label": "Control",
+      "facts": "pass",
+      "modelRequests": 2,
+      "toolCalls": 1,
+      "polls": 0,
+      "toolOutputChars": 888,
+      "firstInputTokens": 25348,
+      "inputTokens": 51627,
+      "cachedInputTokens": 50176,
+      "uncachedInputTokens": 1451,
+      "outputTokens": 785,
+      "totalTokens": 52412,
+      "elapsedSeconds": 21.971
+    },
+    {
+      "label": "Compact, first attempt",
+      "facts": "fail",
+      "modelRequests": 3,
+      "toolCalls": 2,
+      "polls": 0,
+      "toolOutputChars": 1797,
+      "firstInputTokens": 25352,
+      "inputTokens": 78797,
+      "cachedInputTokens": 62848,
+      "uncachedInputTokens": 15949,
+      "outputTokens": 2156,
+      "totalTokens": 80953,
+      "elapsedSeconds": 49.266,
+      "thresholdResults": {
+        "identicalVerifiedFacts": "fail",
+        "maxRequests": "fail",
+        "maxToolOutputChars": "fail",
+        "maxElapsedSeconds": "fail",
+        "maxUncachedInputTokensForDirectionalTarget": "fail"
+      }
+    },
+    {
+      "label": "Compact, corrected retry",
+      "facts": "pass",
+      "modelRequests": 2,
+      "toolCalls": 1,
+      "polls": 0,
+      "toolOutputChars": 428,
+      "firstInputTokens": 25433,
+      "inputTokens": 51512,
+      "cachedInputTokens": 37888,
+      "uncachedInputTokens": 13624,
+      "outputTokens": 651,
+      "totalTokens": 52163,
+      "elapsedSeconds": 19.2,
+      "thresholdResults": {
+        "identicalVerifiedFacts": "pass",
+        "maxRequests": "pass",
+        "maxToolOutputChars": "pass",
+        "maxElapsedSeconds": "pass",
+        "maxUncachedInputTokensForDirectionalTarget": "fail"
+      }
+    }
+  ],
+  "reportedComparisons": {
+    "retryToolOutputReductionPercent": 51.8,
+    "retryInputTokensVsControl": 51512,
+    "controlInputTokens": 51627,
+    "uncachedInputIncreaseVsControl": 12173,
+    "cachedInputDecreaseVsControl": 12288
+  },
+  "localSupportSmoke": {
+    "requests": 3,
+    "validated": 3,
+    "privacy": "local",
+    "provider": "Ollama gemma4:e2b",
+    "tokenCountersCollected": false,
+    "runtimeCountersCollected": false
+  }
+}
