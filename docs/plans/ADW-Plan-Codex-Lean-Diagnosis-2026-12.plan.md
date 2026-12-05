@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Lean Diagnosis
 ticket: local://ADW:ADW-Plan-Codex-Lean-Diagnosis-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewModel: gpt-6.2-sol
 reviewSession: /root/eff_review
 baseBranch: main
 reviewFingerprint: 535488964a689f952da336cef32c155d4fbead5348a9fd073c4363f2056ca000
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/85
 ---
 # Codex Lean Diagnosis
 
