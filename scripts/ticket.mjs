@@ -232,6 +232,7 @@ const BOOLEAN_FLAGS = new Set([
   '--claim',
   '--release',
   '--escalate',
+  '--guided',
   '--all-steps',
   '--quiet',
   '--compact',
@@ -3264,7 +3265,7 @@ const commands = {
         }
       }
     }
-    const routeBooleanFlags = ['--escalate'];
+    const routeBooleanFlags = ['--escalate', '--guided'];
     for (const flag of routeBooleanFlags) {
       if (rest.filter((arg) => arg === flag).length > 1) {
         fail(`route accepts ${flag} only once`);
@@ -3291,6 +3292,7 @@ const commands = {
     if (!codexDispatch && (opts.reason !== undefined || opts.escalate)) {
       fail('route --reason and --escalate require --file');
     }
+    if (opts.guided && !codexDispatch) fail('route --guided requires --file');
     const reason = typeof opts.reason === 'string' ? opts.reason.trim() : '';
     if (opts.escalate && !reason) fail('route --escalate requires --reason');
     const executionRole = role === 'builder' || role === 'fixer';
@@ -3332,12 +3334,19 @@ const commands = {
       if (!isUtf8(handoff)) fail('route --file must contain valid UTF-8');
       const message = handoff.toString('utf8');
       const handoffBytes = handoff.byteLength;
-      if (handoffBytes > 4000 && !reason) {
-        fail(`route handoff is ${handoffBytes} UTF-8 bytes; the default limit is 4000 (supply --reason to record an exception)`);
+      const dispatchGuidance = [
+        'Dispatch guidance: return one terminal response with outcome, verification evidence, and any blocker. Batch independent evidence gathering into one call where possible. If blocked, state the blocker and exact evidence; do not silently retry or rerun the check. Do not use send_message for a status or completion report; use it only if blocked on a parent decision.',
+      ].join('\n');
+      const dispatchMessage = opts.guided
+        ? `${message}${message.endsWith('\n') ? '' : '\n'}\n${dispatchGuidance}`
+        : message;
+      const dispatchBytes = Buffer.byteLength(dispatchMessage, 'utf8');
+      if (dispatchBytes > 4000 && !reason) {
+        fail(`route handoff is ${dispatchBytes} UTF-8 bytes; the default limit is 4000 (supply --reason to record an exception)`);
       }
       result.nativeSpawnArgs = {
         task_name: opts.taskName,
-        message,
+        message: dispatchMessage,
         fork_turns: 'none',
         model,
         ...(reasoning ? { reasoning_effort: reasoning } : {}),
@@ -3347,6 +3356,8 @@ const commands = {
         escalated,
         exceptionReason: reason || null,
         handoffUtf8Bytes: handoffBytes,
+        dispatchGuidance: Boolean(opts.guided),
+        dispatchUtf8Bytes: dispatchBytes,
         observed: {
           workerId: 'unverified',
           model: 'unverified',
