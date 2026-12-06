@@ -14,6 +14,11 @@ agent: Gemini
 branch: feat/recursive-improve-skill
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-06
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: fd21b8b3-f592-4ad7-ade2-12bacfbcf5f6
+baseBranch: main
+reviewFingerprint: 1fe6585da03617dc2a1c7d2145de08aaa1f636f2fb967be24e93299799e766ad
 ---
 # Recursive Improve Skill
 
@@ -56,3 +61,4 @@ Aaron's approval: "All right, as per your recommendation as far as structure is 
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-06 16:52 UTC, Gemini (review: pass): recursive-improve skill byte-identical across .agents and .claude; manifest, install-global, README, and tests updated; 3/3 parity+T1.5 tests and sync check pass [reviewer: fd21b8b3-f592-4ad7-ade2-12bacfbcf5f6]
