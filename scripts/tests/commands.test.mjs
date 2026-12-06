@@ -1,0 +1,1048 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname, basename } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
+
+
+test('overview command outputs table with repo branches and plans', (t) => {
+  const f = fixture(t, 'status: in-progress\n');
+  f.git('init', '-b', 'main');
+  const r = f.run('overview', [], [], { omitPlan: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Repo\s+Branch\s+Plan\s+Open\s+State/);
+});
+
+test('handoff and resume commands record and display multi-model handoff context', (t) => {
+  const f = fixture(
+    t,
+    'status: in-progress\nticket: local://FO:FO-Plan-Test\nbranch: feat/test\n',
+  );
+  f.git('init', '-b', 'feat/test');
+  f.git('add', '.');
+  f.git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '-m',
+    'init',
+  );
+
+  const rHandoff = f.run(
+    'handoff',
+    [
+      '--agent',
+      'Gemini',
+      '--done',
+      'Implemented parser',
+      '--next',
+      'Run unit tests',
+      '--open',
+      'none',
+    ],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rHandoff.status, 0, rHandoff.stderr);
+  assert.match(rHandoff.stdout, /=== Session Handoff Stamped ===/);
+  assert.match(rHandoff.stdout, /Done:\s+Implemented parser/);
+  assert.match(rHandoff.stdout, /Next:\s+Run unit tests/);
+
+  const rResume = f.run('resume', [], [], { omitPlan: true });
+  assert.equal(rResume.status, 0, rResume.stderr);
+  assert.match(rResume.stdout, /=== Resuming Session ===/);
+  assert.match(rResume.stdout, /Last Handoff:.*Implemented parser/);
+});
+
+test('adr command scaffolds in-repo architectural decision records', (t) => {
+  const f = fixture(t);
+  const r1 = f.run(
+    'adr',
+    ['"Use Native Child Process"', '--agent', 'Gemini'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.match(
+    r1.stdout,
+    /Created ADR: docs\/decisions\/ADR-001-use-native-child-process\.md/,
+  );
+
+  const adrPath = join(
+    f.root,
+    'docs/decisions/ADR-001-use-native-child-process.md',
+  );
+  assert.equal(existsSync(adrPath), true);
+  const content = readFileSync(adrPath, 'utf8');
+  assert.match(content, /# ADR 001: Use Native Child Process/);
+  assert.match(content, /Author:\*\* Gemini/);
+
+  const r2 = f.run('adr', ['"Second Decision"'], [], { omitPlan: true });
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /ADR-002-second-decision\.md/);
+});
+
+test('exec command runs shell commands across repositories', (t) => {
+  const f = fixture(t);
+  const r = f.run('exec', ['git --version'], [], { omitPlan: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Repo\s+Status\s+Output/);
+  assert.match(r.stdout, /git version/i);
+});
+
+test('pr command validates plan closeout and outputs PR body in dry-run mode', (t) => {
+  const f = fixture(
+    t,
+    'status: in-progress\nticket: https://www.notion.so/test\nbranch: feat/pr-test\nreviewedBy: Gemini\nreviewVerdict: pass\n',
+  );
+  mkdirSync(join(f.root, '.github'));
+  copyFileSync(
+    join(scripts, '../.github/pull_request_template.md'),
+    join(f.root, '.github/pull_request_template.md'),
+  );
+  f.git('init', '-b', 'feat/pr-test');
+  f.git('add', '.');
+  f.git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '-m',
+    'init',
+  );
+
+  const r = f.run('pr', ['--dry-run'], [], { omitPlan: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /--- Dry Run: PR Title ---/);
+  assert.match(r.stdout, /--- Dry Run: PR Body ---/);
+  assert.match(r.stdout, /Test fixture/);
+  assert.match(r.stdout, /Works verified: fixture/);
+  assert.match(r.stdout, /Plan: docs\/plans\/FO-Plan-Test.plan.md/);
+  assert.match(r.stdout, /Ticket: https:\/\/www.notion.so\/test/);
+  assert.match(r.stdout, /Review: pass/);
+  assert.match(r.stdout, /## What changed\s+Test fixture/);
+  assert.match(r.stdout, /## Deferred\s+None\./);
+});
+
+test('doctor command reports repository diagnostics', (t) => {
+  const f = fixture(
+    t,
+    'status: in-progress\nticket: https://www.notion.so/test\n',
+  );
+  f.git('init', '-b', 'main');
+  f.git('add', '.');
+  f.git(
+    '-c',
+    'user.name=Test',
+    '-c',
+    'user.email=test@example.invalid',
+    'commit',
+    '-m',
+    'init',
+  );
+  const r = f.run('doctor', [], [], { omitPlan: true });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /=== AI-Dev-Workflow Doctor/);
+  assert.match(r.stdout, /Branch:\s+main/);
+  assert.match(r.stdout, /Worktrees:/);
+});
+
+test('step command supports text output, --json, and role briefs', (t) => {
+  const f = fixture(
+    t,
+    'branch: feat/test\n',
+    [],
+    {
+      agentic: { maxRetries: 3, verifyTier: 'test' },
+      verify: { test: 'node -e "console.log(\'test-ok\')"' },
+    },
+  );
+  const planPath = join(f.root, 'docs/plans/FO-Plan-Test.plan.md');
+  writeFileSync(
+    planPath,
+    `---\ntitle: Plan - Feature: Agentic Test\nstatus: in-progress\nbranch: feat/test\n---\n# Agentic Test\n\n## Summary\nAgentic summary\n\n## Acceptance criteria\n- [ ] Criterion 1\n\n## Steps\n- [ ] Step 1\n\n## Progress log\n- 2026-11-10 10:00 UTC, Codex (review: block): Missing edge case handling\n`,
+  );
+
+  // 1. Text output
+  const rText = f.run('step', ['docs/plans/FO-Plan-Test.plan.md'], [], {
+    omitPlan: true,
+  });
+  assert.equal(rText.status, 0, rText.stderr);
+  assert.match(rText.stdout, /# Next Step Brief: Plan - Feature: Agentic Test/);
+  assert.match(rText.stdout, /Target \[2\]: Step 1/);
+  assert.match(rText.stdout, /Retry Budget: 3 attempt\(s\)/);
+
+  // 2. JSON output
+  const rJson = f.run('step', ['docs/plans/FO-Plan-Test.plan.md', '--json'], [], {
+    omitPlan: true,
+  });
+  assert.equal(rJson.status, 0, rJson.stderr);
+  const data = JSON.parse(rJson.stdout);
+  assert.equal(data.nextStep.index, 2);
+  assert.equal(data.nextStep.text, 'Step 1');
+  assert.equal(data.maxRetries, 3);
+  assert.equal(data.retryCount, 0);
+  assert.equal(data.remainingSteps, 1);
+  assert.equal(data.remainingCriteria, 1);
+
+  // 3. Builder brief
+  const rBuilder = f.run(
+    'step',
+    ['docs/plans/FO-Plan-Test.plan.md', '--role', 'builder'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rBuilder.status, 0, rBuilder.stderr);
+  assert.match(rBuilder.stdout, /# Autonomous Builder Brief:/);
+  assert.match(rBuilder.stdout, /Target: \[2\] Step 1/);
+  assert.match(rBuilder.stdout, /## Completed Steps & Latest Progress/);
+  assert.match(rBuilder.stdout, /Execution Protocol/);
+
+  // 4. Reviewer brief
+  const rReviewer = f.run(
+    'step',
+    ['docs/plans/FO-Plan-Test.plan.md', '--role', 'reviewer'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rReviewer.status, 0, rReviewer.stderr);
+  assert.match(rReviewer.stdout, /# Adversarial Review Brief:/);
+  assert.match(rReviewer.stdout, /ticket\.mjs pack "docs\/plans\/FO-Plan-Test\.plan\.md" --test/);
+
+  // 5. Fixer brief
+  const rFixer = f.run(
+    'step',
+    ['docs/plans/FO-Plan-Test.plan.md', '--role', 'fixer'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rFixer.status, 0, rFixer.stderr);
+  assert.match(rFixer.stdout, /# Block-Fixer Brief:/);
+  assert.match(rFixer.stdout, /Missing edge case handling/);
+});
+
+test('checkpoint command verifies, ticks checkbox, and creates git commit', (t) => {
+  const f = fixture(
+    t,
+    'branch: feat/checkpoint-test\n',
+    [],
+    {
+      verify: { test: 'node -e "console.log(\'chk-ok\')"' },
+    },
+  );
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'initial commit');
+
+  const planPath = join(f.root, 'docs/plans/FO-Plan-Test.plan.md');
+  writeFileSync(
+    planPath,
+    `---\ntitle: Plan - Feature: Checkpoint Test\nstatus: in-progress\nbranch: main\n---\n# Checkpoint Test\n\n## Acceptance criteria\n- [ ] First criterion\n\n## Steps\n- [ ] First step\n`,
+  );
+  f.git('commit', '-am', 'add test plan');
+  const skipped = f.run('checkpoint', ['--no-verify']);
+  assert.equal(skipped.status, 1);
+  assert.match(skipped.stderr, /checkpoint requires verification/);
+  assert.doesNotMatch(skipped.plan, /- \[x\]/);
+  const unknownTier = f.run('checkpoint', ['--tier', 'typo']);
+  assert.equal(unknownTier.status, 1);
+  assert.match(unknownTier.stderr, /checkpoint requires verification/);
+
+  // Checkpoint criterion 1 (runs verify, adds verified stamp, and reports accurately re-indexed next item [1])
+  const rChk1 = f.run(
+    'checkpoint',
+    ['docs/plans/FO-Plan-Test.plan.md', '1', '--commit'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rChk1.status, 0, rChk1.stderr);
+  assert.match(rChk1.stdout, /✓ Ticked \[1\]: - \[x\] First criterion verified\(test\):/);
+  assert.match(rChk1.stdout, /✓ Git checkpoint committed:/);
+  assert.match(rChk1.stdout, /Next open item \[1\]: - \[ \] First step \(section: Steps\)/);
+
+  const updatedPlan = readFileSync(planPath, 'utf8');
+  assert.match(updatedPlan, /- \[x\] First criterion verified\(test\):/);
+
+  // Default target alignment: calling checkpoint without index picks First step [1]
+  const rDefault = f.run('step', ['docs/plans/FO-Plan-Test.plan.md'], [], {
+    omitPlan: true,
+  });
+  assert.match(rDefault.stdout, /Target \[1\]: First step/);
+
+  // Deterministic retry circuit breaker on failing verify
+  writeFileSync(
+    join(f.root, 'scripts/ticket.config.json'),
+    JSON.stringify(
+      {
+        ...defaultNotionConfig,
+        agentic: { maxRetries: 2, verifyTier: 'test' },
+        verify: { test: 'node -e "process.exit(1)"' },
+      },
+      null,
+      2,
+    ),
+  );
+
+  // Attempt 1/2
+  const rChkFail1 = f.run(
+    'checkpoint',
+    ['docs/plans/FO-Plan-Test.plan.md', '1'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rChkFail1.status, 1);
+  assert.match(rChkFail1.stderr, /checkpoint verification failed \(attempt 1\/2:/);
+  const planAfterFail1 = readFileSync(planPath, 'utf8');
+  assert.match(planAfterFail1, /retryCount:\s*['"]?1['"]?/);
+
+  // Attempt 2/2 -> Circuit breaker trips
+  const rChkFail2 = f.run(
+    'checkpoint',
+    ['docs/plans/FO-Plan-Test.plan.md', '1'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rChkFail2.status, 1);
+  assert.match(rChkFail2.stderr, /CIRCUIT BREAKER TRIPPED \(2\/2 failed verification attempts/);
+  const exhausted = f.run('checkpoint');
+  assert.equal(exhausted.status, 1);
+  assert.match(exhausted.stderr, /CIRCUIT BREAKER TRIPPED \(2\/2/);
+  assert.doesNotMatch(exhausted.stdout, /Running checkpoint verification/);
+  assert.match(exhausted.plan, /retryCount: 2/);
+
+  // Hygiene guardrail prevents checkpoint --commit with junk files
+  writeFileSync(
+    join(f.root, 'scripts/ticket.config.json'),
+    JSON.stringify(
+      {
+        ...defaultNotionConfig,
+        agentic: { maxRetries: 3, verifyTier: 'test' },
+        verify: { test: 'node -e "console.log(\'pass\')"' },
+        hygiene: { disallowedPatterns: ['.tmp'] },
+      },
+      null,
+      2,
+    ),
+  );
+  mkdirSync(join(f.root, '.tmp'), { recursive: true });
+  writeFileSync(join(f.root, '.tmp/junk.txt'), 'garbage');
+
+  const rHygieneBlock = f.run(
+    'checkpoint',
+    ['docs/plans/FO-Plan-Test.plan.md', '1', '--commit'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rHygieneBlock.status, 1);
+  assert.match(rHygieneBlock.stderr, /checkpoint commit blocked by hygiene issues/);
+
+  // Clean hygiene allows checkpoint (with no target index argument) to default to First step [1], pass, and clear retryCount
+  rmSync(join(f.root, '.tmp'), { recursive: true, force: true });
+  writeFileSync(join(f.root, 'scoped.mjs'), 'export const scoped = true;\n');
+  writeFileSync(join(f.root, 'unrelated.txt'), 'Unrelated work.\n');
+  f.git('add', 'scoped.mjs');
+  const originalIndex = f.git('diff', '--cached');
+  const beforeRejection = readFileSync(planPath, 'utf8');
+  const hookPath = join(f.root, '.git', 'hooks', 'pre-commit');
+  writeFileSync(hookPath, '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const rejected = f.run('checkpoint', ['--commit']);
+  assert.equal(rejected.status, 1);
+  assert.match(rejected.stderr, /checkpoint commit rejected; plan restored/);
+  assert.equal(readFileSync(planPath, 'utf8'), beforeRejection);
+  assert.equal(f.git('diff', '--cached'), originalIndex);
+  rmSync(hookPath);
+  const rPass = f.run(
+    'checkpoint',
+    ['docs/plans/FO-Plan-Test.plan.md', '--commit'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(rPass.status, 0, rPass.stderr);
+  assert.match(rPass.stdout, /All criteria and steps in docs\/plans\/FO-Plan-Test\.plan\.md are now completed!/);
+  const planAfterPass = readFileSync(planPath, 'utf8');
+  assert.doesNotMatch(planAfterPass, /retryCount:/);
+  assert.deepEqual(f.git('diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD').split(/\r?\n/), [
+    'docs/plans/FO-Plan-Test.plan.md',
+    'scoped.mjs',
+  ]);
+  assert.equal(readFileSync(join(f.root, 'unrelated.txt'), 'utf8'), 'Unrelated work.\n');
+});
+
+test('run command executes outer-loop steps, self-heals on retry, invokes reviewer, and trips circuit breaker', (t) => {
+  const f = fixture(
+    t,
+    'branch: feat/run-test\n',
+    [],
+    {
+      agentic: { maxRetries: 2, verifyTier: 'test' },
+      verify: { test: 'node verify.mjs' },
+    },
+  );
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  writeFileSync(
+    join(f.root, 'verify.mjs'),
+    `import { readFileSync } from 'node:fs';
+const state = readFileSync('state.txt', 'utf8').trim();
+if (state !== 'fixed') {
+  console.error('STATE_ERR: expected fixed, got ' + state);
+  process.exit(1);
+}
+console.log('VERIFY_OK');
+`,
+  );
+  writeFileSync(join(f.root, 'state.txt'), 'broken\n');
+  writeFileSync(
+    join(f.root, 'runner.mjs'),
+    `import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+const stdinText = readFileSync(0, 'utf8');
+const promptFile = process.env.ADW_PROMPT_FILE;
+if (!promptFile || !existsSync(promptFile)) throw new Error('missing ADW_PROMPT_FILE');
+const fileText = readFileSync(promptFile, 'utf8');
+if (stdinText !== fileText) throw new Error('stdin mismatch with ADW_PROMPT_FILE');
+appendFileSync('.git/prompt-paths.log', promptFile + '\\n');
+const role = process.env.ADW_ROLE;
+if (role === 'builder') {
+  if (/## Last Verification Failure/.test(fileText)) {
+    writeFileSync('state.txt', 'fixed\\n');
+    execFileSync('git', ['add', 'state.txt']);
+  }
+} else if (role === 'reviewer') {
+  execFileSync(process.execPath, [
+    'scripts/ticket.mjs', 'review', process.env.ADW_PLAN,
+    '--agent', 'Gemini', '--verdict', 'pass', '--summary', 'Supervisor auto-review pass',
+  ], { stdio: 'inherit' });
+}
+`,
+  );
+  const planPath = join(f.root, 'docs/plans/FO-Plan-Run.plan.md');
+  writeFileSync(
+    planPath,
+    `---\ntitle: Plan - Feature: Supervisor Loop\nstatus: in-progress\nbranch: feat/run-test\n---\n# Supervisor Loop\n\n## Summary\nOuter loop supervisor test\n\n## Acceptance criteria\n- [ ] Self-heals via failure context\n\n## Steps\n- [ ] Fix state file\n`,
+  );
+  f.git('add', '.');
+  f.git('commit', '-m', 'initial');
+
+  // Dry-run leaves disk untouched
+  const dry = f.run('run', ['docs/plans/FO-Plan-Run.plan.md', '--dry-run'], [], { omitPlan: true });
+  assert.equal(dry.status, 0, dry.stderr);
+  assert.match(dry.stdout, /=== Dry-Run Agentic Supervisor ===/);
+  assert.equal(existsSync(join(f.root, '.git/prompt-paths.log')), false);
+
+  // Full supervisor run: attempt 1 fails verify -> injects STATE_ERR -> attempt 2 fixes & commits -> item 2 completes -> reviewer stamps pass
+  const res = f.run(
+    'run',
+    ['docs/plans/FO-Plan-Run.plan.md', '--cmd', 'node runner.mjs', '--commit'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /Run complete: docs\/plans\/FO-Plan-Run\.plan\.md finished/);
+  const finalPlan = readFileSync(planPath, 'utf8');
+  assert.doesNotMatch(finalPlan, /- \[ \]/);
+  assert.match(finalPlan, /reviewVerdict: pass/);
+  assert.equal(readFileSync(join(f.root, 'state.txt'), 'utf8').trim(), 'fixed');
+  const loggedPromptPaths = readFileSync(join(f.root, '.git/prompt-paths.log'), 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .filter(Boolean);
+  assert.equal(loggedPromptPaths.length, 4); // 2 attempts for step + 1 criterion + 1 reviewer
+  for (const p of loggedPromptPaths) assert.equal(existsSync(p), false);
+
+  // Circuit breaker trips cleanly when failing reaches maxRetries
+  writeFileSync(join(f.root, 'state.txt'), 'broken\n');
+  writeFileSync(
+    planPath,
+    `---\ntitle: Plan - Feature: Breaker\nstatus: in-progress\nbranch: feat/run-test\n---\n# Breaker\n\n## Acceptance criteria\n- [ ] Never passes\n\n## Steps\n- [ ] Step 1\n`,
+  );
+  const broken = f.run(
+    'run',
+    ['docs/plans/FO-Plan-Run.plan.md', '--cmd', 'node -e "0"'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(broken.status, 1);
+  assert.match(broken.stderr, /CIRCUIT BREAKER TRIPPED \(2\/2/);
+  assert.match(readFileSync(planPath, 'utf8'), /retryCount: 2/);
+});
+
+test('run reopens a runner-ticked final step when verification fails', (t) => {
+  const f = fixture(t, '', [], {
+    agentic: { maxRetries: 2, verifyTier: 'test' },
+    verify: { test: 'node verify.cjs' },
+  });
+  const pending = readFileSync(f.plan, 'utf8').replace('- [x] Implement', '- [ ] Implement');
+  writeFileSync(f.plan, pending);
+  writeFileSync(join(f.root, 'verify.cjs'), "process.exit(require('node:fs').existsSync('repaired') ? 0 : 1);");
+  writeFileSync(join(f.root, 'runner.cjs'), `
+const fs = require('node:fs');
+const plan = process.env.ADW_PLAN;
+const brief = fs.readFileSync(0, 'utf8');
+let body = fs.readFileSync(plan, 'utf8');
+if (process.env.ADWFIX_REORDER && !body.includes('- [ ] Other')) {
+  body = body.replace('- [ ] Implement', '- [ ] Other\\n- [ ] Implement');
+}
+if (process.env.ADWFIX_REPAIR && brief.includes('Last Verification Failure')) fs.writeFileSync('repaired', '');
+fs.writeFileSync(plan, body.replace('- [ ] Implement', '- [x] Implement'));
+`);
+  const args = ['--cmd', 'node runner.cjs', '--no-review'];
+  const blocked = f.run('run', args);
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /CIRCUIT BREAKER TRIPPED \(2\/2/);
+  assert.doesNotMatch(blocked.stdout, /Run complete/);
+  assert.match(blocked.plan, /- \[ \] Implement/);
+  assert.equal([...blocked.stdout.matchAll(/target \[1\]: Implement/g)].length, 2);
+
+  writeFileSync(f.plan, pending);
+  const repaired = f.run('run', args, [], { envOverrides: { ADWFIX_REPAIR: '1' } });
+  assert.equal(repaired.status, 0, repaired.stderr);
+  assert.match(repaired.stdout, /Run complete/);
+  assert.match(repaired.plan, /- \[x\] Implement/);
+  assert.doesNotMatch(repaired.plan, /retryCount/);
+
+  rmSync(join(f.root, 'repaired'));
+  writeFileSync(f.plan, pending);
+  const reordered = f.run('run', [...args, '--max-steps', '2'], [], {
+    envOverrides: { ADWFIX_REPAIR: '1', ADWFIX_REORDER: '1' },
+  });
+  assert.match(reordered.stderr, /max-steps limit/);
+  assert.equal([...reordered.stdout.matchAll(/target \[[12]\]: Implement/g)].length, 2);
+  assert.match(reordered.plan, /- \[ \] Other\n- \[x\] Implement/);
+
+  writeFileSync(f.plan, pending);
+  writeFileSync(join(f.root, 'verify.cjs'), `
+require('node:fs').appendFileSync('docs/plans/FO-Plan-Test.plan.md', '\\n## Notes\\nVerifier note\\n');
+process.exit(1);
+`);
+  const changed = f.run('run', args);
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /verification changed the plan; the target was reopened/);
+  assert.match(changed.plan, /- \[ \] Implement/);
+  assert.match(changed.plan, /Verifier note/);
+});
+
+test('T2.7: lesson capture, ship --retro, recall --lessons, review --prompt, and step reviewer lessons', (t) => {
+  const f = fixture(
+    t,
+    'ticket: local://FO:FO-Plan-Test\nreviewVerdict: pass\nreviewedBy: Other\n',
+    [],
+    { tracker: 'local', requireReview: false, verifyCommand: 'node -e "process.exit(0)"' },
+  );
+  // Close out plan so ship passes
+  const planPath = join(f.root, 'docs/plans/FO-Plan-Test.plan.md');
+  writeFileSync(
+    planPath,
+    readFileSync(planPath, 'utf8')
+      .replace('## Summary', '## Summary\nGuard cache timeout.\n')
+      .replace('- [ ] First criterion', '- [x] First criterion verified: test')
+      .replace('- [ ] First step', '- [x] First step'),
+  );
+
+  // 1. Capture standalone lesson
+  const l1 = f.run(
+    'lesson',
+    ['Always escape PowerShell && in scripts', '--tags', 'windows,cli', '--plan', 'docs/plans/FO-Plan-Test.plan.md'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(l1.status, 0, l1.stderr);
+  const lessonsContent = readFileSync(join(f.root, 'docs/lessons.md'), 'utf8');
+  assert.match(lessonsContent, /windows, cli · docs\/plans\/FO-Plan-Test\.plan\.md \| Always escape PowerShell && in scripts/);
+
+  // 2. ship --retro records the takeaway in the plan without changing the shared lessons file.
+  const shipRes = f.run('ship', [
+    '--pr',
+    'https://github.com/example/repo/pull/99',
+    '--retro',
+    'Cache timeout tests need fake timers to avoid flake',
+  ]);
+  assert.equal(shipRes.status, 0, shipRes.stderr);
+  assert.match(shipRes.plan, /Retrospective \(retro\): Cache timeout tests need fake timers/);
+  assert.equal(readFileSync(join(f.root, 'docs/lessons.md'), 'utf8'), lessonsContent);
+  assert.equal(f.run('lesson', ['Cache timeout tests need fake timers to avoid flake']).status, 0);
+
+  // 3. recall searches docs/lessons.md and recall --lessons filters strictly
+  const recallAll = f.run('recall', ['Cache'], [], { omitPlan: true });
+  assert.equal(recallAll.status, 0, recallAll.stderr);
+  assert.match(recallAll.stdout, /\[Lesson\] docs\/lessons\.md/);
+
+  const recallLessonsOnly = f.run('recall', ['--lessons'], [], { omitPlan: true });
+  assert.equal(recallLessonsOnly.status, 0, recallLessonsOnly.stderr);
+  assert.match(recallLessonsOnly.stdout, /\[Lesson\] docs\/lessons\.md/);
+  assert.doesNotMatch(recallLessonsOnly.stdout, /\[Plan\]/);
+
+  // 4. review --prompt and step --role reviewer surface relevant lessons
+  const promptRes = f.run('review', ['--prompt']);
+  assert.equal(promptRes.status, 0, promptRes.stderr);
+  assert.match(promptRes.stdout, /## Recent & Relevant Lessons/);
+  assert.match(promptRes.stdout, /Cache timeout tests need fake timers/);
+  assert.match(promptRes.stdout, /Start with the review packet/);
+  assert.match(promptRes.stdout, /specific correctness concern unresolved.*relevant caller, test, symbol, or diff hunk read-only/i);
+  assert.match(promptRes.stdout, /## Verdict Stamp Instructions\nFor pass or warn, a reviewer using the same client identity.*--reviewer-id/);
+  assert.match(promptRes.stdout, /review "docs\/plans\/FO-Plan-Test\.plan\.md".*--reviewer-id <independent-session-id>.*--verdict <pass\|warn\|block>/);
+  assert.match(promptRes.stdout, /pack "docs\/plans\/FO-Plan-Test\.plan\.md" --test/);
+
+  const stepReviewer = f.run('step', ['--role', 'reviewer']);
+  assert.equal(stepReviewer.status, 0, stepReviewer.stderr);
+  assert.match(stepReviewer.stdout, /## Recent & Relevant Lessons/);
+  assert.match(stepReviewer.stdout, /Cache timeout tests need fake timers/);
+  assert.match(stepReviewer.stdout, /Start with the review packet/);
+  assert.match(stepReviewer.stdout, /specific correctness concern unresolved.*relevant caller, test, symbol, or diff hunk read-only/i);
+  assert.match(stepReviewer.stdout, /## Verdict Command\nFor pass or warn, a reviewer using the same client identity.*--reviewer-id/);
+  assert.match(stepReviewer.stdout, /review "docs\/plans\/FO-Plan-Test\.plan\.md".*--reviewer-id <independent-session-id>.*--verdict <pass\|warn\|block>/);
+  assert.match(stepReviewer.stdout, /pack "docs\/plans\/FO-Plan-Test\.plan\.md" --test/);
+
+  const stepFixer = f.run('step', ['--role', 'fixer']);
+  assert.equal(stepFixer.status, 0, stepFixer.stderr);
+  assert.match(stepFixer.stdout, /finding addressed, the change made, and verification result and evidence.*independent reviewer for a fresh verdict/i);
+  assert.match(stepFixer.stdout, /Do not stamp the review verdict yourself/);
+  assert.doesNotMatch(stepFixer.stdout, /review .*--verdict pass/);
+});
+
+test('role-to-model routing: config defaults, step/prime/review --prompt/run --dry-run, ADW_MODEL, and review --model', (t) => {
+  const repoRoot = dirname(scripts);
+  const expectedModels = {
+    planner: 'gemini-4-neon-medium',
+    builder: 'gemini-4-hydrogen-medium',
+    fixer: 'gemini-4-hydrogen-medium',
+    reviewer: 'gemini-4-neon-low',
+  };
+  const codex = {
+    models: {
+      planner: 'gpt-6.2-sol',
+      builder: 'gpt-6-luna',
+      fixer: 'gpt-6-luna',
+      reviewer: 'gpt-6.2-sol',
+    },
+    reasoning: { planner: 'medium', builder: 'high', fixer: 'high', reviewer: 'medium' },
+    complexExecution: { model: 'gpt-6.2-sol', reasoning: 'medium' },
+    escalation: { model: 'gpt-6.2-sol', reasoning: 'xhigh' },
+    optIn: { model: 'gpt-6.2-astra', reasoning: 'low' },
+    offload: { privacy: 'local', tasks: ['commit_msg', 'log_trim', 'classify'] },
+  };
+  for (const relCfg of ['scripts/ticket.config.json', 'ticket.config.example.json']) {
+    const fullCfg = join(repoRoot, relCfg);
+    if (!existsSync(fullCfg)) continue;
+    const cfg = JSON.parse(readFileSync(fullCfg, 'utf8'));
+    assert.deepEqual(cfg.agentic?.models, expectedModels, `${relCfg} agentic.models`);
+    if (relCfg === 'ticket.config.example.json' || cfg.prefix === 'ADW') {
+      assert.deepEqual(cfg.agentic?.modelProfiles?.codex, codex, `${relCfg} Codex profile`);
+    }
+  }
+  const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  assert.deepEqual(manifest.starterConfig?.agentic?.models, expectedModels, 'starterConfig agentic.models');
+  assert.deepEqual(manifest.starterConfig?.agentic?.modelProfiles?.codex, codex);
+
+  // 1. Configured agentic.models surfaces across step, step --json, prime, review --prompt, run --dry-run
+  const f = fixture(
+    t,
+    'ticket: local://FO:FO-Plan-Test\nagent: Gemini\n',
+    [],
+    {
+      tracker: 'local',
+      verify: { test: 'node -e "process.exit(0)"' },
+      agentic: { maxRetries: 2, verifyTier: 'test', models: expectedModels, modelProfiles: { codex } },
+    },
+  );
+  writeFileSync(
+    join(f.root, 'docs/plans/FO-Plan-Test.plan.md'),
+    [
+      '---',
+      'title: Plan - Feature: Role Routing',
+      'ticket: local://FO:FO-Plan-Test',
+      'status: in-progress',
+      'agent: Gemini',
+      '---',
+      '# Role Routing',
+      '',
+      '## Summary',
+      'Test role model routing.',
+      '',
+      '## Context',
+      '- scripts/ticket.mjs',
+      '',
+      '## Open questions',
+      'None',
+      '',
+      '## Acceptance criteria',
+      '- [ ] AC1: Works',
+      '',
+      '## Steps',
+      '- [ ] Step 1 (AC1)',
+      '',
+      '## Progress log',
+    ].join('\n'),
+  );
+  f.git('init', '-b', 'feat/role-test');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'init');
+
+  for (const [role, model] of Object.entries(codex.models)) {
+    const res = f.run('route', ['--client', 'Codex', '--role', role]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.deepEqual(JSON.parse(res.stdout), {
+      client: 'codex',
+      role,
+      model,
+      reasoning: codex.reasoning[role],
+      ...(['builder', 'fixer'].includes(role) ? { complexExecution: codex.complexExecution } : {}),
+      escalation: codex.escalation,
+      optIn: codex.optIn,
+      offload: codex.offload,
+    });
+  }
+  const dispatchFile = join(f.root, 'handoff.md');
+  const handoff = 'Implement the scoped change.\n';
+  writeFileSync(dispatchFile, handoff);
+  const dispatched = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_01',
+  ], undefined, { omitPlan: true });
+  assert.equal(dispatched.status, 0, dispatched.stderr);
+  const dispatch = JSON.parse(dispatched.stdout);
+  assert.equal(dispatch.model, codex.models.builder);
+  assert.equal(dispatch.reasoning, codex.reasoning.builder);
+  assert.deepEqual(dispatch.nativeSpawnArgs, {
+    task_name: 'builder_01',
+    message: handoff,
+    fork_turns: 'none',
+    model: codex.models.builder,
+    reasoning_effort: codex.reasoning.builder,
+  });
+  assert.deepEqual(dispatch.receipt, {
+    requested: {
+      role: 'builder', taskName: 'builder_01',
+      model: codex.models.builder, reasoning: codex.reasoning.builder,
+    },
+    escalated: false,
+    exceptionReason: null,
+    handoffUtf8Bytes: Buffer.byteLength(handoff, 'utf8'),
+    observed: {
+      workerId: 'unverified', model: 'unverified', reasoning: 'unverified',
+      firstInput: { tokens: 'unverified', source: 'unverified' },
+    },
+  });
+  assert.equal(JSON.stringify(dispatch.receipt).includes(handoff), false);
+
+  writeFileSync(dispatchFile, 'é'.repeat(2001));
+  const oversized = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_02',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(oversized.status, 0);
+  assert.match(oversized.stderr, /4000/);
+  assert.equal(oversized.stdout, '');
+  const excepted = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_03',
+    '--reason', 'User approved this larger handoff for a necessary specification.',
+  ], undefined, { omitPlan: true });
+  assert.equal(excepted.status, 0, excepted.stderr);
+  assert.equal(JSON.parse(excepted.stdout).receipt.handoffUtf8Bytes, 4002);
+  assert.equal(
+    JSON.parse(excepted.stdout).receipt.exceptionReason,
+    'User approved this larger handoff for a necessary specification.',
+  );
+  writeFileSync(dispatchFile, handoff);
+  const noReasonForEscalation = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_04', '--escalate',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(noReasonForEscalation.status, 0);
+  assert.match(noReasonForEscalation.stderr, /requires --reason/);
+  const escalated = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_05',
+    '--escalate', '--reason', 'Routine route hit a documented blocker.',
+  ], undefined, { omitPlan: true });
+  assert.equal(escalated.status, 0, escalated.stderr);
+  const escalationResult = JSON.parse(escalated.stdout);
+  assert.equal(escalationResult.model, codex.escalation.model);
+  assert.equal(escalationResult.reasoning, codex.escalation.reasoning);
+  assert.equal(escalationResult.receipt.exceptionReason, 'Routine route hit a documented blocker.');
+  const unsupportedDispatch = f.run('route', [
+    '--client', 'antigravity', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_06',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(unsupportedDispatch.status, 0);
+  assert.match(unsupportedDispatch.stderr, /only supported with --client codex/);
+
+  const missingFileValue = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(missingFileValue.status, 0);
+  assert.match(missingFileValue.stderr, /--file requires a value/);
+  const missingTaskName = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+  ], undefined, { omitPlan: true });
+  assert.notEqual(missingTaskName.status, 0);
+  assert.match(missingTaskName.stderr, /requires --task-name/);
+  const invalidTaskName = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'Builder-07',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(invalidTaskName.status, 0);
+  assert.match(invalidTaskName.stderr, /lowercase letters, digits, and underscores/);
+  const duplicateFile = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_08', '--file', dispatchFile,
+  ], undefined, { omitPlan: true });
+  assert.notEqual(duplicateFile.status, 0);
+  assert.match(duplicateFile.stderr, /accepts --file only once/);
+  const swallowedEscalation = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_09', '--reason', '--escalate',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(swallowedEscalation.status, 0);
+  assert.match(swallowedEscalation.stderr, /--reason requires a value/);
+
+  writeFileSync(dispatchFile, Buffer.from([0xc3, 0x28]));
+  const invalidUtf8 = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_10',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(invalidUtf8.status, 0);
+  assert.match(invalidUtf8.stderr, /valid UTF-8/);
+  rmSync(dispatchFile);
+
+  const antigravity = f.run('route', ['--client', 'antigravity', '--role', 'planner']);
+  assert.equal(antigravity.status, 0, antigravity.stderr);
+  assert.deepEqual(JSON.parse(antigravity.stdout), {
+    client: 'antigravity',
+    role: 'planner',
+    model: expectedModels.planner,
+  });
+  const unknown = f.run('route', ['--client', 'unknown', '--role', 'planner']);
+  assert.notEqual(unknown.status, 0);
+  assert.match(unknown.stderr, /no usable agentic\.modelProfiles entry/);
+
+  for (const [role, model] of Object.entries(expectedModels)) {
+    const res = f.run('step', ['--role', role]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.match(res.stdout, new RegExp(`Model:\\s+${model}`));
+    const jsonRes = f.run('step', ['--role', role, '--json']);
+    assert.equal(jsonRes.status, 0, jsonRes.stderr);
+    const parsed = JSON.parse(jsonRes.stdout);
+    assert.equal(parsed.role, role);
+    assert.equal(parsed.model, model);
+  }
+  const plannerRes = f.run('step', ['--role', 'planner']);
+  assert.match(plannerRes.stdout, /# Planner Brief:/);
+  assert.match(plannerRes.stdout, /## Planning Protocol/);
+
+  const primeRes = f.run('prime');
+  assert.equal(primeRes.status, 0, primeRes.stderr);
+  assert.match(
+    primeRes.stdout,
+    /Models:\s+planner=gemini-4-neon-medium \| builder=gemini-4-hydrogen-medium \| reviewer=gemini-4-neon-low \| fixer=gemini-4-hydrogen-medium/,
+  );
+
+  const reviewPromptRes = f.run('review', ['--prompt']);
+  assert.equal(reviewPromptRes.status, 0, reviewPromptRes.stderr);
+  assert.match(reviewPromptRes.stdout, /Model:\s+gemini-4-neon-low/);
+
+  const dryRunRes = f.run('run', ['--cmd', 'node -e ""', '--dry-run']);
+  assert.equal(dryRunRes.status, 0, dryRunRes.stderr);
+  assert.match(dryRunRes.stdout, /Models:\s+planner=gemini-4-neon-medium/);
+  assert.match(dryRunRes.stdout, /Model:\s+gemini-4-hydrogen-medium/);
+  const codexStep = f.run('step', ['--client', 'codex', '--role', 'builder', '--json']);
+  assert.equal(codexStep.status, 0, codexStep.stderr);
+  assert.equal(JSON.parse(codexStep.stdout).model, codex.models.builder);
+  const codexReview = f.run('review', ['--client', 'codex', '--prompt']);
+  assert.equal(codexReview.status, 0, codexReview.stderr);
+  assert.ok(codexReview.stdout.includes(`Model: ${codex.models.reviewer}`));
+
+  // 2. ADW_MODEL propagation in run for builder and reviewer
+  const envLogDir = mkdtempSync(join(tmpdir(), 'adw-env-'));
+  t.after(() => rmSync(envLogDir, { recursive: true, force: true }));
+  const envLog = join(envLogDir, 'adw-env.jsonl');
+  const runnerScript = join(f.root, 'runner.mjs');
+  writeFileSync(
+    runnerScript,
+    `import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+appendFileSync(${JSON.stringify(envLog)}, JSON.stringify({ role: process.env.ADW_ROLE, model: process.env.ADW_MODEL }) + '\\n');
+const planPath = process.env.ADW_PLAN;
+if (process.env.ADW_ROLE === 'reviewer') {
+  execFileSync(process.execPath, ['scripts/ticket.mjs', 'review', planPath, '--agent', 'Codex', '--model', process.env.ADW_MODEL || '', '--verdict', 'pass', '--summary', 'Runner verified']);
+}
+`,
+  );
+  // Ensure clean tree for review fingerprint
+  f.git('add', 'runner.mjs');
+  f.git('commit', '-m', 'add runner');
+  const runRes = f.run('run', ['--cmd', `node ${JSON.stringify(runnerScript)}`]);
+  assert.equal(runRes.status, 0, `${runRes.stdout}\n${runRes.stderr}`);
+  const envEntries = readFileSync(envLog, 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => JSON.parse(l));
+  assert.deepEqual(
+    envEntries.filter((e) => e.role === 'builder').map((e) => e.model),
+    ['gemini-4-hydrogen-medium', 'gemini-4-hydrogen-medium'],
+  );
+  assert.deepEqual(
+    envEntries.filter((e) => e.role === 'reviewer').map((e) => e.model),
+    ['gemini-4-neon-low'],
+  );
+
+  // 3. review --model records reviewModel and progress log tag, and omitting --model stays backward-compatible
+  const planAfterRun = readFileSync(join(f.root, 'docs/plans/FO-Plan-Test.plan.md'), 'utf8');
+  assert.match(planAfterRun, /reviewModel: gemini-4-neon-low/);
+  assert.match(planAfterRun, /\(review: pass\): Runner verified \(model: gemini-4-neon-low\)/);
+
+  const plainRev = f.run('review', [
+    '--agent',
+    'Codex',
+    '--verdict',
+    'pass',
+    '--summary',
+    'No model flag',
+  ]);
+  assert.equal(plainRev.status, 0, plainRev.stderr);
+  assert.doesNotMatch(plainRev.plan, /reviewModel:/);
+  assert.match(plainRev.plan, /\(review: pass\): No model flag$/m);
+
+  // 4. Omitting agentic.models omits Model/Models lines cleanly
+  const fNoModels = fixture(
+    t,
+    'ticket: local://FO:FO-Plan-Test\nagent: Gemini\n',
+    [],
+    { tracker: 'local', verify: { test: 'node -e "process.exit(0)"' } },
+  );
+  fNoModels.git('init', '-b', 'feat/no-models');
+  fNoModels.git('config', 'user.name', 'Test');
+  fNoModels.git('config', 'user.email', 'test@example.invalid');
+  fNoModels.git('add', '.');
+  fNoModels.git('commit', '-m', 'init');
+
+  for (const role of ['planner', 'builder', 'reviewer', 'fixer']) {
+    const res = fNoModels.run('step', ['--role', role]);
+    assert.equal(res.status, 0, res.stderr);
+    assert.doesNotMatch(res.stdout, /^Model:/m);
+    const jRes = fNoModels.run('step', ['--role', role, '--json']);
+    assert.equal(jRes.status, 0, jRes.stderr);
+    assert.equal('model' in JSON.parse(jRes.stdout), false);
+  }
+  const primeNoModels = fNoModels.run('prime');
+  assert.equal(primeNoModels.status, 0, primeNoModels.stderr);
+  assert.doesNotMatch(primeNoModels.stdout, /^Models:/m);
+  const revPromptNoModels = fNoModels.run('review', ['--prompt']);
+  assert.equal(revPromptNoModels.status, 0, revPromptNoModels.stderr);
+  assert.doesNotMatch(revPromptNoModels.stdout, /^Model:/m);
+  const dryRunNoModels = fNoModels.run('run', ['--cmd', 'node -e ""', '--dry-run']);
+  assert.equal(dryRunNoModels.status, 0, dryRunNoModels.stderr);
+  assert.doesNotMatch(dryRunNoModels.stdout, /^Models:/m);
+  assert.doesNotMatch(dryRunNoModels.stdout, /^Model:/m);
+});
+
+test('K1: lean AGENTS.md budget, progressive agentic-workflow refs, batch tick, verify --quiet, pack --compact, and doctor/stats --compact', async (t) => {
+  // 1. renderDevProcessSection stays under 2000 chars and agentic-workflow SKILL.md < 2500 chars
+  const { patchAgentsMd, renderDevProcessSection } = await import('../sync.mjs');
+  const rootDir = dirname(scripts);
+  const { prefix, noPlan } = JSON.parse(readFileSync(join(scripts, 'ticket.config.json'), 'utf8'));
+  const sectionConfig = { prefix, ...noPlan };
+  const renderedModes = [
+    renderDevProcessSection(sectionConfig),
+    renderDevProcessSection({ ...sectionConfig, universal: true }),
+  ];
+  for (const rendered of renderedModes) {
+    assert.ok(rendered.length < 2000, `Expected <2000 chars, got ${rendered.length}`);
+    assert.match(rendered, /^HARD STOPS: NEVER edit code on protectedBranches or without an active plan; NEVER hand-edit \.plan\.md checkboxes; NEVER self-review\./m);
+    assert.match(rendered, /grill-me.*grill-me-list.*continue/);
+    assert.match(rendered, /Before requesting plan approval on every new project/);
+    assert.match(rendered, /Offer again at consequential decisions and name the decision/);
+  }
+  const agents = readFileSync(join(rootDir, 'AGENTS.md'), 'utf8').replace(/\r\n/g, '\n').trimEnd();
+  assert.equal(patchAgentsMd(agents, basename(rootDir), sectionConfig).trimEnd(), agents);
+  const agenticSkill = readFileSync(join(rootDir, '.agents/skills/agentic-workflow/SKILL.md'), 'utf8');
+  assert.ok(agenticSkill.length < 2500, `Expected router <2500 chars, got ${agenticSkill.length}`);
+  for (const ref of ['level-a.md', 'level-b.md', 'level-c.md']) {
+    assert.ok(existsSync(join(rootDir, '.agents/skills/agentic-workflow/references', ref)));
+    assert.ok(existsSync(join(rootDir, '.claude/skills/agentic-workflow/references', ref)));
+  }
+
+  // 2. Batch tick (1,2 and --all-steps)
+  const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\n', [], {
+    tracker: 'local',
+    requireReview: false,
+    verify: {
+      fast: 'node -e "console.log(\'noisy-pass-output\')"',
+      fail: 'node -e "console.error(\'boom-tail\'); process.exit(1)"',
+    },
+  });
+  writeFileSync(
+    f.plan,
+    [
+      '---',
+      'title: Plan - Feature: Batch Tick',
+      'ticket: local://FO:FO-Plan-Test',
+      'status: in-progress',
+      '---',
+      '# Batch Tick',
+      '',
+      '## Summary',
+      'Test batch tick.',
+      '',
+      '## Acceptance criteria',
+      '- [ ] AC1: First',
+      '- [ ] AC2: Second',
+      '',
+      '## Steps',
+      '- [ ] Step A',
+      '- [ ] Step B',
+      '',
+    ].join('\n'),
+  );
+  const batchCriteria = f.run('tick', ['1,2', '--verified', 'batch test ok']);
+  assert.equal(batchCriteria.status, 0, batchCriteria.stderr);
+  assert.match(batchCriteria.stdout, /Ticked 2 item\(s\).*\[1, 2\]/);
+
+  const batchSteps = f.run('tick', ['--all-steps']);
+  assert.equal(batchSteps.status, 0, batchSteps.stderr);
+  assert.match(batchSteps.stdout, /Ticked 2 item\(s\)/);
+  assert.match(batchSteps.stdout, /All criteria and steps in the plan are now completed!/);
+
+  // 3. verify --quiet suppresses noisy stdout on pass and prints tail on fail
+  const vQuietPass = f.run('verify', ['--tier', 'fast', '--quiet'], [], { omitPlan: true });
+  assert.equal(vQuietPass.status, 0, vQuietPass.stderr);
+  assert.match(vQuietPass.stdout, /✓ Verification \(fast\) passed/);
+  assert.doesNotMatch(vQuietPass.stdout, /noisy-pass-output/);
+
+  const vQuietFail = f.run('verify', ['--tier', 'fail', '--quiet'], [], { omitPlan: true });
+  assert.notEqual(vQuietFail.status, 0);
+  assert.match(vQuietFail.stderr, /boom-tail/);
+
+  // 4. pack --compact truncates large files tightly (40/150)
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'init');
+  const bigLines = Array.from({ length: 80 }, (_, i) => `export const v${i} = ${i};`).join('\n');
+  writeFileSync(join(f.root, 'big.js'), `${bigLines}\n`);
+  f.git('add', 'big.js');
+  const packCompact = f.run('pack', ['--compact']);
+  assert.equal(packCompact.status, 0, packCompact.stderr);
+  assert.match(packCompact.stdout, /truncated/);
+
+  // 5. doctor --compact & stats --compact
+  const docCompact = f.run('doctor', ['--compact'], [], { omitPlan: true });
+  assert.equal(docCompact.status, 0, docCompact.stderr);
+  assert.match(docCompact.stdout, /Repo\s+Branch\s+Sync\s+Inv\s+Status/);
+
+  const statsCompact = f.run('stats', ['--compact'], [], { omitPlan: true });
+  assert.equal(statsCompact.status, 0, statsCompact.stderr);
+  assert.match(statsCompact.stdout, /Repo\s+Plans\s+Cycle\(med\)\s+Pass%\s+Escaped/);
+});

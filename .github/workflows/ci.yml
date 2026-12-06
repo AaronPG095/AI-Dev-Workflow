@@ -21,4 +21,4 @@ jobs:
           node-version: '22'
 
       - name: Run unit and integration tests
-        run: node --test scripts/ticket.test.mjs
+        run: node --test scripts/tests/*.test.mjs

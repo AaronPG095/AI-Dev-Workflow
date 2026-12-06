@@ -16,10 +16,10 @@
   ],
   "verify": {
     "fast": "node --check scripts/ticket.mjs",
-    "test": "node --test scripts/ticket.test.mjs",
-    "full": "node --test scripts/ticket.test.mjs"
+    "test": "node --test scripts/tests/*.test.mjs",
+    "full": "node --test scripts/tests/*.test.mjs"
   },
-  "verifyCommand": "node --test scripts/ticket.test.mjs",
+  "verifyCommand": "node --test scripts/tests/*.test.mjs",
   "hygiene": {
     "maxFileSizeKB": 1024,
     "disallowedPatterns": [
@@ -47,7 +47,7 @@
       "\\bgithub_pat_[A-Za-z0-9_]{20,}"
     ],
     "excludePaths": [
-      "scripts/ticket.test.mjs",
+      "scripts/tests/quality-gates.test.mjs",
       "scripts/ticket.config.json"
     ]
   },
