@@ -17,9 +17,9 @@ startedAt: 2026-12-05
 reviewedBy: Codex
 reviewVerdict: pass
 reviewModel: gpt-6.2-sol
-reviewSession: /root/eff_review
+reviewSession: /root/diagnosis_fallback_reviewer
 baseBranch: main
-reviewFingerprint: 535488964a689f952da336cef32c155d4fbead5348a9fd073c4363f2056ca000
+reviewFingerprint: d9cbe8b170c8b0281d73ad7049343dcc30fe62703ec83a521c3df274551d08b6
 pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/85
 ---
 # Codex Lean Diagnosis
@@ -67,4 +67,7 @@ Aaron authorized the proposed milestone with “Plan this implemented with Luna 
 - 2026-12-05 19:55 UTC, Codex (review: block): Exit 7 and real late TAP passed; missing executable can report success on Windows and long non-TAP failure can route unrelated prefix. Fix both. (model: gpt-6.2-sol)
 - 2026-12-05 20:01 UTC, Codex (review: pass): Fixed both rounds of blockers. Real Gatekeeper checks verified exact exit, missing executable, contiguous TAP and late plain-text failure evidence. Focused suite 12/12. [reviewer: /root/eff_review] (model: gpt-6.2-sol)
 - 2026-12-05 20:01 UTC, Codex: Session receipts: builder requested and observed gpt-6-luna high, worker 01a245e1-0a63-75e2-b16d-788a8aa1ecc5, 712-byte packet, 24,156 first input and 92 requests in initial implementation turn. Reviewer requested and observed gpt-6.2-sol medium, worker 01a247bf-de82-7750-a3b8-1eeddbc4026d, first input 29,855 from session telemetry. Meter charges unverified.
+- 2026-12-06 15:42 UTC, Codex: Aaron approved with “Agreed.” Reopened existing draft PR to correct AC2 failure selection. Preserve the existing selector and add typed exceptions only when it has no usable result. Independently test prior regressions, then compare paired whole-task usage. Preserve the pre-existing working-tree edit.
+- 2026-12-06 16:08 UTC, Codex: Fallback verified on final live Gatekeeper 8/8 and focused 12/12. Combined suite 124/124. Sol medium re-review passed. Matched real regression diagnosis took 2 model requests per arm, 16.61 s direct and 22.32 s Gatekeeper with retrievable art_55f533ac. No evidence of paid request savings. Wider rollout held.
+- 2026-12-06 16:08 UTC, Codex (review: pass): Verified both blocker fixes, including capped search and clearing selection on ambiguity. Parent live 8/8 and focused 12/12. [reviewer: /root/diagnosis_fallback_reviewer] (model: gpt-6.2-sol)
 
