@@ -37,9 +37,9 @@ None
 
 ## Steps
 
-- [ ] Check off Slice D1 and backlog items in `docs/ROADMAP.md` (AC1)
-- [ ] Run `node scripts/ticket.mjs release closeout 1.0.0` and verify tests/sync (AC2, AC3)
-- [ ] Run independent read-only Codex review, stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Check off Slice D1 and backlog items in `docs/ROADMAP.md` (AC1) verified: completed
+- [x] Run `node scripts/ticket.mjs release closeout 1.0.0` and verify tests/sync (AC2, AC3) verified: completed
+- [x] Run independent read-only Codex review, stamp `review`, and `check` (AC1, AC2, AC3) verified: completed
 
 ## Risks
 
