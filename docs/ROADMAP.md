@@ -42,8 +42,8 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ### 1.2.0
 - **Status:** In Progress
 - **Goal:** Codex Efficiency V2 — High-Leverage Token & Orchestration Overhaul targeting ≥40–60% total token reduction per task.
-- [ ] Cut Codex's ~25k Turn-1 base prompt floor (audit `~/.codex/config.toml` MCP schemas, `~/.codex/AGENTS.md`, and `~/.codex/skills/` lazy-loading)
-- [ ] Enforce cheaper model defaults (`gpt-6-luna` / fast tier) for scoped builder/fixer `codex exec` and sub-worker dispatch instead of defaulting to `gpt-6.2-sol`
+- [x] Cut Codex's ~25k Turn-1 base prompt floor (audit `~/.codex/config.toml` MCP schemas, `~/.codex/AGENTS.md`, and `~/.codex/skills/` lazy-loading) — `adw codex-audit --apply --profile lean` pruned 28 → 4 plugins, cutting Turn-1 probe from ~25,350 to 13,983 tokens (~45% reduction) (`docs/plans/ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12.plan.md`)
+- [x] Enforce cheaper model defaults (`gpt-6-luna` / fast tier) for scoped builder/fixer `codex exec` and sub-worker dispatch instead of defaulting to `gpt-6.2-sol` — `route --client codex` now emits `cliModelFlag` (`-m <model>`) / `--text` (`docs/plans/ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12.plan.md`)
 - [ ] Eliminate turn-multiplication & polling loops (stop redundant `SKILL.md` re-reads, cap nested sub-worker fan-out on S/M tasks, enforce single fast-verify command)
 - [ ] Add end-to-end parent+worker token & turn telemetry + matched A/B benchmark targeting ≥40–60% total token reduction per task
 
