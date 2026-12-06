@@ -318,8 +318,15 @@ node scripts/ticket.mjs review [--base <protected-branch>] --agent Codex [--mode
 node scripts/ticket.mjs review --agent Gemini --reviewer-id subagent-61f13605 --model gemini-4-neon-low --standards pass --spec pass --summary "Independent sub-agent dual-pass pass"
 
 # 5. Finish & Gatekeeper
-# Verify all checkboxes are closed, invariants pass, and working tree hygiene is clean (--strict also requires non-manual proof when verifyCommand is configured)
-node scripts/ticket.mjs check [--strict]
+# Inspect the active roadmap milestone or sync the selected plan's checklist state
+node scripts/ticket.mjs roadmap [status|sync [<plan>] [--in-progress|--done]]
+# `start` and `merge` sync roadmap state automatically. `--no-roadmap` skips the check for one closeout;
+# set `"roadmap": { "enforce": false }` in scripts/ticket.config.json to disable check/CI enforcement.
+
+# Verify all checkboxes are closed, roadmap state is synced, invariants pass, and working tree hygiene is clean
+node scripts/ticket.mjs check [--strict] [--no-roadmap]
+# CI checks the roadmap and plan from --head (the checked-out commit is irrelevant); --no-roadmap is available there too.
+node scripts/ticket.mjs ci-check --base <sha> --head <sha> [--no-roadmap]
 
 # Lint a plan for placeholders, unresolved open questions, vague criteria, and uncovered AC# IDs (0 tokens)
 node scripts/ticket.mjs lint [<plan>] [--strict] [--json]

@@ -274,6 +274,58 @@ test('ci-check validates committed plan identity, evidence, hygiene, and review 
   assert.match(hygiene.stdout, /src\/coverage\/debris\.txt/);
 });
 
+test('ci-check validates roadmap sync from the target commit, including docs-relative plan links', (t) => {
+  const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\nstatus: draft\n', [], {
+    tracker: 'local',
+    requireReview: false,
+  });
+  const original = readFileSync(f.plan, 'utf8')
+    .replace('title: Plan - Process: Test', 'title: Plan - Feature: Roadmap Test')
+    .replace('- [x] Works verified: fixture', '- [ ] Works')
+    .replace('- [x] Implement', '- [ ] Implement');
+  writeFileSync(f.plan, original);
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'base');
+  const base = f.git('rev-parse', 'HEAD');
+
+  const closedPlan = original
+    .replace('status: draft', 'status: in-progress')
+    .replace('- [ ] Works', '- [x] Works verified: fixture')
+    .replace('- [ ] Implement', '- [x] Implement');
+  const roadmapPath = join(f.root, 'docs/ROADMAP.md');
+  const synced = [
+    '# Roadmap',
+    '',
+    '## Active Milestone',
+    '### 1.0.0',
+    '#### Phase 1: Work',
+    '- [x] Roadmap Test — [plan](plans/FO-Plan-Test.plan.md)',
+    '',
+  ].join('\n');
+  writeFileSync(f.plan, closedPlan);
+  writeFileSync(roadmapPath, synced);
+  f.git('add', '.');
+  f.git('commit', '-m', 'synced roadmap');
+  const syncedHead = f.git('rev-parse', 'HEAD');
+
+  // The target commit is synced; a dirty working copy must not override its state.
+  writeFileSync(roadmapPath, synced.replace('[x]', '[ ]'));
+  const pass = f.run('ci-check', ['--base', base, '--head', syncedHead], [], { omitPlan: true });
+  assert.equal(pass.status, 0, pass.stderr);
+
+  // Conversely, a checked working copy cannot hide an unchecked roadmap at the target commit.
+  f.git('add', 'docs/ROADMAP.md');
+  f.git('commit', '-m', 'unchecked roadmap');
+  const uncheckedHead = f.git('rev-parse', 'HEAD');
+  writeFileSync(roadmapPath, synced);
+  const blocked = f.run('ci-check', ['--base', base, '--head', uncheckedHead], [], { omitPlan: true });
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /not checked off in docs\/ROADMAP\.md/);
+});
+
 test('verify command executes tiered commands and falls back to legacy verifyCommand', (t) => {
   // 1. Tiered config
   const fTiered = fixture(t, '', [], {
@@ -834,7 +886,7 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
       'log', 'handoff', 'resume', 'pack', 'review', 'check', 'lint', 'ship', 'pr', 'merge', 'done',
       'overview', 'hook', 'adr', 'exec', 'wt', 'recall', 'archive', 'doctor', 'verify',
       'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint', 'takeover',
-      'ready', 'map', 'route', 'model-check', 'codex-audit', 'open', 'init',
+      'ready', 'map', 'route', 'model-check', 'codex-audit', 'open', 'init', 'roadmap',
     ].join(' '),
   );
   writeFileSync(join(f.root, 'package.json'), JSON.stringify({ name: 'test', dependencies: {} }));
