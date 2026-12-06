@@ -1,0 +1,55 @@
+---
+title: Plan - Feature: Codex Efficiency V2 Turn1 Floor
+ticket: local://ADW:ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12
+agent: Codex
+---
+# Codex Efficiency V2 Turn1 Floor
+
+## Summary
+
+Implement Milestone `1.2.0` Slice 1: add `adw codex-audit [--apply --profile <lean|restore>] [--json]` to audit and safely prune non-essential Codex plugins/bloat in `~/.codex/config.toml` (with `.bak` backup/restore), surface explicit `-m <model>` CLI flags in `route --client codex`, document `codex-audit` in `README.md`, and measure live Turn-1 token savings on Aaron's machine.
+
+## Context
+
+`C:\Users\Aaron\.codex\config.toml` currently enables 28 plugins alongside 6 MCP servers and 57 global skills, inflating every fresh Codex turn to ~25,350 input tokens on `gpt-6.2-sol`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `node scripts/ticket.mjs codex-audit [--json]` reports enabled plugins, MCP servers, global skills, `AGENTS.md` bytes, and default model; `--apply --profile lean` backs up `config.toml` to `config.toml.bak` and disables non-essential plugins while preserving core workflow/MCP entries; `--apply --profile restore` restores from backup.
+- [ ] AC2: `route --client codex` outputs explicit `-m <model>` CLI guidance and unit tests in `scripts/tests/commands.test.mjs` + `T1.5` (`readmeCliSync`) + `sync.mjs --check --bundle-only .` pass 100%.
+- [ ] AC3: Live `codex-audit --apply --profile lean` + 1-turn `codex exec` probe is measured and recorded in `docs/ROADMAP.md`.
+
+## Steps
+
+- [ ] Delegate `codex-audit`, `route --client codex` `-m` flag, `README.md`, and unit tests to `codex exec --sandbox workspace-write -` (AC1, AC2)
+- [ ] Verify `node --test scripts/tests/*.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` (AC2)
+- [ ] Apply `codex-audit --apply --profile lean`, run live 1-turn `codex exec` probe, update `docs/ROADMAP.md`, run independent read-only review, stamp `review`, and `check` (AC3)
+
+## Risks
+
+Disabling a plugin the user actively needs. Mitigated by preserving `github@openai-curated`, `notion@openai-curated`, `vercel@openai-curated`, `codex-app-tools@openai-bundled`, and all `[mcp_servers.*]`, plus automatic `.bak` backup and `--profile restore`.
+
+## Out of scope
+
+Modifying `~/.codex/hooks.json` event schemas or deleting global skills.
+
+## Notes
+
+Aaron's approval: "Do all. Feel free to use Codex usage."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
