@@ -38,9 +38,9 @@ Scaffold plans with `node scripts/ticket.mjs new`, blueprints with `blueprint`, 
 
 ---
 
-## Seven Portable Skills
+## Eight Portable Skills
 
-The seven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, and `milestone-planner`.
+The eight skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, and `recursive-improve`.
 
 ---
 
@@ -176,7 +176,7 @@ Use **Visual Decision Cards** for architecture or workflow proposals. Include a 
 
 The generated development process in `AGENTS.md` includes **HARD STOPS**. Keep code edits off `protectedBranches` and under an active plan unless the trivial `no-plan` exception applies. Use the CLI to update `.plan.md` checkboxes and obtain independent review.
 
-Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans. Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories.
+Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans. Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `recursive-improve` to run a read-only 5-stage audit and surface the single highest-impact next step as a Visual Decision Card.
 
 ## Repository Structure
 

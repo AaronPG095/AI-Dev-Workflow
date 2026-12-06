@@ -6203,7 +6203,7 @@ test('workflow skills are byte-identical across clients and registered for distr
   assert.ok(registeredSkills, 'Expected a WORKFLOW_SKILLS registration list');
   for (const skill of [
     'dev-workflow', 'quick-review', 'agentic-workflow', 'response-style',
-    'takeover', 'fleet-rollout', 'milestone-planner',
+    'takeover', 'fleet-rollout', 'milestone-planner', 'recursive-improve',
   ]) {
     const agentsPath = `.agents/skills/${skill}/SKILL.md`;
     const claudePath = `.claude/skills/${skill}/SKILL.md`;
@@ -6298,7 +6298,7 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   writeFileSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md'), '# custom\n');
   writeFileSync(join(targetDir, '.claude', 'skills', 'quick-review', 'SKILL.md'), '# vendored\n');
   const newSkillPaths = ['.agents', '.claude'].flatMap((base) =>
-    ['fleet-rollout', 'milestone-planner'].map((skill) => join(targetDir, base, 'skills', skill)));
+    ['fleet-rollout', 'milestone-planner', 'recursive-improve'].map((skill) => join(targetDir, base, 'skills', skill)));
   for (const path of newSkillPaths) {
     mkdirSync(path, { recursive: true });
     writeFileSync(join(path, 'SKILL.md'), '# vendored\n');

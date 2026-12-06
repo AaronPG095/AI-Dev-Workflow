@@ -29,6 +29,8 @@
     ".claude/skills/fleet-rollout/SKILL.md",
     ".agents/skills/milestone-planner/SKILL.md",
     ".claude/skills/milestone-planner/SKILL.md",
+    ".agents/skills/recursive-improve/SKILL.md",
+    ".claude/skills/recursive-improve/SKILL.md",
     ".agents/skills/takeover/SKILL.md",
     ".claude/skills/takeover/SKILL.md",
     ".agents/skills/agentic-workflow/references/level-a.md",
