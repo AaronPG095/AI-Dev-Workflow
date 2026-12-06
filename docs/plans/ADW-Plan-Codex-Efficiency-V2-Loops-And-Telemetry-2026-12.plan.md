@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Efficiency V2 Loops And Telemetry
 ticket: local://ADW:ADW-Plan-Codex-Efficiency-V2-Loops-And-Telemetry-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Codex-Efficiency-V2-Loops-And-Telemetry-2026-12
 agent: Codex
+branch: feat/codex-efficiency-v2-loops-and-telemetry
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: /root/review_slice
+reviewModel: gpt-6.2-sol
+baseBranch: main
+reviewFingerprint: dfe2390e7eb84d20960fa5e379d9647a788039e7ca0ed302655206c0a179cb23
 ---
 # Codex Efficiency V2 Loops And Telemetry
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `codex-audit` reports `duplicateSkills` and `--dedupe-skills` removes duplicate copies in `<codexHome>/skills` that also exist in `<home>/.agents/skills` (never touching `.system`).
-- [ ] AC2: `adw-hook.mjs` `pre-tool` blocks bulk multi-skill `Get-Content` / `cat` dumps reading >=3 `SKILL.md` files in one command.
-- [ ] AC3: `stats --codex` summarizes Codex hook blocks and `<codexHome>/sessions` token/turn counts; `README.md` is updated and `node --test scripts/tests/*.test.mjs` + `sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `codex-audit` reports `duplicateSkills` and `--dedupe-skills` removes duplicate copies in `<codexHome>/skills` that also exist in `<home>/.agents/skills` (never touching `.system`). verified: Requested focused suite 7/7 pass; full suite 119/119 pass; sync bundle check passes.
+- [x] AC2: `adw-hook.mjs` `pre-tool` blocks bulk multi-skill `Get-Content` / `cat` dumps reading >=3 `SKILL.md` files in one command. verified: Requested focused suite 7/7 pass; full suite 119/119 pass; sync bundle check passes.
+- [x] AC3: `stats --codex` summarizes Codex hook blocks and `<codexHome>/sessions` token/turn counts; `README.md` is updated and `node --test scripts/tests/*.test.mjs` + `sync.mjs --check --bundle-only .` pass. verified: Requested focused suite 7/7 pass; full suite 119/119 pass; sync bundle check passes.
 
 ## Steps
 
-- [ ] Delegate `--dedupe-skills`, multi-skill hook guard, `stats --codex`, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Verify `node --test scripts/tests/*.test.mjs`, `node scripts/sync.mjs --check --bundle-only .`, and live `gpt-6-luna` probe + `stats --codex` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate `--dedupe-skills`, multi-skill hook guard, `stats --codex`, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 119/119 tests, sync check, live gpt-6-luna probe, and Sol review passed
+- [x] Verify `node --test scripts/tests/*.test.mjs`, `node scripts/sync.mjs --check --bundle-only .`, and live `gpt-6-luna` probe + `stats --codex` (AC3) verified: completed; 119/119 tests, sync check, live gpt-6-luna probe, and Sol review passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 119/119 tests, sync check, live gpt-6-luna probe, and Sol review passed
 
 ## Risks
 
@@ -53,3 +62,4 @@ Aaron's approval: "Do all."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-06 17:53 UTC, Codex (review: pass): Independent read-only review passed after session recency fix; requested behavior and tests are consistent. [reviewer: /root/review_slice] (model: gpt-6.2-sol)

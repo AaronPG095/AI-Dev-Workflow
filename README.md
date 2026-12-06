@@ -217,10 +217,12 @@ AI-Dev-Workflow/
 ## CLI Reference (`scripts/ticket.mjs`)
 
 ```sh
-adw codex-audit [--apply --profile <lean|restore>] [--json]
+adw codex-audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]
 ```
 
 `codex-audit` reports the configured model and reasoning effort, plugin and MCP server counts, enabled plugin and MCP server names, global skills, and the size of Codex's `AGENTS.md`. It reads `CODEX_HOME` or defaults to `<home>/.codex`. The skill count includes both Codex's `skills/` and `<home>/.agents/skills/`. The audit flags more than eight enabled plugins or 30 global skills.
+
+It also reports `duplicateSkills` found in both skill directories. `--dedupe-skills` removes those same-named directories from Codex's `skills/` only, leaves `.system` alone, and reports `removedDuplicateSkills`.
 
 The default audit is read-only. `--apply --profile lean` creates `config.toml.bak` on first use and disables plugins outside the GitHub, Notion, Vercel, and Codex App Tools allowlist. It preserves MCP server settings. `--apply --profile restore` restores the saved configuration and keeps the backup available. `--json` prints a machine-readable report, including the resulting settings when a profile is applied.
 
@@ -347,7 +349,9 @@ node scripts/ticket.mjs lesson "<takeaway>" [--tags <a,b>] [--plan <path>]
 node scripts/ticket.mjs recall "Notion" [--lessons] [--fleet]
 
 # Local workflow metrics (cycle time, review block/self-review rates, deferrals, retries, hunk/most-recent 14-day escaped defects)
-node scripts/ticket.mjs stats [--fleet] [--days <N>] [--all-overlaps] [--compact] [--json]
+node scripts/ticket.mjs stats [--fleet] [--days <N>] [--all-overlaps] [--compact] [--codex] [--json]
+
+`stats --codex` adds hook-block counts from `.git/adw-telemetry.jsonl` and aggregates sessions, turns, and input/output/total tokens from `.codex/sessions` (or `CODEX_HOME/sessions`) for the last 30 days. Missing session data reports zero totals.
 
 # Safely archive completed or merged plans to docs/plans/archive/<YYYY-MM>/
 node scripts/ticket.mjs archive [--all|--merged] [--fleet] [--dry-run]

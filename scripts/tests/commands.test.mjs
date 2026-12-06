@@ -629,6 +629,8 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
   }
   writeFileSync(join(codexHome, 'skills', 'README.md'), 'not a skill\n');
   writeFileSync(join(codexHome, 'AGENTS.md'), agents);
+  mkdirSync(join(codexHome, 'skills', 'skill-0'), { recursive: true });
+  writeFileSync(join(codexHome, 'skills', 'skill-0', 'SKILL.md'), '# Duplicate copy\n');
   const untouched = [
     '[mcp_servers."local.server"] # named server',
     'enabled = true',
@@ -675,7 +677,9 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     disabledPluginCount: 1,
     mcpServerCount: 1,
     mcpServers: ['local.server'],
-    globalSkillCount: 31,
+    globalSkillCount: 32,
+    duplicateSkills: ['skill-0'],
+    removedDuplicateSkills: [],
     agentsMdBytes: Buffer.byteLength(agents),
     warnings: [
       'Turn-1 bloat: more than 8 enabled plugins.',
@@ -685,8 +689,17 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
   const text = run([]);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /Enabled plugins \(10\):.*github@openai-curated/);
+  assert.match(text.stdout, /Duplicate skills: skill-0/);
   assert.equal(readFileSync(configPath, 'utf8'), original);
   assert.equal(existsSync(backupPath), false);
+
+  const deduped = run(['--dedupe-skills', '--json']);
+  assert.equal(deduped.status, 0, deduped.stderr);
+  const dedupeReport = JSON.parse(deduped.stdout);
+  assert.deepEqual(dedupeReport.duplicateSkills, ['skill-0']);
+  assert.deepEqual(dedupeReport.removedDuplicateSkills, ['skill-0']);
+  assert.equal(existsSync(join(codexHome, 'skills', 'skill-0')), false);
+  assert.equal(existsSync(join(codexHome, 'skills', '.system', 'skill-0', 'SKILL.md')), true);
 
   const missingBackup = run(['--apply', '--profile', 'restore']);
   assert.equal(missingBackup.status, 1);

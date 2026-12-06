@@ -270,9 +270,15 @@ function isRecognizedBulkyInspection(command) {
 }
 
 function codexInspectionBlockReason(toolName, input, policy) {
-  if (!policy.enabled || !isCodexRuntimeHook() || toolName !== 'Bash' || !isRecognizedBulkyInspection(input.command)) {
+  if (!policy.enabled || !isCodexRuntimeHook() || toolName !== 'Bash') {
     return null;
   }
+  const command = String(input.command || '').trim();
+  const isSkillRead = /^(?:cat|type|Get-Content|gc)\b/i.test(command);
+  const skillFileCount = (command.match(/\bSKILL\.md\b/gi) || []).length;
+  if (isSkillRead && skillFileCount >= 3) return 'This command reads multiple SKILL.md files. Read one targeted skill at a time.';
+  if (isSkillRead && skillFileCount === 1) return null;
+  if (!isRecognizedBulkyInspection(command)) return null;
   return 'This broad inspection has no verifiable output cap. Use Context Gatekeeper: repo_map → symbol_outline → read_symbol, or run_compact → fetch_chunk.';
 }
 

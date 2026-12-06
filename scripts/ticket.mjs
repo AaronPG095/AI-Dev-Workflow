@@ -246,6 +246,8 @@ const BOOLEAN_FLAGS = new Set([
   '--no-commit',
   '--non-interactive',
   '--preserve-existing',
+  '--dedupe-skills',
+  '--codex',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
@@ -3414,6 +3416,70 @@ function countCodexSkills(root) {
   return count(root);
 }
 
+function directSkillDirectories(root) {
+  try {
+    return new Set(readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== '.system')
+      .map((entry) => entry.name));
+  } catch {
+    return new Set();
+  }
+}
+
+function codexDuplicateSkills(codexSkills, agentSkills) {
+  const codexNames = directSkillDirectories(codexSkills);
+  const agentNames = directSkillDirectories(agentSkills);
+  return [...codexNames].filter((name) => agentNames.has(name)).sort((a, b) => a.localeCompare(b));
+}
+
+function codexSessionStats(codexHome, now = Date.now()) {
+  const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+  const result = { windowDays: 30, sessionCount: 0, turns: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+  const root = join(codexHome, 'sessions');
+  function visit(dir) {
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) { visit(path); continue; }
+      if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+      let text;
+      try { text = readFileSync(path, 'utf8'); } catch { continue; }
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      let sessionTime = 0;
+      let turns = 0;
+      let inputTokens = 0;
+      let outputTokens = 0;
+      let totalTokens = 0;
+      for (const line of lines) {
+        let event;
+        try { event = JSON.parse(line); } catch { continue; }
+        const time = Date.parse(event.timestamp || event.payload?.timestamp || '');
+        if (time && time > sessionTime) sessionTime = time;
+        const payload = event.payload || {};
+        if (event.type === 'event_msg' && ['task_complete', 'turn_complete'].includes(payload.type)) turns++;
+        if (event.type === 'event_msg' && payload.type === 'token_count') {
+          const usage = payload.info?.total_token_usage || payload.info?.last_token_usage || {};
+          inputTokens = Math.max(inputTokens, Number(usage.input_tokens) || 0);
+          outputTokens = Math.max(outputTokens, Number(usage.output_tokens) || 0);
+          totalTokens = Math.max(totalTokens, Number(usage.total_tokens) || 0);
+        }
+      }
+      if (!sessionTime) {
+        try { sessionTime = statSync(path).mtimeMs; } catch { continue; }
+      }
+      if (sessionTime < cutoff) continue;
+      result.sessionCount++;
+      result.turns += turns;
+      result.inputTokens += inputTokens;
+      result.outputTokens += outputTokens;
+      result.totalTokens += totalTokens || inputTokens + outputTokens;
+    }
+  }
+  visit(root);
+  return result;
+}
+
 function writeCodexConfig(path, contents, mode, backup = false) {
   const staged = path + '.' + randomUUID() + '.tmp';
   try {
@@ -3544,10 +3610,10 @@ const commands = {
   },
 
   async 'codex-audit'() {
-    const usage = 'usage: adw codex-audit [--apply --profile <lean|restore>] [--json]';
+    const usage = 'usage: adw codex-audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]';
     const profileAt = rest.indexOf('--profile');
     const flags = rest.filter((_, index) => profileAt === -1 || index !== profileAt + 1);
-    if (flags.some((flag) => !['--apply', '--profile', '--json'].includes(flag))
+    if (flags.some((flag) => !['--apply', '--profile', '--json', '--dedupe-skills'].includes(flag))
       || new Set(flags).size !== flags.length
       || (opts.apply ? !['lean', 'restore'].includes(opts.profile) : profileAt !== -1)) {
       fail(usage);
@@ -3568,6 +3634,20 @@ const commands = {
       }
       report.globalSkillCount = countCodexSkills(join(codexHome, 'skills'))
         + countCodexSkills(join(home, '.agents', 'skills'));
+      const codexSkills = join(codexHome, 'skills');
+      const agentSkills = join(home, '.agents', 'skills');
+      report.duplicateSkills = codexDuplicateSkills(codexSkills, agentSkills);
+      report.removedDuplicateSkills = [];
+      if (opts.dedupeSkills) {
+        for (const name of report.duplicateSkills) {
+          const targetSkill = join(codexSkills, name);
+          if (lstatSync(targetSkill, { throwIfNoEntry: false })?.isDirectory()) {
+            rmSync(targetSkill, { recursive: true });
+            report.removedDuplicateSkills.push(name);
+          }
+        }
+        report.globalSkillCount = countCodexSkills(codexSkills) + countCodexSkills(agentSkills);
+      }
       report.agentsMdBytes = statSync(join(codexHome, 'AGENTS.md'), { throwIfNoEntry: false })?.size ?? 0;
       report.warnings = [];
       for (const group of unsupported) report.warnings.push('Audit could not read some ' + group + ' settings in config.toml.');
@@ -3606,6 +3686,8 @@ const commands = {
       console.log('Disabled plugins: ' + report.disabledPluginCount);
       console.log('MCP servers (' + report.mcpServerCount + '): ' + (report.mcpServers.join(', ') || '(none)'));
       console.log('Global skills: ' + report.globalSkillCount);
+      console.log('Duplicate skills: ' + (report.duplicateSkills.join(', ') || '(none)'));
+      if (opts.dedupeSkills) console.log('Removed duplicate skills: ' + (report.removedDuplicateSkills.join(', ') || '(none)'));
       console.log('AGENTS.md bytes: ' + report.agentsMdBytes);
       for (const warning of report.warnings) console.log(warning);
     } catch (error) {
@@ -7991,7 +8073,21 @@ const commands = {
     );
     const hookCounts = hookBlocksByClient();
     const telemetry = hookCounts ? { hookBlocksByClient: hookCounts } : {};
-    if (hookCounts && !opts.json) {
+    const codexStats = opts.codex
+      ? {
+          codex: {
+            hookBlocksByClient: hookCounts || {},
+            sessions: codexSessionStats(process.env.CODEX_HOME || join(process.env.HOME || process.env.USERPROFILE || homedir(), '.codex')),
+          },
+        }
+      : {};
+    if (opts.codex && !opts.json) {
+      const sessions = codexStats.codex.sessions;
+      const summary = Object.entries(codexStats.codex.hookBlocksByClient).map(([client, count]) => `${client}=${count}`).join(', ');
+      console.log(`Codex hook blocks by client: ${summary || 'none'}`);
+      console.log(`Codex sessions (30d): ${sessions.sessionCount}; turns: ${sessions.turns}; tokens: ${sessions.totalTokens} (input ${sessions.inputTokens}, output ${sessions.outputTokens})`);
+    }
+    if (hookCounts && !opts.json && !opts.codex) {
       const summary = Object.entries(hookCounts).map(([client, count]) => `${client}=${count}`).join(', ');
       console.log(`Hook blocks by client: ${summary || 'none'}`);
     }
@@ -7999,7 +8095,7 @@ const commands = {
     if (perRepo.length === 1) {
       const s = perRepo[0];
       if (opts.json) {
-        return console.log(JSON.stringify({ ...s, ...telemetry }, null, 2));
+        return console.log(JSON.stringify({ ...s, ...telemetry, ...codexStats }, null, 2));
       }
       if (opts.compact) {
         printTable(
@@ -8076,6 +8172,7 @@ const commands = {
     const fleetSummary = {
       fleet: true,
       ...telemetry,
+      ...codexStats,
       days,
       repoCount: perRepo.length,
       totalPlans,
