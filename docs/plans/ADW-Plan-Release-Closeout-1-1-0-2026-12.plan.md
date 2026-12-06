@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 1.1.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-1-1-0-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Release-Closeout-1-1-0-2026-12
 agent: Gemini
+branch: release/1.1.0
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Release Closeout 1.1.0
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/ROADMAP.md` marks `1.1.0` Shipped and adds `1.2.0` (`Codex Efficiency V2`) as Active Milestone.
-- [ ] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.1.0` shipped and `1.2.0` activeTrain.
-- [ ] AC3: `node --test --test-name-pattern="T1\.5:|init|session-start|workflow skills" scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `docs/ROADMAP.md` marks `1.1.0` Shipped and adds `1.2.0` (`Codex Efficiency V2`) as Active Milestone. verified: docs/ROADMAP.md marks 1.1.0 Shipped and adds 1.2.0 Codex Efficiency V2 as Active Milestone
+- [x] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.1.0` shipped and `1.2.0` activeTrain. verified: CHANGELOG.md and scripts/ticket.config.json updated to 1.1.0 / 1.2.0
+- [x] AC3: `node --test --test-name-pattern="T1\.5:|init|session-start|workflow skills" scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass. verified: 6/6 focused tests pass; sync.mjs --check --bundle-only . exits 0
 
 ## Steps
 
-- [ ] Update `docs/ROADMAP.md` with `1.1.0` Shipped and `1.2.0` Active Milestone (AC1)
-- [ ] Update `CHANGELOG.md` and `scripts/ticket.config.json` (AC2)
-- [ ] Verify tests/sync, run independent review, stamp `review`, and `check` (AC3)
+- [x] Update `docs/ROADMAP.md` with `1.1.0` Shipped and `1.2.0` Active Milestone (AC1) verified: completed
+- [x] Update `CHANGELOG.md` and `scripts/ticket.config.json` (AC2) verified: completed
+- [x] Verify tests/sync, run independent review, stamp `review`, and `check` (AC3) verified: completed
 
 ## Risks
 
