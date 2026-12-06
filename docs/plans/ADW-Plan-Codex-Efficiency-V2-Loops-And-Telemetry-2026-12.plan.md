@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Efficiency V2 Loops And Telemetry
 ticket: local://ADW:ADW-Plan-Codex-Efficiency-V2-Loops-And-Telemetry-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-slice2
 baseBranch: main
 reviewFingerprint: 5dc6240019256c50886a92a162b9e836f6737c8a5a5791a6b9bef389227e67f1
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/93
 ---
 # Codex Efficiency V2 Loops And Telemetry
 
