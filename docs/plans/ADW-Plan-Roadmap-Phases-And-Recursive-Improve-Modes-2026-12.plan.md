@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Phases And Recursive Improve Modes
 ticket: local://ADW:ADW-Plan-Roadmap-Phases-And-Recursive-Improve-Modes-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 01a24c95-be3b-7922-8278-8175ef67ee9e
 baseBranch: main
 reviewFingerprint: d01c4acead5ca585cd4dbcd2158e0bf50f9f2961dbfda31f76a8e4dd5e698d8c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/96
 ---
 # Roadmap Phases And Recursive Improve Modes
 
