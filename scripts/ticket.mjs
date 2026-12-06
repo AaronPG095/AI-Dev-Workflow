@@ -74,7 +74,7 @@ import { init as initCommand } from './lib/commands/init.mjs';
 import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
-import { syncRoadmapPlan, checkRoadmapPlanSynced } from './lib/roadmap-sync.mjs';
+import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
 import {
   parseDependsOn,
   collectRepoSymbolMap as collectRepoSymbolMapBase,
@@ -5445,6 +5445,9 @@ const commands = {
     };
     const roadmapRel = 'docs/ROADMAP.md';
     const roadmapAtHead = git(['show', `${opts.head}:${roadmapRel}`], { allowFail: true });
+    const roadmapAtBase = git(['show', `${opts.base}:${roadmapRel}`], { allowFail: true });
+    const roadmapPresentAtHead = Boolean(git(['ls-tree', opts.head, roadmapRel], { allowFail: true }));
+    const roadmapPresentAtBase = Boolean(git(['ls-tree', opts.base, roadmapRel], { allowFail: true }));
     const isPlanPath = (file) => file.startsWith(`${config.plansDir}/`) &&
         file.endsWith('.plan.md') && !basename(file).startsWith('_') &&
         !file.startsWith(`${config.plansDir}/archive/`);
@@ -5547,6 +5550,9 @@ const commands = {
       const roadmap = checkRoadmapPlanSynced(repoRoot, f, parsePlanTypeFromMeta(plan.meta), {
         noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
         roadmapText: roadmapAtHead,
+        baseRoadmapText: roadmapAtBase,
+        roadmapPresent: roadmapPresentAtHead,
+        baseRoadmapPresent: roadmapPresentAtBase,
       });
       if (!roadmap.ok) found.push(roadmap.reason);
       const ticket = plan.meta.ticket || '';
@@ -7623,14 +7629,17 @@ const commands = {
     if (subcommand === 'status') {
       if (!existsSync(roadmapPath)) return console.log('Roadmap: docs/ROADMAP.md not found.');
       const roadmapText = readFileSync(roadmapPath, 'utf8');
-      const activeIndex = roadmapText.split(/\r?\n/).findIndex((line) => /^##\s+Active Milestone\s*$/.test(line));
-      if (activeIndex < 0) return console.log('Roadmap: no ## Active Milestone section.');
-      const lines = roadmapText.split(/\r?\n/);
-      let end = lines.length;
-      for (let i = activeIndex + 1; i < lines.length; i++) {
-        if (/^##\s+/.test(lines[i])) { end = i; break; }
+      const { milestone, phases } = parseActiveMilestonePhases(roadmapText);
+      if (!milestone) return console.log('Roadmap: no ## Active Milestone section.');
+      console.log(`Active Milestone: ${milestone}`);
+      for (const phase of phases) {
+        const done = phase.items.filter((item) => item.checked && !item.inProgress).length;
+        console.log(`#### Phase: ${phase.name} [${done}/${phase.items.length}]`);
+        for (const item of phase.items) {
+          const inProgress = item.inProgress ? ' *(in progress)*' : '';
+          console.log(`- [${item.checked ? 'x' : ' '}] ${item.text}${inProgress}`);
+        }
       }
-      console.log(lines.slice(activeIndex, end).join('\n'));
       return;
     }
     if (subcommand !== 'sync') fail('usage: adw roadmap [status|sync [<plan>] [--in-progress|--done]]');

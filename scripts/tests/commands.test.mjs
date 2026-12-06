@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
-import { syncRoadmapPlan, checkRoadmapPlanSynced } from '../lib/roadmap-sync.mjs';
+import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 
 
 test('roadmap sync tracks start, blocks closeout until done, then permits check', (t) => {
@@ -87,6 +87,110 @@ test('roadmap matching respects path boundaries and insertion stays inside the l
   ));
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, true);
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'feature').ok, true);
+});
+
+test('roadmap plan checks ignore shipped milestone entries and status prints phase counts', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-phase-state-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  const text = [
+    '## Shipped Milestones',
+    '### 1.2.0',
+    '- [x] Test — `docs/plans/FO-Plan-Test.plan.md`',
+    '## Active Milestone',
+    '### 1.3.0',
+    '#### Phase 1: Work',
+    '- [ ] Test — `docs/plans/FO-Plan-Test.plan.md`',
+    '- [x] Done — `docs/plans/Done.plan.md`',
+    '#### Phase 2: Next',
+    '- [ ] Later — `docs/plans/Later.plan.md`',
+    '- [ ] Duplicate — `docs/plans/FO-Plan-Test.plan.md`',
+    '## Backlog',
+  ].join('\n');
+  writeFileSync(roadmapPath, text);
+
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, false);
+  assert.deepEqual(parseActiveMilestonePhases(text), {
+    milestone: '1.3.0',
+    phases: [
+      { name: 'Work', items: [
+        { checked: false, inProgress: false, text: 'Test — `docs/plans/FO-Plan-Test.plan.md`', planPath: 'docs/plans/FO-Plan-Test.plan.md' },
+        { checked: true, inProgress: false, text: 'Done — `docs/plans/Done.plan.md`', planPath: 'docs/plans/Done.plan.md' },
+      ] },
+      { name: 'Next', items: [
+        { checked: false, inProgress: false, text: 'Later — `docs/plans/Later.plan.md`', planPath: 'docs/plans/Later.plan.md' },
+        { checked: false, inProgress: false, text: 'Duplicate — `docs/plans/FO-Plan-Test.plan.md`', planPath: 'docs/plans/FO-Plan-Test.plan.md' },
+      ] },
+    ],
+  });
+
+  const f = fixture(t);
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), text);
+  const status = f.run('roadmap', ['status'], [], { omitPlan: true });
+  assert.equal(status.status, 0, status.stderr);
+  assert.match(status.stdout, /Phase: Work \[1\/2\]/);
+  assert.match(status.stdout, /Phase: Next \[0\/2\]/);
+});
+
+test('roadmap sync inserts done items into a phase and updates the unchecked matching phase row', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-phase-sync-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  writeFileSync(roadmapPath, [
+    '## Active Milestone',
+    '### 1.3.0',
+    '#### Phase 1: Done',
+    '- [ ] Duplicate — `docs/plans/FO-Plan-Test.plan.md`',
+    '#### phase 2: Current',
+    '- [ ] Duplicate — `docs/plans/FO-Plan-Test.plan.md`',
+    '#### Phase Notes',
+    '- [ ] Not a phase item — `docs/plans/Notes.plan.md`',
+    '## Backlog',
+  ].join('\n'));
+
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, false);
+  syncRoadmapPlan(root, 'docs/plans/FO-Plan-Test.plan.md', 'Duplicate', 'done');
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, true);
+  syncRoadmapPlan(root, 'docs/plans/New.plan.md', 'New', 'done');
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/New.plan.md', 'Feature').ok, true);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /#### Phase 1: Done\n- \[x\] Duplicate/);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /#### phase 2: Current\n- \[x\] Duplicate/);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /#### phase 2: Current\n[\s\S]*- \[x\] New[^\n]*\n#### Phase Notes/);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Notes.plan.md', 'Feature').ok, false);
+});
+
+test('roadmap parser finds the plan path after an unrelated link', () => {
+  const parsed = parseActiveMilestonePhases([
+    '## Active Milestone',
+    '### 1.3.0',
+    '#### Phase 1: Work',
+    '- [ ] [PR](https://example.com/pr) — `docs/plans/Linked.plan.md`',
+  ].join('\n'));
+  assert.equal(parsed.phases[0].items[0].planPath, 'docs/plans/Linked.plan.md');
+});
+
+test('roadmap check distinguishes an absent roadmap from one removed at candidate head', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-removed-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Test.plan.md', 'Feature').ok, true);
+  const removed = checkRoadmapPlanSynced(root, 'docs/plans/Test.plan.md', 'Feature', {
+    roadmapText: '',
+    baseRoadmapText: '## Active Milestone\n### 1.0.0\n',
+    roadmapPresent: false,
+    baseRoadmapPresent: true,
+  });
+  assert.equal(removed.ok, false);
+  assert.match(removed.reason, /removed from the candidate head/);
+  const emptyCandidate = checkRoadmapPlanSynced(root, 'docs/plans/Test.plan.md', 'Feature', {
+    roadmapText: '', baseRoadmapText: '', roadmapPresent: true, baseRoadmapPresent: true,
+  });
+  assert.equal(emptyCandidate.ok, true);
+  const emptyBaseRemoved = checkRoadmapPlanSynced(root, 'docs/plans/Test.plan.md', 'Feature', {
+    roadmapText: '', baseRoadmapText: '', roadmapPresent: false, baseRoadmapPresent: true,
+  });
+  assert.equal(emptyBaseRemoved.ok, false);
 });
 
 test('overview command outputs table with repo branches and plans', (t) => {

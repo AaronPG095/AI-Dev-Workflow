@@ -21,6 +21,59 @@ function activeMilestoneRange(lines) {
   return { heading, end };
 }
 
+function parsePlanPath(line) {
+  const candidates = [
+    ...[...line.matchAll(/`((?:docs\/|plans\/)[^`]+)`/g)].map((match) => match[1]),
+    ...[...line.matchAll(/\[[^\]]*\]\(((?:\.\.\/|\.\/)?(?:docs\/|plans\/)[^)]+)\)/g)].map((match) => match[1]),
+    ...[...line.matchAll(/(?:^|[\s(])((?:docs\/|plans\/)[^\s)`]+)(?=$|[\s),])/g)].map((match) => match[1]),
+  ];
+  return candidates.map(canonicalRoadmapPath).find((path) => path.endsWith('.plan.md')) || null;
+}
+
+function phaseItem(line) {
+  const match = line.match(/^\s*-\s*\[([ xX])\]\s*(.*?)\s*$/);
+  if (!match) return null;
+  const text = match[2].replace(IN_PROGRESS, '').trim();
+  return {
+    checked: match[1].toLowerCase() === 'x',
+    inProgress: match[2].includes(IN_PROGRESS),
+    text,
+    planPath: parsePlanPath(match[2]),
+  };
+}
+
+function activePhaseRanges(lines, active) {
+  const phases = [];
+  for (let i = active.heading + 1; i < active.end; i++) {
+    const header = lines[i].match(/^####\s+(.+?)\s*$/);
+    const match = header?.[1].match(/^Phase\s+(\d+)\s*:?\s*(.*?)\s*$/i);
+    if (!match) continue;
+    let end = active.end;
+    for (let next = i + 1; next < active.end; next++) {
+      if (/^#{1,4}\s+/.test(lines[next]) || /^\s*---\s*$/.test(lines[next])) {
+        end = next;
+        break;
+      }
+    }
+    phases.push({ index: i, start: i + 1, end, name: match[2] || `Phase ${match[1]}` });
+  }
+  return phases;
+}
+
+export function parseActiveMilestonePhases(roadmapText) {
+  const lines = String(roadmapText || '').split(/\r?\n/);
+  const active = activeMilestoneRange(lines);
+  if (!active) return { milestone: null, phases: [] };
+  const milestoneLine = lines.slice(active.heading + 1, active.end)
+    .find((line) => /^###\s+/.test(line));
+  const milestone = milestoneLine ? milestoneLine.replace(/^###\s+/, '').trim() : null;
+  const ranges = activePhaseRanges(lines, active);
+  const phases = ranges.length
+    ? ranges.map((phase) => ({ name: phase.name, items: lines.slice(phase.start, phase.end).map(phaseItem).filter(Boolean) }))
+    : [{ name: milestone || 'Active Milestone', items: lines.slice(active.heading + 1, active.end).map(phaseItem).filter(Boolean) }];
+  return { milestone, phases };
+}
+
 function roadmapData(root, textOverride) {
   const fullPath = join(root, ROADMAP_PATH);
   if (textOverride === undefined && !existsSync(fullPath)) return null;
@@ -30,38 +83,20 @@ function roadmapData(root, textOverride) {
   return active ? { fullPath, text, lines, active, eol: text.includes('\r\n') ? '\r\n' : '\n' } : null;
 }
 
+function activeChecklistLines(data) {
+  if (!data) return [];
+  return parseActiveMilestonePhases(data.text).phases.flatMap((phase) => phase.items);
+}
+
 function canonicalRoadmapPath(path) {
   const clean = path.split(/[?#]/, 1)[0].replace(/^\.\//, '');
   return clean.startsWith('docs/') ? posix.normalize(clean) : posix.normalize(posix.join('docs', clean));
 }
 
-function lineReferencesPlan(line, planRelPath) {
-  const expected = posix.normalize(planRelPath);
-  const expectedFromDocs = expected.startsWith('docs/') ? expected.slice('docs/'.length) : expected;
-  for (const match of line.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g)) {
-    if (canonicalRoadmapPath(match[2]) === expected) return true;
-  }
-  const paths = [...line.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
-  paths.push(...line.matchAll(/(?:^|[\s(])((?:docs\/|plans\/)[^\s)`]+)(?=$|[\s),])/g).map((match) => match[1]));
-  return paths.some((path) => {
-    if (path === expected || path === expectedFromDocs) return true;
-    // Accept a markdown-style relative path only when its whole token matches.
-    return canonicalRoadmapPath(path) === expected && /\]\([^)]*$/.test(line.slice(0, line.indexOf(path)));
-  });
-}
-
 function insertionIndex(lines, active, preferLastPhase = true) {
   if (preferLastPhase) {
-    let phase = -1;
-    for (let i = active.heading + 1; i < active.end; i++) {
-      if (/^####\s+Phase\b/.test(lines[i])) phase = i;
-    }
-    if (phase >= 0) {
-      for (let i = phase + 1; i < active.end; i++) {
-        if (/^#{1,4}\s+/.test(lines[i]) || /^\s*---\s*$/.test(lines[i])) return i;
-      }
-      return active.end;
-    }
+    const phases = activePhaseRanges(lines, active);
+    if (phases.length) return phases.at(-1).end;
   }
   // Keep the new checklist item with the first active milestone, after its heading.
   for (let i = active.heading + 1; i < active.end; i++) {
@@ -83,24 +118,41 @@ export function syncRoadmapPlan(root, planRelPath, title, state) {
   const data = roadmapData(root);
   if (!data) return { ok: true, changed: false };
 
-  const matchIndex = data.lines.findIndex((line) => {
-    const statePattern = state === 'done' ? /^\s*-\s*\[[ x]\]\s+/i : /^\s*-\s*\[\s\]\s+/;
-    return statePattern.test(line) && lineReferencesPlan(line, planPath);
-  });
+  const matchingIndexes = [];
+  const phaseRanges = activePhaseRanges(data.lines, data.active);
+  const eligible = phaseRanges.length
+    ? phaseRanges.flatMap((phase) => Array.from({ length: phase.end - phase.start }, (_, offset) => phase.start + offset))
+    : Array.from({ length: data.active.end - data.active.heading - 1 }, (_, offset) => data.active.heading + offset + 1);
+  for (const i of eligible) {
+    const item = phaseItem(data.lines[i]);
+    if (item?.planPath === posix.normalize(planPath)) matchingIndexes.push(i);
+  }
+  const matchIndex = matchingIndexes.find((i) => {
+    const item = phaseItem(data.lines[i]);
+    return state === 'done'
+      ? !item.checked || item.inProgress
+      : !item.checked;
+  }) ?? (state === 'done' ? matchingIndexes[0] : -1);
   if (matchIndex >= 0) {
-    let line = data.lines[matchIndex];
-    if (state === 'in-progress') {
-      if (!line.includes(IN_PROGRESS)) {
-        const dash = line.indexOf(' —');
-        line = dash >= 0
-          ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
-          : `${line}${IN_PROGRESS}`;
+    let changed = false;
+    for (const index of (state === 'done' ? matchingIndexes : [matchIndex])) {
+      let line = data.lines[index];
+      if (state === 'in-progress') {
+        if (!line.includes(IN_PROGRESS)) {
+          const dash = line.indexOf(' —');
+          line = dash >= 0
+            ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
+            : `${line}${IN_PROGRESS}`;
+        }
+      } else {
+        line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
       }
-    } else {
-      line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
+      if (line !== data.lines[index]) {
+        data.lines[index] = line;
+        changed = true;
+      }
     }
-    if (line === data.lines[matchIndex]) return { ok: true, changed: false };
-    data.lines[matchIndex] = line;
+    if (!changed) return { ok: true, changed: false };
     writeFileSync(data.fullPath, data.lines.join(data.eol));
     return { ok: true, changed: true };
   }
@@ -108,21 +160,29 @@ export function syncRoadmapPlan(root, planRelPath, title, state) {
   const checkbox = state === 'done' ? '[x]' : '[ ]';
   const marker = state === 'done' ? '' : IN_PROGRESS;
   const item = `- ${checkbox} ${title}${marker} — \`${planPath}\``;
-  insertRoadmapItem(data, item, state === 'in-progress');
+  insertRoadmapItem(data, item, true);
   return { ok: true, changed: true };
 }
 
 export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   if (opts.noRoadmap) return { ok: true };
   const data = roadmapData(root, opts.roadmapText);
-  if (!data) return { ok: true };
+  if (!data) {
+    const candidateMissing = opts.roadmapPresent === false ||
+      (opts.roadmapPresent === undefined &&
+        (opts.roadmapText === null || (opts.roadmapText === undefined && !existsSync(join(root, ROADMAP_PATH)))));
+    const basePresent = opts.baseRoadmapPresent === true ||
+      (opts.baseRoadmapPresent === undefined && opts.baseRoadmapText != null);
+    if (candidateMissing && basePresent) {
+      return { ok: false, reason: 'docs/ROADMAP.md was removed from the candidate head.' };
+    }
+    return { ok: true };
+  }
   const planPath = normalizedPlanPath(planRelPath);
-  const matchingLines = data.lines.filter((line) => lineReferencesPlan(line, planPath));
+  const matchingItems = activeChecklistLines(data).filter((item) => item.planPath === posix.normalize(planPath));
   const normalizedType = String(planType || '').toLowerCase();
-  if (!matchingLines.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
-  const checkedOff = matchingLines.some((line) =>
-    /^\s*-\s*\[x\]\s+/i.test(line) && !line.includes(IN_PROGRESS),
-  );
+  if (!matchingItems.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
+  const checkedOff = matchingItems.length > 0 && matchingItems.every((item) => item.checked && !item.inProgress);
   if (checkedOff) return { ok: true };
   return {
     ok: false,
