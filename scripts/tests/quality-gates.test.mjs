@@ -874,6 +874,65 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
   assert.match(failSecret.stderr, /noSecretsPatterns/);
 });
 
+test('stats --codex aggregates telemetry and isolated recent session usage', (t) => {
+  const f = fixture(t);
+  f.git('init', '-b', 'main');
+  const home = join(f.root, 'isolated-home');
+  const codexHome = join(f.root, 'isolated-codex');
+  const session = join(codexHome, 'sessions', '2026', '06', 'session.jsonl');
+  mkdirSync(join(session, '..'), { recursive: true });
+  const timestamp = new Date().toISOString();
+  const startedAt = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString();
+  writeFileSync(session, [
+    JSON.stringify({ timestamp: startedAt, type: 'session_meta', payload: {} }),
+    JSON.stringify({ timestamp, type: 'event_msg', payload: { type: 'task_complete' } }),
+    JSON.stringify({ timestamp, type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 120, output_tokens: 30, total_tokens: 150 } } } }),
+  ].join('\n') + '\n');
+  writeFileSync(join(f.root, '.git', 'adw-telemetry.jsonl'), [
+    JSON.stringify({ mode: 'pre-tool', client: 'Codex' }),
+    JSON.stringify({ mode: 'pre-tool', client: 'Codex' }),
+    JSON.stringify({ mode: 'pre-tool', client: 'Other' }),
+  ].join('\n') + '\n');
+  const result = f.run('stats', ['--codex', '--json'], [], {
+    omitPlan: true,
+    envOverrides: { HOME: home, USERPROFILE: home, CODEX_HOME: codexHome },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const stats = JSON.parse(result.stdout);
+  assert.deepEqual(stats.hookBlocksByClient, { Codex: 2, Other: 1 });
+  assert.deepEqual(stats.codex, {
+    hookBlocksByClient: { Codex: 2, Other: 1 },
+    sessions: { windowDays: 30, sessionCount: 1, turns: 1, inputTokens: 120, outputTokens: 30, totalTokens: 150 },
+  });
+
+  const empty = f.run('stats', ['--codex', '--json'], [], {
+    omitPlan: true,
+    envOverrides: { HOME: home, USERPROFILE: home, CODEX_HOME: join(home, 'missing-codex') },
+  });
+  assert.equal(empty.status, 0, empty.stderr);
+  assert.equal(JSON.parse(empty.stdout).codex.sessions.sessionCount, 0);
+  assert.equal(JSON.parse(empty.stdout).codex.sessions.totalTokens, 0);
+});
+
+test('Codex hook blocks reads of three SKILL.md files and permits one targeted read', (t) => {
+  const f = fixture(t);
+  f.git('init', '-b', 'main');
+  const hookPath = join(f.root, 'scripts', 'hooks', 'adw-hook.mjs');
+  mkdirSync(join(f.root, 'scripts', 'hooks'), { recursive: true });
+  copyFileSync(join(scripts, 'hooks', 'adw-hook.mjs'), hookPath);
+  const invoke = (command) => spawnSync(process.execPath, [hookPath, 'pre-tool', '--client', 'codex'], {
+    cwd: f.root,
+    encoding: 'utf8',
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+    env: { ...process.env, CODEX_THREAD_ID: 'test-thread', ADW_CLIENT: 'codex', ADW_NO_OPEN: '1' },
+  });
+  const blocked = invoke('cat .agents/skills/a/SKILL.md .agents/skills/b/SKILL.md .agents/skills/c/SKILL.md');
+  assert.equal(blocked.status, 2, blocked.stderr);
+  assert.match(blocked.stderr, /targeted single-skill reads|one targeted skill/i);
+  const allowed = invoke('cat .agents/skills/a/SKILL.md');
+  assert.equal(allowed.status, 0, allowed.stderr);
+});
+
 test('T2.1: lint catches placeholders, open questions, task verbs, vague words, and uncovered AC# IDs', (t) => {
   const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
   const planPath = join(f.root, 'docs/plans/FO-Plan-Test.plan.md');
