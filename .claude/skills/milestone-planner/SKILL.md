@@ -5,7 +5,7 @@ description: Shape product or release work spanning multiple milestones into a r
 
 # Milestone planner
 
-Use for a new product, work spanning two or more release milestones/subversions, or prioritization across milestones. A single PR uses one Plan; multiple PRs within one milestone use a Blueprint. Keep `docs/ROADMAP.md` as the canonical milestone index when this repository provides one.
+Use for a new product, work spanning two or more release milestones/subversions, or prioritization across milestones. A single PR uses one Plan; multiple PRs within one milestone use a Blueprint (optionally grouped into `#### Phase N: <Name>` batch-execution units inside `docs/ROADMAP.md` while keeping 1 PR per Plan). Keep `docs/ROADMAP.md` as the canonical milestone index when this repository provides one.
 
 ## Planning sequence
 

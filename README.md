@@ -176,7 +176,7 @@ Use **Visual Decision Cards** for architecture or workflow proposals. Include a 
 
 The generated development process in `AGENTS.md` includes **HARD STOPS**. Keep code edits off `protectedBranches` and under an active plan unless the trivial `no-plan` exception applies. Use the CLI to update `.plan.md` checkboxes and obtain independent review.
 
-Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans. Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `recursive-improve` to run a read-only 5-stage audit and surface the single highest-impact next step as a Visual Decision Card.
+Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans (optionally grouped into `#### Phase N: <Name>` batch-execution units while keeping 1 PR per Plan). Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `recursive-improve` to run a read-only 5-stage audit at any scope (`slice`, `phase`, `milestone`, `initiative`) or an autonomous `loop` (`loop <N>`, `until codex-quota`, `for <duration>`, `until phase-done|milestone-done`).
 
 ## Repository Structure
 
