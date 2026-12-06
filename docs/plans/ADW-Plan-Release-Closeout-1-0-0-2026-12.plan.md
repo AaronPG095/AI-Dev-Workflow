@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 1.0.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-1-0-0-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Release-Closeout-1-0-0-2026-12
 agent: Codex
+branch: release/1.0.0
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Release Closeout 1.0.0
 
