@@ -5,7 +5,7 @@ description: Shared AI development process - plan, plan doc, ticket, implement w
 
 # Development workflow
 
-The authoritative process is "Development process" in `AGENTS.md`. This skill is the runnable checklist (`scripts/ticket.mjs` + `scripts/lib/*.mjs`). Keep this file identical in `.agents/skills/` and `.claude/skills/`.
+The authoritative process is "Development process" in `AGENTS.md`. This skill is the runnable checklist (`scripts/ticket.mjs` + `scripts/lib/*.mjs`). Keep this file identical in `.agents/skills/` and `.claude/skills/`. Within `docs/ROADMAP.md` milestones, related plans may optionally be grouped into `#### Phase N: <Name>` batch-execution units (approved in one go, shipped 1 PR per Plan).
 
 ## Approval Shorthand
 
