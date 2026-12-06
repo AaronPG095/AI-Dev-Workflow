@@ -4774,12 +4774,34 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
     escalated: false,
     exceptionReason: null,
     handoffUtf8Bytes: Buffer.byteLength(handoff, 'utf8'),
+    dispatchGuidance: false,
+    dispatchUtf8Bytes: Buffer.byteLength(handoff, 'utf8'),
     observed: {
       workerId: 'unverified', model: 'unverified', reasoning: 'unverified',
       firstInput: { tokens: 'unverified', source: 'unverified' },
     },
   });
   assert.equal(JSON.stringify(dispatch.receipt).includes(handoff), false);
+
+  const guided = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--file', dispatchFile,
+    '--task-name', 'builder_guided', '--guided',
+  ], undefined, { omitPlan: true });
+  assert.equal(guided.status, 0, guided.stderr);
+  const guidedDispatch = JSON.parse(guided.stdout);
+  assert.ok(guidedDispatch.nativeSpawnArgs.message.startsWith(handoff));
+  assert.match(guidedDispatch.nativeSpawnArgs.message, /one terminal response/);
+  assert.match(guidedDispatch.nativeSpawnArgs.message, /Batch independent evidence/);
+  assert.match(guidedDispatch.nativeSpawnArgs.message, /state the blocker and exact evidence/);
+  assert.match(guidedDispatch.nativeSpawnArgs.message, /use it only if blocked on a parent decision/);
+  assert.equal(guidedDispatch.receipt.dispatchGuidance, true);
+  assert.equal(guidedDispatch.receipt.dispatchUtf8Bytes, Buffer.byteLength(guidedDispatch.nativeSpawnArgs.message, 'utf8'));
+
+  const guidedWithoutFile = f.run('route', [
+    '--client', 'codex', '--role', 'builder', '--guided',
+  ], undefined, { omitPlan: true });
+  assert.notEqual(guidedWithoutFile.status, 0);
+  assert.match(guidedWithoutFile.stderr, /--guided requires --file/);
 
   writeFileSync(dispatchFile, 'é'.repeat(2001));
   const oversized = f.run('route', [
@@ -5809,7 +5831,7 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
     ['PlanA.plan.md', 'PlanB.plan.md', 'ADW:KeyC'],
   );
   const libMap = symLib.collectRepoSymbolMap(dirname(scripts), { filter: 'scripts/lib/' });
-  assert.equal(libMap.shownFiles, 5);
+  assert.equal(libMap.shownFiles, 7);
 
   // 5. workflow-manifest.json and sync.mjs --check --bundle-only .
   const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
@@ -5818,6 +5840,9 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
     'scripts/lib/invariants-lint.mjs',
     'scripts/lib/stats-lessons.mjs',
     'scripts/lib/codex-support-routing.mjs',
+    'scripts/lib/codex-diagnosis.mjs',
+    'scripts/lib/codex-diagnosis-mcp.mjs',
+    'scripts/codex-diagnosis.mjs',
     'scripts/lib/symbols-map.mjs',
   ]) {
     assert.ok(manifest.copy.includes(modPath), `manifest.copy missing ${modPath}`);
