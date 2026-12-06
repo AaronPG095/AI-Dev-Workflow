@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Mechanical Roadmap Enforcement
 ticket: local://ADW:ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-roadmap-sync
 baseBranch: main
 reviewFingerprint: bb7480dcbd735ca6e884f7d2d2b3b1ce0d093e17b670309170a9405ebfcd3906
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/97
 ---
 # Mechanical Roadmap Enforcement
 
