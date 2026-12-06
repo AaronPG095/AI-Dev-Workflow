@@ -1,7 +1,7 @@
 ---
 title: Plan - Refactor: Modularize Ticket CLI
 ticket: local://ADW:ADW-Plan-Modularize-Ticket-CLI-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-modularize
 baseBranch: main
 reviewFingerprint: 4348308a8a788aa26237d8206cccde8c44aef0adfd93989ef90e20d622d85633
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/95
 ---
 # Modularize Ticket CLI
 
