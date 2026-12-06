@@ -1,7 +1,7 @@
 ---
 title: Plan - Refactor: Parallel Ticket Test Suite
 ticket: local://ADW:ADW-Plan-Parallel-Ticket-Test-Suite-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-parallel-tests-reviewer
 baseBranch: main
 reviewFingerprint: 52d437dc4b7fe05cb33eb07c79df717203b4dee37c61b68e8cb3a93d93b3c16d
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/90
 ---
 # Parallel Ticket Test Suite
 
