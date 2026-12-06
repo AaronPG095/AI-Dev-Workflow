@@ -1,7 +1,7 @@
 ---
 title: Plan - Refactor: Modularize Ticket CLI
 ticket: local://ADW:ADW-Plan-Modularize-Ticket-CLI-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Modularize-Ticket-CLI-2026-12
 agent: Codex
+branch: refactor/modularize-ticket-cli
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Modularize Ticket CLI
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: Cohesive command modules are extracted into `scripts/lib/commands/*.mjs` and `scripts/ticket.mjs` delegates to them cleanly with zero behavior change.
-- [ ] AC2: `scripts/workflow-manifest.json` includes `scripts/lib/commands/*.mjs` and `node scripts/sync.mjs --check --bundle-only .` exits 0.
-- [ ] AC3: `node --test scripts/tests/*.test.mjs` passes 100% (119/119).
+- [x] AC1: Cohesive command modules are extracted into `scripts/lib/commands/*.mjs` and `scripts/ticket.mjs` delegates to them cleanly with zero behavior change. verified: 5 command modules extracted into scripts/lib/commands/*.mjs
+- [x] AC2: `scripts/workflow-manifest.json` includes `scripts/lib/commands/*.mjs` and `node scripts/sync.mjs --check --bundle-only .` exits 0. verified: scripts/workflow-manifest.json updated; sync.mjs --check --bundle-only . exits 0
+- [x] AC3: `node --test scripts/tests/*.test.mjs` passes 100% (119/119). verified: 119/119 tests pass via node --test scripts/tests/*.test.mjs
 
 ## Steps
 
-- [ ] Delegate extraction of `scripts/lib/commands/*.mjs` and manifest updates to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2)
-- [ ] Verify `node --test scripts/tests/*.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate extraction of `scripts/lib/commands/*.mjs` and manifest updates to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2) verified: completed; 119/119 tests, sync check, and Sol review passed
+- [x] Verify `node --test scripts/tests/*.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3) verified: completed; 119/119 tests, sync check, and Sol review passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 119/119 tests, sync check, and Sol review passed
 
 ## Risks
 
