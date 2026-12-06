@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Auto Bootstrap And Tool Picker
 ticket: local://ADW:ADW-Plan-Auto-Bootstrap-And-Tool-Picker-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 0f6fc149-5ace-4ff8-b088-66a25f808515
 baseBranch: main
 reviewFingerprint: 035ada2a2f4d023d7528d046df9082ea17c96fa26fb6b4d6b0cc5adc6e186949
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/87
 ---
 # Auto Bootstrap And Tool Picker
 
