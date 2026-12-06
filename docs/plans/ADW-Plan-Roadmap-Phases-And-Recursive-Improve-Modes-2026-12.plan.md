@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Phases And Recursive Improve Modes
 ticket: local://ADW:ADW-Plan-Roadmap-Phases-And-Recursive-Improve-Modes-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Roadmap-Phases-And-Recursive-Improve-Modes-2026-12
 agent: Codex
+branch: feat/phases-and-recursive-improve-modes
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Roadmap Phases And Recursive Improve Modes
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/_ROADMAP.template.md`, `dev-workflow/SKILL.md`, `milestone-planner/SKILL.md`, and `README.md` document optional `#### Phase N: <Name>` batch-execution groupings inside milestones (preserving 1 PR per Plan).
-- [ ] AC2: `recursive-improve/SKILL.md` (identical in `.agents/skills/` and `.claude/skills/`) supports 4 explicit scopes (`slice` < `phase` < `milestone` < `initiative`) and autonomous `loop <N> [scope]` execution with circuit-breakers and a Loop Progress Ledger.
-- [ ] AC3: `node --test --test-name-pattern="T1\.5:|workflow skills|byte-identical|release" scripts/tests/*.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `docs/_ROADMAP.template.md`, `dev-workflow/SKILL.md`, `milestone-planner/SKILL.md`, and `README.md` document optional `#### Phase N: <Name>` batch-execution groupings inside milestones (preserving 1 PR per Plan). verified: _ROADMAP.template.md, milestone-planner/SKILL.md, and README.md document optional #### Phase N batch groupings
+- [x] AC2: `recursive-improve/SKILL.md` (identical in `.agents/skills/` and `.claude/skills/`) supports 4 explicit scopes (`slice` < `phase` < `milestone` < `initiative`) and autonomous `loop <N> [scope]` execution with circuit-breakers and a Loop Progress Ledger. verified: recursive-improve/SKILL.md identical in .agents and .claude with 4 scopes + 4 loop stop conditions
+- [x] AC3: `node --test --test-name-pattern="T1\.5:|workflow skills|byte-identical|release" scripts/tests/*.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass. verified: focused parity+T1.5+release tests and sync.mjs --check --bundle-only . pass
 
 ## Steps
 
-- [ ] Update `docs/_ROADMAP.template.md`, `dev-workflow/SKILL.md`, `milestone-planner/SKILL.md`, `recursive-improve/SKILL.md` (both `.agents` and `.claude`), and `README.md` (AC1, AC2)
-- [ ] Verify focused tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Update `docs/_ROADMAP.template.md`, `dev-workflow/SKILL.md`, `milestone-planner/SKILL.md`, `recursive-improve/SKILL.md` (both `.agents` and `.claude`), and `README.md` (AC1, AC2) verified: completed
+- [x] Verify focused tests and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3) verified: completed
 
 ## Risks
 

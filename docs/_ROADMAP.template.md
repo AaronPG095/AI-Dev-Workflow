@@ -19,6 +19,8 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ### <ACTIVE_TRAIN>
 - **Status:** In Progress
 - **Goal:** <1-sentence outcome for this milestone>
+
+#### Phase 1: <Optional Batch Name> (approve & execute 2–4 related PRs in one go; keep 1 PR per Plan)
 - [ ] <Capability / deliverable 1> — `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md`
 - [ ] <Capability / deliverable 2> — `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md`
 - [ ] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout <ACTIVE_TRAIN>`)
