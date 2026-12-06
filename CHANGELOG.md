@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- **Codex Efficiency V2 (`codex-audit`, `route -m`, `stats --codex`)**: Added `adw codex-audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]` (pruning 28 → 4 plugins, cutting live Turn-1 probe from ~25,350 to 13,983 tokens on Sol and 10,313 tokens on Luna), `cliModelFlag` (`-m <model>` / `--text`) in `route --client codex`, multi-skill `SKILL.md` bulk-read guard in `scripts/hooks/adw-hook.mjs`, and `stats --codex` session/hook telemetry. ([#91](https://github.com/AaronPG095/AI-Dev-Workflow/pull/91), [#93](https://github.com/AaronPG095/AI-Dev-Workflow/pull/93))
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
