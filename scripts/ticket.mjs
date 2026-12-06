@@ -42,7 +42,7 @@ import { dirname, join, resolve, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { tmpdir } from 'node:os';
+import { tmpdir, homedir } from 'node:os';
 import {
   section,
   appendToSection,
@@ -74,7 +74,9 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workflowRoot = resolve(here, '..');
+const [command, ...rest] = process.argv.slice(2);
 function resolveRepoRoot() {
+  if (command === 'init') return workflowRoot;
   if (process.env.ADW_REPO_ROOT) return resolve(process.env.ADW_REPO_ROOT);
   if (process.env.ADW_GLOBAL === '1') {
     let candidate = process.cwd();
@@ -101,7 +103,7 @@ const configPath =
   process.env.ADW_REPO_ROOT || process.env.ADW_GLOBAL === '1'
     ? join(repoRoot, 'scripts', 'ticket.config.json')
     : join(here, 'ticket.config.json');
-const config = JSON.parse(readFileSync(configPath, 'utf8'));
+const config = command === 'init' ? {} : JSON.parse(readFileSync(configPath, 'utf8'));
 const NOTION_VERSION = '2025-09-03';
 const NOTION_TEXT_LIMIT = 1990;
 if (config.tracker !== undefined && !['local', 'notion'].includes(config.tracker))
@@ -192,7 +194,6 @@ const today = () =>
     timeZone: config.timeZone || 'Europe/Berlin',
   });
 
-const [command, ...rest] = process.argv.slice(2);
 const opts = { files: [] };
 const BOOLEAN_FLAGS = new Set([
   '--dry-run',
@@ -239,6 +240,8 @@ const BOOLEAN_FLAGS = new Set([
   '--archive',
   '--commit',
   '--no-commit',
+  '--non-interactive',
+  '--preserve-existing',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
@@ -1143,6 +1146,18 @@ function renderDocumentTemplate(path, values, fallback) {
       return values[key] ? values[key] + (eol || '') : '';
     })
     .trimEnd();
+}
+
+function renderRoadmap(template, prefix, versioning = {}) {
+  const activeTrain = versioning.activeTrain || '1.1.0';
+  const minor = String(activeTrain).match(/^v?(\d+)\.(\d+)/);
+  const bumpMinor = (delta) => minor ? `${minor[1]}.${Number(minor[2]) + delta}.0` : `1.${delta}.0`;
+  return template
+    .replaceAll('<PREFIX>', () => prefix)
+    .replaceAll('<CURRENT_VERSION>', () => versioning.currentVersion || '1.0.0')
+    .replaceAll('<ACTIVE_TRAIN>', () => activeTrain)
+    .replaceAll('<NEXT_MINOR>', bumpMinor(1))
+    .replaceAll('<FUTURE_MINOR>', bumpMinor(2));
 }
 
 function hookBlocksByClient() {
@@ -3237,6 +3252,108 @@ function openInEditor(filePaths, { force = false } = {}) {
 }
 
 const commands = {
+  async init() {
+    const catalog = [
+      { slug: 'context-gatekeeper', label: 'Context-Gatekeeper-MCP', aliases: [] },
+      { slug: 'local-llm-router', label: 'Local-LLM-Router-Proxy', aliases: ['llm-router'] },
+      { slug: 'mcp-audit', label: 'MCP-Audit', aliases: [] },
+      { slug: 'durable-workflow-engine', label: 'Durable-Workflow-Engine', aliases: [] },
+      { slug: 'adw-mcp', label: 'adw-mcp', aliases: [] },
+    ];
+    for (const [flag, value] of [['--prefix', opts.prefix], ['--tools', opts.tools]]) {
+      if (rest.includes(flag) && (!value || value.startsWith('--'))) fail(`${flag} requires a value`);
+      if (rest.filter((arg) => arg === flag).length > 1) fail(`${flag} may be supplied once`);
+    }
+    const unknown = rest.find((arg) => arg.startsWith('--') && !['--prefix', '--tools', '--non-interactive'].includes(arg));
+    if (unknown) fail(`unknown init option ${unknown}`);
+    if (opts.files.length) fail(`unexpected init argument ${opts.files[0]}`);
+    const requestedRoot = process.env.ADW_REPO_ROOT || process.cwd();
+    const gitRoot = git(['rev-parse', '--show-toplevel'], { cwd: requestedRoot, allowFail: true });
+    if (!gitRoot) fail('init must run inside a Git repository');
+    const root = resolve(gitRoot);
+    const configFile = join(root, 'scripts', 'ticket.config.json');
+    const prior = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : null;
+    const folderSlug = basename(root).normalize('NFKD').replace(/[^a-z0-9]/gi, '').toUpperCase();
+    const defaultPrefix = folderSlug || 'PROJ';
+    const prefix = opts.prefix === undefined ? (prior?.prefix || defaultPrefix) : String(opts.prefix).trim().toUpperCase();
+    if ((opts.prefix !== undefined || !prior) && !/^[A-Z0-9]+$/.test(prefix)) fail('--prefix must contain only uppercase letters or digits');
+    const normalizeName = (name) => name.toLowerCase().replace(/[\s_]+/g, '-');
+    const aliases = new Map(catalog.flatMap((tool) =>
+      [tool.slug, tool.label, ...tool.aliases].map((name) => [normalizeName(name), tool.slug]),
+    ));
+    const normalizeTools = (value) => {
+      if (value === 'all') return catalog.map((tool) => tool.slug);
+      if (value === 'none') return [];
+      const entries = String(value).split(',').map((entry) => entry.trim());
+      const chosen = entries.map((entry) => aliases.get(normalizeName(entry)));
+      if (!entries.length || entries.some((entry) => !entry) || chosen.some((slug) => !slug) || new Set(chosen).size !== chosen.length) {
+        fail(`--tools must be all, none, or a comma-separated selection of: ${catalog.map((tool) => tool.slug).join(', ')}`);
+      }
+      return chosen;
+    };
+    const existingTools = Array.isArray(prior?.adjacentTools) ? prior.adjacentTools : [];
+    const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
+    const geminiHome = join(homedir(), '.gemini');
+    const globalConfigs = [join(geminiHome, 'config', 'mcp_config.json'), join(geminiHome, 'settings.json'), join(codexHome, 'config.toml')]
+      .map((path) => {
+        try { return normalizeName(readFileSync(path, 'utf8')); }
+        catch { return ''; }
+      });
+    const detected = new Set(catalog.filter(({ label, slug, aliases: toolAliases }) =>
+      statSync(join(dirname(root), label), { throwIfNoEntry: false })?.isDirectory() ||
+      [label, slug, ...toolAliases].some((name) => globalConfigs.some((text) => text.includes(normalizeName(name)))),
+    ).map(({ slug }) => slug));
+    let selected = opts.tools === undefined ? null : normalizeTools(String(opts.tools).trim().toLowerCase());
+    if (selected === null) {
+      const rows = catalog.map((tool) => `| ${tool.label} | ${tool.slug} | ${detected.has(tool.slug) ? 'Detected' : 'Not detected'} | \`adw init --tools ${tool.slug}\` |`);
+      console.log(['| Tool | Slug | Detection | Command |', '|---|---|---|---|', ...rows].join('\n'));
+      console.log(`Choose all with: adw init --tools all`);
+      console.log('Choose none with: adw init --tools none');
+    }
+    if (selected === null && !opts.nonInteractive && process.stdin.isTTY && !process.stdin.destroyed && !process.stdin.readableEnded) {
+      const { createInterface } = await import('node:readline/promises');
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        const answer = await rl.question(`Optional tools [${existingTools.join(', ')}] (${catalog.map((tool) => tool.slug).join(', ')}, all, or none): `);
+        if (answer.trim()) selected = normalizeTools(answer.trim().toLowerCase());
+      } finally { rl.close(); }
+    }
+    const docs = join(root, 'docs');
+    const roadmapPath = join(docs, 'ROADMAP.md');
+    const hasRoadmap = lstatSync(roadmapPath, { throwIfNoEntry: false });
+    let template;
+    if (!hasRoadmap) {
+      const docsEntry = lstatSync(docs, { throwIfNoEntry: false });
+      if (docsEntry && !docsEntry.isDirectory()) fail('init needs a local docs directory for docs/ROADMAP.md');
+      const localTemplate = join(docs, '_ROADMAP.template.md');
+      template = readFileSync(existsSync(localTemplate) ? localTemplate : join(workflowRoot, 'docs', '_ROADMAP.template.md'), 'utf8');
+    }
+    const syncPath = join(workflowRoot, 'scripts', 'sync.mjs');
+    const syncArgs = [syncPath, root, '--universal', '--ensure-bridges', '--bootstrap', '--init-prefix', prefix];
+    const syncResult = spawnSync(process.execPath, syncArgs, { cwd: root, stdio: 'inherit' });
+    if (syncResult.status !== 0) fail(`sync failed: ${syncResult.error?.message || `exit ${syncResult.status}`}`);
+    const cfg = JSON.parse(readFileSync(configFile, 'utf8'));
+    if (selected !== null && (!Array.isArray(cfg.adjacentTools) || JSON.stringify(cfg.adjacentTools) !== JSON.stringify(selected))) {
+      cfg.adjacentTools = selected;
+      writeFileSync(configFile, `${JSON.stringify(cfg, null, 2)}\n`, 'utf8');
+    }
+    if (template !== undefined) {
+      mkdirSync(docs, { recursive: true });
+      const text = renderRoadmap(template, cfg.prefix, cfg.versioning)
+        .replaceAll('node scripts/ticket.mjs release closeout', 'adw release closeout');
+      try { writeFileSync(roadmapPath, text, { encoding: 'utf8', flag: 'wx' }); }
+      catch (error) { if (error.code !== 'EEXIST') throw error; }
+    }
+    const hook = spawnSync(process.execPath, [join(here, 'ticket.mjs'), 'hook', 'install', '--preserve-existing'], {
+      cwd: root, env: { ...process.env, ADW_REPO_ROOT: root }, stdio: 'inherit',
+    });
+    if (hook.status !== 0) fail(`hook install failed: ${hook.error?.message || `exit ${hook.status}`}`);
+    console.log(`Initialized ${basename(root)} (prefix ${cfg.prefix}); docs/ROADMAP.md ready.`);
+    if (selected !== null) {
+      console.log(`Optional tools selected: ${selected.length ? selected.join(', ') : 'none'}.`);
+      console.log(`Detected tools: ${catalog.filter((tool) => detected.has(tool.slug)).map((tool) => tool.slug).join(', ') || 'none'}.`);
+    }
+  },
   async 'model-check'() {
     if (!opts.complete) fail('usage: node scripts/ticket.mjs model-check --complete');
     const target = modelCheckStatePath();
@@ -5674,7 +5791,7 @@ const commands = {
   async hook() {
     const action = opts.files[0] || 'status';
     if (!['install', 'uninstall', 'status'].includes(action)) {
-      fail('usage: node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet]');
+      fail('usage: node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet] [--preserve-existing]');
     }
     const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
 
@@ -5787,7 +5904,28 @@ const commands = {
 
       const preCommitPath = resolveHookPath(dir, 'pre-commit');
       if (action === 'install') {
-        mkdirSync(dirname(hookPath), { recursive: true });
+        const hooksDir = dirname(hookPath);
+        if (opts.preserveExisting) {
+          let existingParent = hooksDir;
+          while (!existsSync(existingParent) && dirname(existingParent) !== existingParent) {
+            existingParent = dirname(existingParent);
+          }
+          const realHooksDir = resolve(realpathSync(existingParent), relative(existingParent, hooksDir));
+          const commonDir = realpathSync(resolve(dir, git(['rev-parse', '--git-common-dir'], { cwd: dir })));
+          if (!containsPath(realpathSync(dir), realHooksDir) && !containsPath(commonDir, realHooksDir)) {
+            console.log(`${label}Shared Git hooks path left in place: ${hooksDir}`);
+            return;
+          }
+        }
+        mkdirSync(hooksDir, { recursive: true });
+        const install = (name, path, content) => {
+          if (opts.preserveExisting && lstatSync(path, { throwIfNoEntry: false })) {
+            console.log(`${label}${name} hook kept: ${path}`);
+            return;
+          }
+          writeFileSync(path, `${content}\n`, { mode: 0o755, flag: opts.preserveExisting ? 'wx' : 'w' });
+          console.log(`${label}${name} hook installed: ${path}`);
+        };
         const preCommitScript = [
           '#!/bin/sh',
           '# AI-Dev-Workflow pre-commit hook: blocks commits on protected branches and non-trivial commits without an active plan',
@@ -5803,7 +5941,7 @@ const commands = {
           "const git = (a) => execFileSync('git', a, { encoding: 'utf8' }).trim();",
           "let cfg = {}; try { cfg = JSON.parse(fs.readFileSync('scripts/ticket.config.json', 'utf8')); } catch {}",
           "const pb = Array.isArray(cfg.protectedBranches) && cfg.protectedBranches.length ? cfg.protectedBranches : ['main', 'master', 'develop'];",
-          "const cur = git(['rev-parse', '--abbrev-ref', 'HEAD']);",
+          "let cur; try { cur = git(['symbolic-ref', '--quiet', '--short', 'HEAD']); } catch { cur = 'HEAD'; }",
           "if (pb.includes(cur)) { console.error('BLOCKED: Direct commit to protected branch [' + cur + '] is disallowed by AI-Dev-Workflow. Create a feature branch or set GIT_ALLOW_PROTECTED_COMMIT=1.'); process.exit(1); }",
           "const staged = git(['diff', '--cached', '--name-status']).split(/\\r?\\n/).filter(Boolean).map(l => { const [st, ...rest] = l.split(/\\t/); return { st, file: rest.pop() || '' }; });",
           "if (!staged.length) process.exit(0);",
@@ -5831,8 +5969,7 @@ const commands = {
           'if [ $rc -ne 0 ]; then exit $rc; fi',
           'exit 0',
         ].join('\n');
-        writeFileSync(preCommitPath, `${preCommitScript}\n`, { mode: 0o755 });
-        console.log(`${label}Pre-commit hook installed: ${preCommitPath}`);
+        install('Pre-commit', preCommitPath, preCommitScript);
       const script = [
         '#!/bin/sh',
         '# AI-Dev-Workflow pre-push hook: guardrails against direct push to protected branches',
@@ -5906,8 +6043,7 @@ const commands = {
         '',
         'exit 0',
       ].join('\n');
-        writeFileSync(hookPath, `${script}\n`, { mode: 0o755 });
-        console.log(`${label}Pre-push hook installed: ${hookPath}`);
+        install('Pre-push', hookPath, script);
       } else if (action === 'uninstall') {
         if (existsSync(preCommitPath)) {
           unlinkSync(preCommitPath);
@@ -7772,14 +7908,6 @@ const commands = {
       if (existsSync(roadmapFull) && !opts.force) {
         fail(`${roadmapRel} already exists (pass --force to overwrite)`);
       }
-      const curVer = verCfg.currentVersion || '1.0.0';
-      const activeTrain = verCfg.activeTrain || '1.1.0';
-      const bumpMinor = (ver, delta) => {
-        const m = String(ver || '1.0.0').match(/^v?(\d+)\.(\d+)/);
-        return m ? `${m[1]}.${Number(m[2]) + delta}.0` : `1.${delta}.0`;
-      };
-      const nextMinor = bumpMinor(activeTrain, 1);
-      const futureMinor = bumpMinor(activeTrain, 2);
       const templatePath = join(repoRoot, 'docs', '_ROADMAP.template.md');
       const rawTemplate = existsSync(templatePath)
         ? readFileSync(templatePath, 'utf8')
@@ -7815,12 +7943,7 @@ const commands = {
             '- [ ] <Candidate idea awaiting milestone assignment>',
             '',
           ].join('\n');
-      const roadmapTemplate = rawTemplate
-        .replace(/<PREFIX>/g, config.prefix || basename(repoRoot))
-        .replace(/<CURRENT_VERSION>/g, curVer)
-        .replace(/<ACTIVE_TRAIN>/g, activeTrain)
-        .replace(/<NEXT_MINOR>/g, nextMinor)
-        .replace(/<FUTURE_MINOR>/g, futureMinor);
+      const roadmapTemplate = renderRoadmap(rawTemplate, config.prefix || basename(repoRoot), verCfg);
       mkdirSync(dirname(roadmapFull), { recursive: true });
       writeFileSync(roadmapFull, roadmapTemplate, 'utf8');
       console.log(`Initialized canonical roadmap: ${roadmapRel}`);

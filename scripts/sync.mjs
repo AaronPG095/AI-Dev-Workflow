@@ -40,6 +40,7 @@ const opts = {
   ensureInvariants: false,
   ensureIgnore: false,
   ensureBridges: false,
+  bootstrap: false,
   universal: false,
   initPrefix: '',
   remote: false,
@@ -55,6 +56,7 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--ensure-invariants' || a === '-EnsureInvariants') opts.ensureInvariants = true;
   else if (a === '--ensure-ignore' || a === '-EnsureIgnore') opts.ensureIgnore = true;
   else if (a === '--ensure-bridges') opts.ensureBridges = true;
+  else if (a === '--bootstrap') opts.bootstrap = true;
   else if (a === '--universal' || a === '-Universal') opts.universal = true;
   else if (a === '--remote' || a === '-Remote') opts.remote = true;
   else if (a === '--upstream' || a === '-Upstream') opts.upstream = args[++i] || opts.upstream;
@@ -230,9 +232,16 @@ export function patchClaudeMd(existingText) {
 }
 
 const COPILOT_AGENTS_POINTER = 'Follow the repository instructions in [AGENTS.md](../AGENTS.md).';
+const CURSOR_AGENTS_POINTER = 'Follow the repository instructions in [AGENTS.md](../../AGENTS.md).';
 
 function renderCursorBridge() {
-  return '---\nalwaysApply: true\n---\n\nFollow the repository instructions in [AGENTS.md](../../AGENTS.md).\n';
+  return `---\nalwaysApply: true\n---\n\n${CURSOR_AGENTS_POINTER}\n`;
+}
+
+function patchCursorBridge(existingText) {
+  if (!existingText) return renderCursorBridge();
+  if (existingText.split('\n').includes(CURSOR_AGENTS_POINTER)) return existingText;
+  return `${existingText}\n\n${CURSOR_AGENTS_POINTER}\n`;
 }
 
 function patchCopilotBridge(existingText = '') {
@@ -267,6 +276,8 @@ export function patchIgnoreFile(existingText = '') {
 async function sync() {
   if (opts.bundleOnly && !opts.check)
     throw new Error('--bundle-only requires --check');
+  if (opts.bootstrap && (!opts.universal || opts.bundleOnly))
+    throw new Error('--bootstrap requires --universal without --bundle-only');
   const { manifest, files } = await loadBundle();
   const updates = [];
   const removals = [];
@@ -283,6 +294,7 @@ async function sync() {
     const cfg = configExists
       ? JSON.parse(readFileSync(configPath, 'utf8'))
       : { prefix: opts.initPrefix, ...manifest.starterConfig };
+    if (opts.bootstrap && opts.initPrefix) cfg.prefix = opts.initPrefix;
     const prefix = cfg.prefix || 'PROJ';
     const branches = Array.isArray(cfg.protectedBranches) && cfg.protectedBranches.length
       ? JSON.stringify(cfg.protectedBranches)
@@ -306,13 +318,16 @@ async function sync() {
       ? repo.toLowerCase() === workflowRoot.toLowerCase()
       : repo === workflowRoot;
     const canonicalSelf = opts.bundleOnly && !opts.remote && isSelf;
+    if (opts.bootstrap && isSelf && configExists) {
+      throw new Error('Run adw init from the target repository outside the canonical workflow checkout');
+    }
 
     if (!opts.bundleOnly || opts.ensureBridges) {
-      compare('.cursor/rules/adw-workflow.mdc', renderCursorBridge());
+      compare('.cursor/rules/adw-workflow.mdc', opts.bootstrap ? patchCursorBridge : renderCursorBridge());
       compare('.github/copilot-instructions.md', patchCopilotBridge);
     }
 
-    if (opts.universal && !isSelf && !opts.bundleOnly) {
+    if (opts.universal && (!isSelf || opts.bootstrap) && !opts.bundleOnly) {
       cfg.mode = 'universal';
       if (Array.isArray(cfg.invariants?.mirrorDirs)) {
         cfg.invariants.mirrorDirs = cfg.invariants.mirrorDirs.filter(
@@ -320,8 +335,12 @@ async function sync() {
         );
       }
       compare('scripts/ticket.config.json', JSON.stringify(cfg, null, 2));
-      compare('.github/workflows/plan-check.yml', renderReusablePlanCheckWorkflow(branches));
+      const planCheck = '.github/workflows/plan-check.yml';
+      if (!opts.bootstrap || !lstatSync(join(repo, planCheck), { throwIfNoEntry: false })) {
+        compare(planCheck, renderReusablePlanCheckWorkflow(branches));
+      }
       for (const path of manifest.prefix) {
+        if (path.startsWith('.agents/skills/') || path.startsWith('.claude/skills/')) continue;
         compare(path, files.get(path).replace(/\b[\w-]+-Plan-/g, () => prefix + '-Plan-'));
       }
       const agents = readNorm(join(repo, 'AGENTS.md')) || '';
@@ -333,6 +352,7 @@ async function sync() {
       }));
       const claude = readNorm(join(repo, 'CLAUDE.md')) || '';
       compare('CLAUDE.md', patchClaudeMd(claude));
+      if (opts.bootstrap) continue;
       for (const rel of [
         'scripts/adw.mjs',
         'scripts/ticket.mjs',

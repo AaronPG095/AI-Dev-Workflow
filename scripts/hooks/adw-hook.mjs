@@ -511,6 +511,23 @@ function handleStop(root, cfg) {
 }
 
 function handleSessionStart(root, cfg) {
+  if (!existsSync(join(root, 'scripts', 'ticket.config.json'))) {
+    if (!existsSync(join(root, '.git'))) return 0;
+    let agents = '';
+    try {
+      agents = readFileSync(join(root, 'AGENTS.md'), 'utf8');
+    } catch (error) {
+      if (error.code !== 'ENOENT') return 0;
+    }
+    if (!/^[ \t]*## Development process\b/im.test(agents)) {
+      console.log(
+        '[adw] ADW Bootstrap Notice: run `adw init` to set up this repository. ' +
+        'Ask the user which adjacent tools to wire in (Context-Gatekeeper-MCP, Local-LLM-Router-Proxy, ' +
+        'MCP-Audit, Durable-Workflow-Engine, adw-mcp).',
+      );
+    }
+    return 0;
+  }
   const plansDir = cfg.plansDir || 'docs/plans';
   const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
   const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
@@ -603,6 +620,7 @@ if (!['pre-tool', 'post-tool', 'stop', 'session-start', 'prompt-guard'].includes
 
 const root = resolveRepoRoot();
 if (!existsSync(join(root, 'scripts', 'ticket.config.json'))) {
+  if (mode === 'session-start') process.exit(handleSessionStart(root, {}));
   process.exit(0);
 }
 
