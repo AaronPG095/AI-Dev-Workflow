@@ -35,6 +35,9 @@ test('diagnosis preserves one check result, targets long failures, and tolerates
         const artifact = args.includes('short-open.mjs') ? 'artifact-short-open'
           : args.includes('missing-command.py') ? 'artifact-missing-command'
             : args.includes('non-tap.mjs') ? 'artifact-nontap'
+              : args.includes('typed-error.mjs') ? 'artifact-typed-error'
+                : args.includes('passing-typed-label.mjs') ? 'artifact-passing-typed'
+                  : args.includes('ambiguous-typed.mjs') ? 'artifact-ambiguous-typed'
               : args.includes('no-marker.mjs') ? 'artifact-no-marker'
             : 'artifact-abc';
         process.stdout.write('artifact_id=' + artifact + ' exit=' + status + '\\n');
@@ -44,13 +47,22 @@ test('diagnosis preserves one check result, targets long failures, and tolerates
         }
         else if (args.includes('--query') && args.includes('artifact-nontap') && args.includes('Error')) process.stdout.write('[art_abc mode=query lines=2/900]\\n L200: expected output from passing test\\n*L501: Error: late failure expected 1 actual 2\\n');
         else if (args.includes('--query') && args.includes('artifact-no-marker')) process.stdout.write('[art_abc mode=query lines=2/900]\\n L200: expected output from passing test\\n L300: ordinary log record\\n');
+        else if (args.includes('--query') && args.includes('artifact-typed-error') && ['TypeError', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError'].includes(args[args.indexOf('--query') + 1])) process.stdout.write('[art_abc mode=query lines=2/900]\\n*L501: TypeError: late failure\\n L502:     at check (check.mjs:9:1)\\n');
+        else if (args.includes('--query') && args.includes('artifact-passing-typed') && ['TypeError', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError'].includes(args[args.indexOf('--query') + 1])) process.stdout.write('[art_abc mode=query lines=3/900]\\n L500: ok 42 - handles TypeError for expected output\\n*L501: TypeError: expected branch\\n L502:     at check (check.mjs:9:1)\\n');
+        else if (args.includes('--query') && args.includes('artifact-ambiguous-typed') && !['TypeError', 'AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError'].includes(args[args.indexOf('--query') + 1])) process.stdout.write('[art_abc mode=query lines=1/900]\\n*L400: PASS handles TypeError: invalid config\\n');
+        else if (args.includes('--query') && args.includes('artifact-ambiguous-typed') && args[args.indexOf('--query') + 1] === 'TypeError') process.stdout.write('[art_abc mode=query lines=2/900]\\n*L501: TypeError: first late failure\\n L502:     at check (check.mjs:9:1)\\n');
+        else if (args.includes('--query') && args.includes('artifact-ambiguous-typed') && args[args.indexOf('--query') + 1] === 'RangeError') process.stdout.write('[art_abc mode=query lines=2/900]\\n*L701: RangeError: second late failure\\n L702:     at check (check.mjs:19:1)\\n');
+        else if (args.includes('--query') && ['artifact-typed-error', 'artifact-passing-typed', 'artifact-ambiguous-typed'].some((artifactId) => args.includes(artifactId))) process.stdout.write('[art_abc mode=query lines=1/900]\\n L300: ordinary log record\\n');
         else if (args.includes('--query')) process.stdout.write('[art_abc mode=query lines=3/900]\\n L500: # Subtest: validates expected output\\n*L501: not ok 501 - late failure\\n---\\n');
         else if (args.includes('--range') && args[args.indexOf('--range') + 1].startsWith('2..')) process.stdout.write('[art_abc mode=line_range lines=5/10]\\n L2: not ok 1 - incomplete block\\n L3: ---\\n L4:   error: AssertionError: mismatch\\n L5:   ...\\n');
-        else if (args.includes('--range') && args[args.indexOf('--range') + 1].startsWith('501..')) process.stdout.write('[art_abc mode=line_range lines=13/900]\\n L501: not ok 501 - late failure\\n L502:   ---\\n L503:   location: check.mjs:4:1\\n L504:   error: |-\\n L505:     AssertionError: expected 1 actual 2\\n L506:   stack: |-\\n L507:     at test (check.mjs:4:1)\\n L508:   ...\\n L509: ok 502 - following passing test\\n');
+        else if (args.includes('--range') && args.includes('artifact-abc') && args[args.indexOf('--range') + 1].startsWith('501..')) process.stdout.write('[art_abc mode=line_range lines=13/900]\\n L501: not ok 501 - late failure\\n L502:   ---\\n L503:   location: check.mjs:4:1\\n L504:   error: |-\\n L505:     AssertionError: expected 1 actual 2\\n L506:   stack: |-\\n L507:     at test (check.mjs:4:1)\\n L508:   ...\\n L509: ok 502 - following passing test\\n');
         else if (args.includes('--range') && args[args.indexOf('--range') + 1].startsWith('496..')) process.stdout.write('[art_abc mode=line_range lines=8/900]\\n L496: routine worker trace\\n L501: Error: late failure expected 1 actual 2\\n L502:   at check (check.mjs:9:1)\\n');
+        else if (args.includes('--range') && args[args.indexOf('--range') + 1].startsWith('501..') && args.includes('artifact-typed-error')) process.stdout.write('[art_abc mode=line_range lines=2/900]\\n L501: TypeError: late failure\\n L502:     at check (check.mjs:9:1)\\n');
+        else if (args.includes('--range') && args[args.indexOf('--range') + 1].startsWith('501..') && args.includes('artifact-passing-typed')) process.stdout.write('[art_abc mode=line_range lines=2/900]\\n L501: TypeError: expected branch\\n L502:     at check (check.mjs:9:1)\\n');
         else if (args.includes('artifact-short-open')) process.stdout.write('[art_abc mode=line_range lines=4/10]\\n L1: TAP version 13\\n L2: not ok 1 - incomplete block\\n L3: ---\\n L4:   error: AssertionError: mismatch\\n');
         else if (args.includes('artifact-nontap')) process.stdout.write('[art_abc mode=line_range lines=500/900]\\n' + Array.from({ length: 500 }, (_, i) => ' L' + (i + 1) + ': passing test name expected output').join('\\n') + '\\n');
         else if (args.includes('artifact-no-marker')) process.stdout.write('[art_abc mode=line_range lines=500/900]\\n' + Array.from({ length: 500 }, (_, i) => ' L' + (i + 1) + ': passing test name expected output').join('\\n') + '\\n');
+        else if (['artifact-typed-error', 'artifact-passing-typed', 'artifact-ambiguous-typed'].some((artifactId) => args.includes(artifactId))) process.stdout.write('[art_abc mode=line_range lines=500/900]\\n' + Array.from({ length: 500 }, (_, i) => ' L' + (i + 1) + ': routine worker trace').join('\\n') + '\\n');
         else process.stdout.write('[art_abc mode=line_range lines=500/900]\\n L1: TAP version 13\\n' + Array.from({ length: 499 }, (_, i) => ' L' + (i + 2) + ': ok ' + (i + 1) + ' - expected output works').join('\\n') + '\\n');
       }
     `);
@@ -88,8 +100,37 @@ test('diagnosis preserves one check result, targets long failures, and tolerates
     assert.equal(nonTap.status, 0, nonTap.stderr);
     const nonTapResult = JSON.parse(nonTap.stdout);
     assert.equal(nonTapResult.artifactId, 'artifact-nontap');
+    assert.equal(nonTapResult.selection, 'specific_failure');
     assert.match(nonTapResult.evidence, /Error: late failure/);
+    assert.doesNotMatch(nonTapResult.evidence, /routine worker trace/);
     assert.doesNotMatch(nonTapResult.evidence, /passing test name expected output/);
+
+    const typedError = run([], ['node', 'typed-error.mjs']);
+    assert.equal(typedError.status, 0, typedError.stderr);
+    const typedErrorResult = JSON.parse(typedError.stdout);
+    assert.equal(typedErrorResult.artifactId, 'artifact-typed-error');
+    assert.equal(typedErrorResult.selection, 'typed_exception_stack');
+    assert.match(typedErrorResult.evidence, /TypeError: late failure/);
+    assert.match(typedErrorResult.evidence, /at check/);
+    assert.doesNotMatch(typedErrorResult.evidence, /routine worker trace/);
+
+    const passingTypedLabel = run([], ['node', 'passing-typed-label.mjs']);
+    assert.equal(passingTypedLabel.status, 0, passingTypedLabel.stderr);
+    const passingTypedResult = JSON.parse(passingTypedLabel.stdout);
+    assert.equal(passingTypedResult.artifactId, 'artifact-passing-typed');
+    assert.equal(passingTypedResult.selection, 'typed_exception_stack');
+    assert.match(passingTypedResult.evidence, /TypeError: expected branch/);
+    assert.match(passingTypedResult.evidence, /at check/);
+    assert.doesNotMatch(passingTypedResult.evidence, /ok 42/);
+
+    const ambiguousTyped = run(['--router-launcher', routerPath], ['node', 'ambiguous-typed.mjs']);
+    assert.equal(ambiguousTyped.status, 0, ambiguousTyped.stderr);
+    const ambiguousTypedResult = JSON.parse(ambiguousTyped.stdout);
+    assert.equal(ambiguousTypedResult.artifactId, 'artifact-ambiguous-typed');
+    assert.equal(ambiguousTypedResult.evidence, '');
+    assert.equal(ambiguousTypedResult.rawEvidenceAvailable, true);
+    assert.equal(ambiguousTypedResult.fallback.reason, 'ambiguous_typed_exception_artifact_only');
+    assert.equal(existsSync(routerCallsPath), false, 'ambiguous typed matches must remain artifact-only');
 
     const noMarker = run(['--router-launcher', routerPath], ['node', 'no-marker.mjs']);
     assert.equal(noMarker.status, 0, noMarker.stderr);

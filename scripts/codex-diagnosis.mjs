@@ -63,6 +63,41 @@ function findFailureLine(queryText, { tapOnly = false } = {}) {
   return null;
 }
 
+const TYPED_EXCEPTION_NAMES = ['AggregateError', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError'];
+
+function findTypedExceptionLines(queryText, exceptionName) {
+  const lines = queryText.split('\n');
+  const matches = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = lines[index].match(/^\s*\*?L(\d+):\s*(.*)$/u);
+    if (!match || !new RegExp(`^${exceptionName}:\\s+\\S`, 'u').test(match[2])) continue;
+    const exceptionLine = Number(match[1]);
+    const stack = lines.slice(index + 1, index + 6).some((line) => {
+      const lineNumber = line.match(/^\s*\*?L(\d+):/u);
+      return lineNumber && Number(lineNumber[1]) > exceptionLine && Number(lineNumber[1]) - exceptionLine <= 5
+        && /(?:^|\s)at\s+[^\s(]+(?:\s|\()/u.test(line.replace(/^\s*\*?L\d+:\s*/u, ''));
+    });
+    if (stack) matches.push(Number(match[1]));
+  }
+  return matches;
+}
+
+function extractTypedExceptionEvidence(text, exceptionName, maxChars) {
+  const lines = text.replace(/\r\n/gu, '\n').split('\n');
+  const header = new RegExp(`^${exceptionName}:\\s+\\S`, 'u');
+  const stackFrame = /^\s*at\s+[^\s(]+(?:\s|\()/u;
+  const start = lines.findIndex((line) => header.test(line));
+  if (start < 0) return null;
+  const selected = [lines[start]];
+  for (let index = start + 1; index < lines.length && selected.length < 21; index += 1) {
+    if (!stackFrame.test(lines[index])) break;
+    if ([...selected, lines[index]].join('\n').length > maxChars) break;
+    selected.push(lines[index]);
+  }
+  if (selected.length < 2) return null;
+  return selected.join('\n').trim();
+}
+
 function fetchArtifact(options, gatekeeper, args, { normalize = true } = {}) {
   const fetch = spawnSync(process.execPath, [options.gatekeeperCli, '--root', options.cwd, ...gatekeeper.gatekeeperDbArgs, 'fetch', gatekeeper.artifactId, ...args], {
     cwd: options.cwd, encoding: 'utf8', windowsHide: true, timeout: 30000, maxBuffer: 8 * 1024 * 1024,
@@ -91,19 +126,72 @@ async function main() {
         const tapTarget = isTap || diagnosis.reason === 'incomplete_tap_failure';
         const queries = tapTarget ? ['"not ok"'] : ['AssertionError', 'ERR_ASSERTION', 'Error', 'FAILED', 'FAILURE', 'FAIL'];
         let failureLine = null;
+        let ordinaryFailureQuery = null;
+        let typedFailure = false;
+        let typedExceptionName = null;
         for (const queryText of queries) {
           const query = fetchArtifact(options, gatekeeper, ['--query', queryText, '--context', '1', '--max-lines', '200'], { normalize: false });
           failureLine = findFailureLine(query, { tapOnly: tapTarget });
-          if (failureLine !== null) break;
+          if (failureLine !== null) {
+            ordinaryFailureQuery = query;
+            break;
+          }
+        }
+        const typedHeaderSelectedByOrdinarySearch = failureLine !== null && TYPED_EXCEPTION_NAMES.some((name) => findTypedExceptionLines(ordinaryFailureQuery, name).includes(failureLine));
+        const ordinarySelectedText = ordinaryFailureQuery?.split('\n').map((line) => line.match(/^\s*\*?L(\d+):\s*(.*)$/u))
+          .find((match) => match && Number(match[1]) === failureLine)?.[2] || '';
+        const typedLabelOnly = failureLine !== null && !typedHeaderSelectedByOrdinarySearch
+          && TYPED_EXCEPTION_NAMES.some((name) => ordinarySelectedText.includes(`${name}:`));
+        if (!tapTarget && isLongOutput && (failureLine === null || typedHeaderSelectedByOrdinarySearch || typedLabelOnly)) {
+          const typedMatches = new Map();
+          let typedSearchUnavailable = false;
+          let typedSearchIncomplete = false;
+          try {
+            for (const exceptionName of TYPED_EXCEPTION_NAMES) {
+              const query = fetchArtifact(options, gatekeeper, ['--query', exceptionName, '--context', '5', '--max-lines', '200'], { normalize: false });
+              if (query.split('\n').filter((line) => /^\s*\*L\d+:/u.test(line)).length >= 50) {
+                typedSearchIncomplete = true;
+                break;
+              }
+              for (const line of findTypedExceptionLines(query, exceptionName)) typedMatches.set(line, exceptionName);
+            }
+          } catch {
+            typedSearchUnavailable = true;
+          }
+          if (typedSearchIncomplete) {
+            diagnosis = { status: 'failed', evidence: '', rawEvidenceAvailable: true, ambiguous: false, reason: 'typed_exception_search_incomplete_artifact_only' };
+            artifactOnlyReason = 'typed_exception_search_incomplete_artifact_only';
+            failureLine = null;
+          } else if (typedSearchUnavailable) {
+            diagnosis = { status: 'failed', evidence: '', rawEvidenceAvailable: true, ambiguous: false, reason: 'typed_exception_search_unavailable_artifact_only' };
+            artifactOnlyReason = 'typed_exception_search_unavailable_artifact_only';
+            failureLine = null;
+          } else if (typedMatches.size === 1) {
+            [failureLine, typedExceptionName] = [...typedMatches.entries()][0];
+            typedFailure = true;
+          }
+          else if (typedMatches.size > 1) {
+            diagnosis = { status: 'failed', evidence: '', rawEvidenceAvailable: true, ambiguous: false, reason: 'ambiguous_typed_exception_artifact_only' };
+            artifactOnlyReason = 'ambiguous_typed_exception_artifact_only';
+            failureLine = null;
+          } else if (typedLabelOnly) {
+            failureLine = null;
+          }
         }
         if (failureLine !== null) {
-          const startLine = tapTarget ? failureLine : Math.max(1, failureLine - 5);
+          const startLine = tapTarget || typedFailure ? failureLine : Math.max(1, failureLine - 5);
           const endLine = startLine + 499;
           const targeted = fetchArtifact(options, gatekeeper, ['--range', `${startLine}..${endLine}`, '--max-lines', '500']);
-          const targetedDiagnosis = extractCodexDiagnosisEvidence({ ...gatekeeper, rawText: targeted, maxChars: options.maxChars });
+          const typedEvidence = typedFailure ? extractTypedExceptionEvidence(targeted, typedExceptionName, options.maxChars) : null;
+          const targetedDiagnosis = typedFailure
+            ? typedEvidence
+              ? { status: 'failed', evidence: typedEvidence, rawEvidenceAvailable: true, ambiguous: false, selection: 'typed_exception_stack' }
+              : { status: 'failed', evidence: '', rawEvidenceAvailable: true, ambiguous: false, reason: 'typed_exception_stack_unavailable' }
+            : extractCodexDiagnosisEvidence({ ...gatekeeper, rawText: targeted, maxChars: options.maxChars });
           gatekeeper.rawText = targeted;
           diagnosis = targetedDiagnosis;
-        } else {
+          if (typedFailure && !typedEvidence) artifactOnlyReason = 'typed_exception_stack_unavailable_artifact_only';
+        } else if (artifactOnlyReason === null) {
           // A prefix-only or unmatched failure stream is not useful evidence for a router.
           diagnosis = { status: 'failed', evidence: '', rawEvidenceAvailable: true, ambiguous: false, reason: 'failure_marker_not_found' };
           artifactOnlyReason = 'no_failure_match_artifact_only';
