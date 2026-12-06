@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- **Auto-Bootstrap & Tool Picker (`adw init`)**: Added `adw init [--prefix <PREFIX>] [--tools <csv|all|none>] [--non-interactive]` to bootstrap any git repo in Universal Mode (`AGENTS.md`, `CLAUDE.md`, Cursor/Copilot bridges, `docs/ROADMAP.md`, git hooks) and wire adjacent tools (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`, `MCP-Audit`, `Durable-Workflow-Engine`, `adw-mcp`), plus a non-blocking `SessionStart` unbootstrapped-repo guard in `scripts/hooks/adw-hook.mjs`. ([#87](https://github.com/AaronPG095/AI-Dev-Workflow/pull/87))
+- **Recursive Project Improvement Skill (`recursive-improve`)**: Added portable 5-stage read-only audit/brainstorm/score/Visual Decision Card skill in `.agents/skills/recursive-improve/` and `.claude/skills/recursive-improve/`, registered in `scripts/workflow-manifest.json` and `scripts/install-global.mjs`. ([#88](https://github.com/AaronPG095/AI-Dev-Workflow/pull/88))
+
 ## [1.0.0] - 2026-12-06
 
 ### Added

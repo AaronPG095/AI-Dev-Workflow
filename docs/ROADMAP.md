@@ -29,13 +29,23 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ---
 
+### 1.1.0
+- **Status:** Shipped
+- **Goal:** Auto-bootstrap every new repository/project with `AI-Dev-Workflow` + adjacent tooling picker, and standardize recursive project-improvement audits.
+- [x] Auto-bootstrap new repos & projects (`adw init` + global `SessionStart` / `new-project` guard) — `docs/plans/ADW-Plan-Auto-Bootstrap-And-Tool-Picker-2026-12.plan.md` (#87)
+- [x] Recursive project improvement skill (`recursive-improve`) — `docs/plans/ADW-Plan-Recursive-Improve-Skill-2026-12.plan.md` (#88)
+
+---
+
 ## Active Milestone
 
-### 1.1.0
+### 1.2.0
 - **Status:** In Progress
-- **Goal:** Auto-bootstrap every new repository/project with `AI-Dev-Workflow` + adjacent tooling picker, and standardize recursive project-improvement audits.
-- [ ] Auto-bootstrap new repos & projects (`adw init` + global `SessionStart` / `new-project` guard) — automatically install Universal `AI-Dev-Workflow`, `docs/ROADMAP.md`, git hooks, and editor bridges whenever a new repo/project starts, then prompt which adjacent tools to wire in (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`, `MCP-Audit`, `Durable-Workflow-Engine`, `adw-mcp`)
-- [ ] Recursive project improvement skill (`recursive-improve`) — portable skill/prompt for any repo that brainstorms, researches, audits, and assesses the single most meaningful next step or improvement and presents it as a Visual Decision Card
+- **Goal:** Codex Efficiency V2 — High-Leverage Token & Orchestration Overhaul targeting ≥40–60% total token reduction per task.
+- [ ] Cut Codex's ~25k Turn-1 base prompt floor (audit `~/.codex/config.toml` MCP schemas, `~/.codex/AGENTS.md`, and `~/.codex/skills/` lazy-loading)
+- [ ] Enforce cheaper model defaults (`gpt-6-luna` / fast tier) for scoped builder/fixer `codex exec` and sub-worker dispatch instead of defaulting to `gpt-6.2-sol`
+- [ ] Eliminate turn-multiplication & polling loops (stop redundant `SKILL.md` re-reads, cap nested sub-worker fan-out on S/M tasks, enforce single fast-verify command)
+- [ ] Add end-to-end parent+worker token & turn telemetry + matched A/B benchmark targeting ≥40–60% total token reduction per task
 
 ---
 
