@@ -58,6 +58,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Modularize `scripts/ticket.mjs` into `scripts/lib/commands/*.mjs` — `docs/plans/ADW-Plan-Modularize-Ticket-CLI-2026-12.plan.md` (#95)
 - [x] Mechanical Roadmap Enforcement (`adw roadmap sync`, `start` auto-in-progress, `check`/`merge` `[x]` sync) — `docs/plans/ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12.plan.md`
 - [x] Roadmap Phase State — `docs/plans/ADW-Plan-Roadmap-Phase-State-2026-12.plan.md`
+- [x] Roadmap Loop Preview — `docs/plans/ADW-Plan-Roadmap-Loop-Preview-2026-12.plan.md`
 
 ---
 

@@ -114,11 +114,11 @@ test('roadmap plan checks ignore shipped milestone entries and status prints pha
   assert.deepEqual(parseActiveMilestonePhases(text), {
     milestone: '1.3.0',
     phases: [
-      { name: 'Work', items: [
+      { index: 1, name: 'Work', items: [
         { checked: false, inProgress: false, text: 'Test — `docs/plans/FO-Plan-Test.plan.md`', planPath: 'docs/plans/FO-Plan-Test.plan.md' },
         { checked: true, inProgress: false, text: 'Done — `docs/plans/Done.plan.md`', planPath: 'docs/plans/Done.plan.md' },
       ] },
-      { name: 'Next', items: [
+      { index: 2, name: 'Next', items: [
         { checked: false, inProgress: false, text: 'Later — `docs/plans/Later.plan.md`', planPath: 'docs/plans/Later.plan.md' },
         { checked: false, inProgress: false, text: 'Duplicate — `docs/plans/FO-Plan-Test.plan.md`', planPath: 'docs/plans/FO-Plan-Test.plan.md' },
       ] },
@@ -169,6 +169,61 @@ test('roadmap parser finds the plan path after an unrelated link', () => {
     '- [ ] [PR](https://example.com/pr) — `docs/plans/Linked.plan.md`',
   ].join('\n'));
   assert.equal(parsed.phases[0].items[0].planPath, 'docs/plans/Linked.plan.md');
+});
+
+test('roadmap loop dry-run previews dependency order, max, stop condition, and blockers', (t) => {
+  const f = fixture(t);
+  const planPath = (name) => join(f.root, 'docs/plans', `${name}.plan.md`);
+  const writePlan = (name, dependsOn = '') => writeFileSync(planPath(name), [
+    '---', `title: ${name}`, 'status: planned', `dependsOn: ${dependsOn}`, '---',
+    '# Plan', '', '## Acceptance criteria', '- [ ] Do thing',
+  ].join('\n'));
+  writePlan('FO-Plan-A', 'FO-Plan-B');
+  writePlan('FO-Plan-B');
+  writePlan('FO-Plan-C', 'Missing-Plan');
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), [
+    '## Active Milestone', '### 1.3.0', '#### Phase 2: Dry-run Roadmap Loop Preview',
+    '- [ ] A — `docs/plans/FO-Plan-A.plan.md`',
+    '- [ ] B — `docs/plans/FO-Plan-B.plan.md`',
+    '- [ ] C — `docs/plans/FO-Plan-C.plan.md`',
+    '- [ ] Unlinked work',
+    '#### Phase 3: Later', '- [ ] Later — `docs/plans/Later.plan.md`',
+    '## Backlog',
+  ].join('\n'));
+
+  const preview = f.run('roadmap', ['loop', '--dry-run', '--max', '1', '--until', 'codex-quota', '--json'], [], { omitPlan: true });
+  assert.equal(preview.status, 0, preview.stderr);
+  const result = JSON.parse(preview.stdout);
+  assert.equal(result.activeMilestone, '1.3.0');
+  assert.deepEqual(result.activePhase, { name: 'Dry-run Roadmap Loop Preview', index: 2 });
+  assert.deepEqual(result.stop, { max: 1, until: 'codex-quota' });
+  assert.deepEqual(result.ready.map((item) => item.plan), ['docs/plans/FO-Plan-B.plan.md']);
+  assert.deepEqual(result.blocked, [
+    { plan: null, title: 'Unlinked work', reason: ['roadmap item has no plan path'] },
+    {
+      plan: 'docs/plans/FO-Plan-C.plan.md',
+      title: 'FO-Plan-C',
+      reason: ['Missing-Plan'],
+    },
+  ]);
+
+  const full = f.run('roadmap', ['loop', '--dry-run', '--until', 'milestone-done', '--json'], [], { omitPlan: true });
+  assert.equal(full.status, 0, full.stderr);
+  const fullResult = JSON.parse(full.stdout);
+  assert.deepEqual(fullResult.stop, { max: null, until: 'milestone-done' });
+  assert.deepEqual(fullResult.ready.map((item) => item.plan), [
+    'docs/plans/FO-Plan-B.plan.md', 'docs/plans/FO-Plan-A.plan.md',
+  ]);
+  const text = f.run('roadmap', ['loop', '--dry-run'], [], { omitPlan: true });
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Unlinked work — roadmap item has no plan path/);
+  assert.doesNotMatch(text.stdout, /null —/);
+  const missingMax = f.run('roadmap', ['loop', '--max'], [], { omitPlan: true });
+  assert.equal(missingMax.status, 1);
+  assert.match(missingMax.stderr, /--max must be a positive integer/);
+  const missingUntil = f.run('roadmap', ['loop', '--until'], [], { omitPlan: true });
+  assert.equal(missingUntil.status, 1);
+  assert.match(missingUntil.stderr, /unknown --until value/);
 });
 
 test('roadmap check distinguishes an absent roadmap from one removed at candidate head', (t) => {

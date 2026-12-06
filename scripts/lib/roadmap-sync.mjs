@@ -55,7 +55,7 @@ function activePhaseRanges(lines, active) {
         break;
       }
     }
-    phases.push({ index: i, start: i + 1, end, name: match[2] || `Phase ${match[1]}` });
+    phases.push({ index: Number(match[1]), start: i + 1, end, name: match[2] || `Phase ${match[1]}` });
   }
   return phases;
 }
@@ -69,8 +69,8 @@ export function parseActiveMilestonePhases(roadmapText) {
   const milestone = milestoneLine ? milestoneLine.replace(/^###\s+/, '').trim() : null;
   const ranges = activePhaseRanges(lines, active);
   const phases = ranges.length
-    ? ranges.map((phase) => ({ name: phase.name, items: lines.slice(phase.start, phase.end).map(phaseItem).filter(Boolean) }))
-    : [{ name: milestone || 'Active Milestone', items: lines.slice(active.heading + 1, active.end).map(phaseItem).filter(Boolean) }];
+    ? ranges.map((phase) => ({ index: phase.index, name: phase.name, items: lines.slice(phase.start, phase.end).map(phaseItem).filter(Boolean) }))
+    : [{ index: 1, name: milestone || 'Active Milestone', items: lines.slice(active.heading + 1, active.end).map(phaseItem).filter(Boolean) }];
   return { milestone, phases };
 }
 
