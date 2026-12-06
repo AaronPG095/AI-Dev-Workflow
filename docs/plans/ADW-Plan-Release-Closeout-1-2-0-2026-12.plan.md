@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 1.2.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-1-2-0-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 01a24c80-f767-7900-ac1d-23e2bf78d803
 baseBranch: main
 reviewFingerprint: 5944a490318414a2a22793d6e924c4ccce39f48503d8ae745d3d823ed17f6883
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/94
 ---
 # Release Closeout 1.2.0
 
