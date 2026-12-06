@@ -21,22 +21,18 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Slice C: Skills & Prompt Hardening (approval shorthand, Visual Decision Cards, `fleet-rollout` & `milestone-planner`, `HARD STOPS`, Cursor/Copilot bridges) — `docs/plans/ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12.plan.md`
 - [x] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout 0.9.0`) — `docs/plans/ADW-Plan-Release-Closeout-0-9-0-2026-12.plan.md`
 
----
-
-## Active Milestone
-
 ### 1.0.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Zero-sync distribution across all repositories via Universal Mode and a thin `adw-mcp` server.
-- [ ] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — 9 PRs opened (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5, FSW#58) + AIC `master` fast-forwarded + FSAUTO local branch; PW pending
+- [x] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — all 10 GitHub PRs merged (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5, FSW#58, PW#21) + AIC `master` & FSAUTO `main` fast-forwarded
 - [x] Slice D2: Thin `adw-mcp` server (6 coarse tools + live `adw://` resources) — `docs/plans/ADW-Plan-Thin-ADW-MCP-Server-2026-12.plan.md`
 
 ---
 
-## Upcoming Milestones
+## Active Milestone
 
 ### 1.1.0
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Auto-bootstrap every new repository/project with `AI-Dev-Workflow` + adjacent tooling picker, and standardize recursive project-improvement audits.
 - [ ] Auto-bootstrap new repos & projects (`adw init` + global `SessionStart` / `new-project` guard) — automatically install Universal `AI-Dev-Workflow`, `docs/ROADMAP.md`, git hooks, and editor bridges whenever a new repo/project starts, then prompt which adjacent tools to wire in (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`, `MCP-Audit`, `Durable-Workflow-Engine`, `adw-mcp`)
 - [ ] Recursive project improvement skill (`recursive-improve`) — portable skill/prompt for any repo that brainstorms, researches, audits, and assesses the single most meaningful next step or improvement and presents it as a Visual Decision Card
@@ -57,4 +53,4 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ## Backlog (Unassigned)
 
 - [x] Merge `fluent-study-system#1` and fast-forward `AI-Cortex` `master`
-- [ ] Finish `my-minimalist-portfolio` (`PW`) Universal V5 PR and merge `Fluent-Studio-Automations` local branch
+- [x] Finish `my-minimalist-portfolio` (`PW`) Universal V5 PR and merge `Fluent-Studio-Automations` local branch

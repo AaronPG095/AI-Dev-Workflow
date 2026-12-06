@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.0.0] - 2026-12-06
+
+### Added
+- **Thin ADW MCP Server**: Implement Slice D2 of `ADW-Blueprint-Workflow-V5-Enforcement-And-Zero-Sync.md`: add a zero-dependency stdio MCP server (`scripts/mcp/adw-mcp.mjs`, exposed via `adw-mcp` bin in `package.json`) with 6 coarse workflow tools (`adw_status`, `adw_plan`, `adw_tick`, `adw_review`, `adw_ship`, `adw_roadmap`) and 4 live `adw://` resources (`adw://rules/workflow`, `adw://rules/response-style`, `adw://templates/plan`, `adw://templates/roadmap`), wired into `scripts/install-global.mjs` and tested in `scripts/ticket.test.mjs`. ([#75](https://github.com/AaronPG095/AI-Dev-Workflow/pull/75))
+- **Universal Mode Fleet Migration**: Completed Slice D1 across all downstream repositories (`FT#18`, `CGK#24`, `LLRP#39`, `MCPA#12`, `FO#55`, `TH#23`, `FSA#12`, `DWE#5`, `FSW#58`, `PW#21`, `AI-Cortex`, `Fluent-Studio-Automations`).
+
 ## [0.9.0] - 2026-12-03
 
 ### Added
