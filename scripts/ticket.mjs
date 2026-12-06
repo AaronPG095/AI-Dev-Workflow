@@ -3263,7 +3263,10 @@ const CORE_CODEX_PLUGINS = new Set([
 ]);
 
 function codexTomlString(token) {
-  if (token.startsWith('"')) return JSON.parse(token);
+  if (token.startsWith('"')) {
+    const normalized = token.replace(/\\U([0-9a-fA-F]{8})/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+    return JSON.parse(normalized);
+  }
   return token.startsWith("'") ? token.slice(1, -1) : token;
 }
 
@@ -3278,7 +3281,7 @@ function inspectCodexToml(source, lean = false) {
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
   const settings = { model: null, model_reasoning_effort: null };
   const plugins = new Map();
-  const mcpServers = new Set();
+  const mcpServers = new Map();
   const unsupported = new Set();
   const parseKeys = (path) => path.match(new RegExp(CODEX_TOML_KEY, 'g')).map(codexTomlString);
   let table = [];
@@ -3296,7 +3299,7 @@ function inspectCodexToml(source, lean = false) {
           if (!plugins.has(name)) plugins.set(name, { enabled: true });
           if (header[1] && table.length === 2) plugins.get(name).sectionIndex = index;
         }
-        if (group === 'mcp_servers' && name !== undefined) mcpServers.add(name);
+        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true });
         continue;
       }
 
@@ -3309,7 +3312,13 @@ function inspectCodexToml(source, lean = false) {
           const valueToken = value.match(/^("(?:\\.|[^"\\])*"|'[^']*')\s*(?:#.*)?$/)?.[1];
           if (valueToken) settings[group] = codexTomlString(valueToken);
         }
-        if (group === 'mcp_servers' && name !== undefined) mcpServers.add(name);
+        if (group === 'mcp_servers' && name !== undefined) {
+          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true });
+          if (keys.length === 3 && key === 'enabled') {
+            const bool = value.match(/^(true|false)\s*(?:#.*)?$/)?.[1];
+            if (bool) mcpServers.get(name).enabled = bool === 'true';
+          }
+        }
         if ((group === 'plugins' && keys.length <= 2) || (group === 'mcp_servers' && keys.length === 1)) {
           unsupported.add(group);
         }
@@ -3383,8 +3392,8 @@ function inspectCodexToml(source, lean = false) {
       enabledPluginCount: enabledPlugins.length,
       enabledPlugins,
       disabledPluginCount,
-      mcpServerCount: mcpServers.size,
-      mcpServers: [...mcpServers],
+      mcpServerCount: [...mcpServers.values()].filter((s) => s.enabled).length,
+      mcpServers: [...mcpServers.entries()].filter(([, s]) => s.enabled).map(([name]) => name),
     },
   };
 }
