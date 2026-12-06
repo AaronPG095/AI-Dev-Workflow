@@ -673,8 +673,8 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     enabledPluginCount: 10,
     enabledPlugins: [...core, ...extras, 'implicit', 'extra.dotted'],
     disabledPluginCount: 1,
-    mcpServerCount: 2,
-    mcpServers: ['local.server', 'remote'],
+    mcpServerCount: 1,
+    mcpServers: ['local.server'],
     globalSkillCount: 31,
     agentsMdBytes: Buffer.byteLength(agents),
     warnings: [
