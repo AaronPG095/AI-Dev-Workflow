@@ -1,0 +1,277 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function printRepoStatsReport(s, { isFleet = false } = {}) {
+  const header = isFleet
+    ? `=== Fleet Workflow Stats (${s.repoCount} repos, window: ${s.days || 'all'}d) ===`
+    : `=== Workflow Stats: ${s.repo} (window: ${s.days || 'all'}d) ===`;
+  console.log(header);
+  const statusStr = Object.entries(s.byStatus)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(', ') || 'none';
+  const typeStr = Object.entries(s.byType)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(', ') || 'none';
+  console.log(`Plans:           ${s.totalPlans} (${statusStr})`);
+  console.log(`Types:           ${typeStr}`);
+  const verEntries = Object.entries(s.byVersion || {});
+  if (verEntries.length) {
+    console.log(
+      `Versions:        ${verEntries.map(([k, v]) => `${k}=${v}`).join(', ')}`,
+    );
+  }
+  const ct = s.cycleTimeDays;
+  console.log(
+    `Cycle time:      ${ct.sampleSize ? `median ${ct.median}d, p90 ${ct.p90}d (n=${ct.sampleSize})` : 'n/a'}`,
+  );
+  const rv = s.reviews;
+  console.log(
+    `Reviews:         ${rv.total} total (pass ${rv.passRate}%, warn ${rv.warnRate}%, block ${rv.blockRate}%, self-review ${rv.selfReviewRate}%)`,
+  );
+  const cb = s.checkboxes;
+  console.log(
+    `Checkboxes:      ${cb.checked}/${cb.total} ticked, ${cb.deferred} deferred (${cb.deferralRate}%)`,
+  );
+  console.log(
+    `Retries/Breaks:  ${s.retries.totalRetries} retry(ies), ${s.retries.circuitBreakers} circuit-breaker(s)`,
+  );
+  console.log(`Lessons logged:  ${s.lessonsCount}`);
+  if (s.escapedDefects.length) {
+    console.log(`Escaped defects: ${s.escapedDefects.length} potential within 14d:`);
+    for (const ed of s.escapedDefects) {
+      const prefix = ed.repo ? `[${ed.repo}] ` : '';
+      console.log(
+        `  - ${prefix}${ed.kind}: ${ed.defectRef} -> ${ed.sourcePlan} (+${ed.daysAfter}d, files: ${ed.overlappingFiles.join(', ')})`,
+      );
+    }
+  } else {
+    console.log('Escaped defects: 0 detected');
+  }
+}
+
+export async function stats(ctx) {
+  const { opts, getKnownRepoDirs, repoRoot, collectRepoStats, hookBlocksByClient, codexSessionStats, process, join, homedir, printTable, percentile, round1, printRepoStatsReport } = ctx;
+  const explicitDays = opts.days !== undefined;
+  const days = explicitDays ? Math.max(0, parseInt(opts.days, 10) || 0) : 90;
+  const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+  const perRepo = dirs.map((d) =>
+    collectRepoStats(d, {
+      days,
+      filterDays: explicitDays,
+      allOverlaps: Boolean(opts.allOverlaps),
+    }),
+  );
+  const hookCounts = hookBlocksByClient();
+  const telemetry = hookCounts ? { hookBlocksByClient: hookCounts } : {};
+  const codexStats = opts.codex
+    ? {
+        codex: {
+          hookBlocksByClient: hookCounts || {},
+          sessions: codexSessionStats(process.env.CODEX_HOME || join(process.env.HOME || process.env.USERPROFILE || homedir(), '.codex')),
+        },
+      }
+    : {};
+  if (opts.codex && !opts.json) {
+    const sessions = codexStats.codex.sessions;
+    const summary = Object.entries(codexStats.codex.hookBlocksByClient).map(([client, count]) => `${client}=${count}`).join(', ');
+    console.log(`Codex hook blocks by client: ${summary || 'none'}`);
+    console.log(`Codex sessions (30d): ${sessions.sessionCount}; turns: ${sessions.turns}; tokens: ${sessions.totalTokens} (input ${sessions.inputTokens}, output ${sessions.outputTokens})`);
+  }
+  if (hookCounts && !opts.json && !opts.codex) {
+    const summary = Object.entries(hookCounts).map(([client, count]) => `${client}=${count}`).join(', ');
+    console.log(`Hook blocks by client: ${summary || 'none'}`);
+  }
+  
+  if (perRepo.length === 1) {
+    const s = perRepo[0];
+    if (opts.json) {
+      return console.log(JSON.stringify({ ...s, ...telemetry, ...codexStats }, null, 2));
+    }
+    if (opts.compact) {
+      printTable(
+        [
+          { key: 'repo', label: 'Repo' },
+          { key: 'plans', label: 'Plans', align: 'right' },
+          { key: 'cycle', label: 'Cycle(med)' },
+          { key: 'reviews', label: 'Pass%' },
+          { key: 'escaped', label: 'Escaped' },
+        ],
+        [
+          {
+            repo: s.repo,
+            plans: String(s.totalPlans),
+            cycle: s.cycleTimeDays.median !== null ? `${s.cycleTimeDays.median}d` : '-',
+            reviews: `${s.reviews.passRate}%`,
+            escaped: String(s.escapedDefects.length),
+          },
+        ],
+      );
+      return;
+    }
+    printRepoStatsReport(s);
+    return;
+  }
+  
+  const combinedStatus = {};
+  const combinedType = {};
+  const combinedVersion = {};
+  const allSamples = [];
+  let totalPlans = 0;
+  let reviewsTotal = 0;
+  let reviewsPass = 0;
+  let reviewsWarn = 0;
+  let reviewsBlock = 0;
+  let selfReviews = 0;
+  let cbTotal = 0;
+  let cbChecked = 0;
+  let cbDeferred = 0;
+  let totalRetries = 0;
+  let circuitBreakers = 0;
+  let lessonsCount = 0;
+  const allEscaped = [];
+  
+  for (const r of perRepo) {
+    totalPlans += r.totalPlans;
+    for (const [k, v] of Object.entries(r.byStatus)) {
+      combinedStatus[k] = (combinedStatus[k] || 0) + v;
+    }
+    for (const [k, v] of Object.entries(r.byType)) {
+      combinedType[k] = (combinedType[k] || 0) + v;
+    }
+    for (const [k, v] of Object.entries(r.byVersion || {})) {
+      combinedVersion[k] = (combinedVersion[k] || 0) + v;
+    }
+    allSamples.push(...r.cycleTimeDays.samples);
+    reviewsTotal += r.reviews.total;
+    reviewsPass += r.reviews.pass;
+    reviewsWarn += r.reviews.warn;
+    reviewsBlock += r.reviews.block;
+    selfReviews += r.reviews.selfReviews;
+    cbTotal += r.checkboxes.total;
+    cbChecked += r.checkboxes.checked;
+    cbDeferred += r.checkboxes.deferred;
+    totalRetries += r.retries.totalRetries;
+    circuitBreakers += r.retries.circuitBreakers;
+    lessonsCount += r.lessonsCount;
+    for (const ed of r.escapedDefects) {
+      allEscaped.push({ repo: r.repo, ...ed });
+    }
+  }
+  allSamples.sort((a, b) => a - b);
+  
+  const fleetSummary = {
+    fleet: true,
+    ...telemetry,
+    ...codexStats,
+    days,
+    repoCount: perRepo.length,
+    totalPlans,
+    byStatus: combinedStatus,
+    byType: combinedType,
+    byVersion: combinedVersion,
+    cycleTimeDays: {
+      sampleSize: allSamples.length,
+      median: percentile(allSamples, 0.5),
+      p90: percentile(allSamples, 0.9),
+    },
+    reviews: {
+      total: reviewsTotal,
+      pass: reviewsPass,
+      warn: reviewsWarn,
+      block: reviewsBlock,
+      selfReviews,
+      passRate: reviewsTotal ? round1((reviewsPass / reviewsTotal) * 100) : 0,
+      warnRate: reviewsTotal ? round1((reviewsWarn / reviewsTotal) * 100) : 0,
+      blockRate: reviewsTotal ? round1((reviewsBlock / reviewsTotal) * 100) : 0,
+      selfReviewRate: reviewsTotal ? round1((selfReviews / reviewsTotal) * 100) : 0,
+    },
+    checkboxes: {
+      total: cbTotal,
+      checked: cbChecked,
+      deferred: cbDeferred,
+      deferralRate: cbTotal ? round1((cbDeferred / cbTotal) * 100) : 0,
+    },
+    retries: {
+      totalRetries,
+      circuitBreakers,
+    },
+    lessonsCount,
+    escapedDefects: allEscaped,
+    repos: perRepo,
+  };
+  
+  if (opts.json) {
+    return console.log(JSON.stringify(fleetSummary, null, 2));
+  }
+  if (opts.compact) {
+    console.log(`=== Fleet Workflow Stats (${perRepo.length} repos, ${days || 'all'}d) ===`);
+    printTable(
+      [
+        { key: 'repo', label: 'Repo' },
+        { key: 'plans', label: 'Plans', align: 'right' },
+        { key: 'cycle', label: 'Cycle(med)' },
+        { key: 'reviews', label: 'Pass%' },
+        { key: 'escaped', label: 'Escaped' },
+      ],
+      perRepo.map((r) => ({
+        repo: r.repo,
+        plans: String(r.totalPlans),
+        cycle: r.cycleTimeDays.median !== null ? `${r.cycleTimeDays.median}d` : '-',
+        reviews: `${r.reviews.passRate}%`,
+        escaped: String(r.escapedDefects.length),
+      })),
+    );
+    return;
+  }
+  printRepoStatsReport(fleetSummary, { isFleet: true });
+}
+
+
+export function codexSessionStats(codexHome, now = Date.now()) {
+  const cutoff = now - 30 * 24 * 60 * 60 * 1000;
+  const result = { windowDays: 30, sessionCount: 0, turns: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 };
+  const root = join(codexHome, 'sessions');
+  function visit(dir) {
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) { visit(path); continue; }
+      if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
+      let text;
+      try { text = readFileSync(path, 'utf8'); } catch { continue; }
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      let sessionTime = 0;
+      let turns = 0;
+      let inputTokens = 0;
+      let outputTokens = 0;
+      let totalTokens = 0;
+      for (const line of lines) {
+        let event;
+        try { event = JSON.parse(line); } catch { continue; }
+        const time = Date.parse(event.timestamp || event.payload?.timestamp || '');
+        if (time && time > sessionTime) sessionTime = time;
+        const payload = event.payload || {};
+        if (event.type === 'event_msg' && ['task_complete', 'turn_complete'].includes(payload.type)) turns++;
+        if (event.type === 'event_msg' && payload.type === 'token_count') {
+          const usage = payload.info?.total_token_usage || payload.info?.last_token_usage || {};
+          inputTokens = Math.max(inputTokens, Number(usage.input_tokens) || 0);
+          outputTokens = Math.max(outputTokens, Number(usage.output_tokens) || 0);
+          totalTokens = Math.max(totalTokens, Number(usage.total_tokens) || 0);
+        }
+      }
+      if (!sessionTime) {
+        try { sessionTime = statSync(path).mtimeMs; } catch { continue; }
+      }
+      if (sessionTime < cutoff) continue;
+      result.sessionCount++;
+      result.turns += turns;
+      result.inputTokens += inputTokens;
+      result.outputTokens += outputTokens;
+      result.totalTokens += totalTokens || inputTokens + outputTokens;
+    }
+  }
+  visit(root);
+  return result;
+}
+
