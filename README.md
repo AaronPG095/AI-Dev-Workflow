@@ -217,6 +217,16 @@ AI-Dev-Workflow/
 ## CLI Reference (`scripts/ticket.mjs`)
 
 ```sh
+adw codex-audit [--apply --profile <lean|restore>] [--json]
+```
+
+`codex-audit` reports the configured model and reasoning effort, plugin and MCP server counts, enabled plugin and MCP server names, global skills, and the size of Codex's `AGENTS.md`. It reads `CODEX_HOME` or defaults to `<home>/.codex`. The skill count includes both Codex's `skills/` and `<home>/.agents/skills/`. The audit flags more than eight enabled plugins or 30 global skills.
+
+The default audit is read-only. `--apply --profile lean` creates `config.toml.bak` on first use and disables plugins outside the GitHub, Notion, Vercel, and Codex App Tools allowlist. It preserves MCP server settings. `--apply --profile restore` restores the saved configuration and keeps the backup available. `--json` prints a machine-readable report, including the resulting settings when a profile is applied.
+
+The audit supports TOML section headers and dotted keys. It warns when it encounters inline plugin or MCP maps, and lean stops before editing inline plugin maps.
+
+```sh
 adw init [--prefix <PREFIX>] [--tools <csv|all|none>] [--non-interactive]
 ```
 
@@ -418,11 +428,11 @@ Wave uses Git's registered worktrees. A worker owns its plan after creation, and
 
 ### Model routing by client
 
-Use `node scripts/ticket.mjs route --client codex --role <planner|builder|fixer|reviewer>` to resolve a route as JSON before a plan exists. Use `--client codex` with `step`, `prime`, `review --prompt`, and `run` to use the same profile's model IDs. Omit `--client` for the default model map. Antigravity uses that map unless it has its own profile.
+Use `node scripts/ticket.mjs route --client codex --role <planner|builder|fixer|reviewer>` to resolve a route as JSON before a plan exists. The JSON includes `cliModelFlag` with the `-m <model>` flag for `codex exec`. Add `--text` to print the flag on its own. Use `--client codex` with `step`, `prime`, `review --prompt`, and `run` to use the same profile's model IDs. Omit `--client` for the default model map. Antigravity uses that map unless it has its own profile.
 
 The Codex profile uses Sol Medium for planning, independent review, and broad changes, and Luna for narrow changes. Sol Extra High is the escalation for hard tasks or a blocker that Sol Medium cannot resolve. Astra requires explicit approval. Codex delegates these roles with its native agents and records the actual model and verification in the plan. Supported mechanical work goes through the script-first helpers in `scripts/lib/codex-support-routing.mjs`: `prepareCodexSupportRequest({ config, category, input })` resolves the existing allowlist, runs a deterministic transform when sufficient, or prepares the exact `offload_llm` argument object. For `mode: "mcp_request"`, pass `result.request` verbatim to the host's `offload_llm` MCP tool. It already contains `task`, `prompt`, `privacy: "local"`, and `labels` for `classify`; do not add `allow_free_cloud`, `semantic_cache`, or other remote options. The helper does not call MCP. Check provider output with `validateCodexSupportResult`; log trimming validation also needs the original `sourceText` and accepts only exact ordered surviving lines. Rejected output includes a reason and `continue_in_codex` fallback. `createCodexSupportReceipt` emits separate metadata-only attempt and acceptance receipts. `evaluateVerifiedFreeFixture` checks approval, local privacy, non-sensitive input, provider availability, fresh zero-price proof, and an enforced unexhausted zero-charge cap; it is fixture-only and always returns `remoteRequestAllowed: false`. A focused check is `node --test scripts/codex-support-routing.test.mjs`. Preserve the existing plan, ticket, and independent-review gates when using support helpers. An external `run --cmd` runner receives the primary role model via `ADW_MODEL` and owns its model invocation.
 
-For native Codex dispatch, put the complete handoff message in a valid UTF-8 regular file and run `node scripts/ticket.mjs route --client codex --role <role> --file <path> --task-name <unique_id>`. Supply a caller-chosen unique task name using only lowercase letters, digits, and underscores. The JSON includes `nativeSpawnArgs` (`task_name`, `message`, `fork_turns: "none"`, resolved `model`, and `reasoning_effort`) for the host to pass to `spawn_agent`; the command only prepares arguments and never launches a worker. It rejects messages over 4,000 UTF-8 bytes unless `--reason "..."` records why the larger packet is needed. Files above 65,536 bytes are rejected before reading. Use `--escalate --reason "..."` to select the configured escalation model and effort. The legacy command without `--file` keeps its existing JSON output.
+For native Codex dispatch, put the complete handoff message in a valid UTF-8 regular file and run `node scripts/ticket.mjs route --client codex --role <role> --file <path> --task-name <unique_id>`. Supply a caller-chosen unique task name using only lowercase letters, digits, and underscores. The JSON includes `nativeSpawnArgs` (`task_name`, `message`, `fork_turns: "none"`, resolved `model`, and `reasoning_effort`) for the host to pass to `spawn_agent`; the command only prepares arguments and never launches a worker. It rejects messages over 4,000 UTF-8 bytes unless `--reason "..."` records why the larger packet is needed. Files above 65,536 bytes are rejected before reading. Use `--escalate --reason "..."` to select the configured escalation model and effort.
 
 The adjacent `receipt` object records requested role/model/reasoning, escalation status, exception reason, and handoff byte count. Its observed worker ID, model, reasoning, and first-input token count/source start as `unverified`; replace those values only from compact host telemetry after dispatch. Record the compact receipt with the plan progress evidence, including a distinct worker ID for an independent reviewer and its observed model/reasoning. Keep the handoff text and full transcript out of receipts; if host telemetry is unavailable, leave observations marked unverified.
 

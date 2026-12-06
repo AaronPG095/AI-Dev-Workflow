@@ -608,6 +608,159 @@ test('T2.7: lesson capture, ship --retro, recall --lessons, review --prompt, and
   assert.doesNotMatch(stepFixer.stdout, /review .*--verdict pass/);
 });
 
+test('codex-audit reports, applies lean, and restores in an isolated Codex home', (t) => {
+  const f = fixture(t);
+  const home = join(f.root, 'home');
+  const codexHome = join(f.root, 'codex');
+  const configPath = join(codexHome, 'config.toml');
+  const backupPath = configPath + '.bak';
+  const core = [
+    'github@openai-curated', 'notion@openai-curated',
+    'vercel@openai-curated', 'codex-app-tools@openai-bundled',
+  ];
+  const extras = ['one', 'two', 'three', 'four'];
+  const agents = '# Répertoire\n';
+  for (const [dir, count] of [[join(codexHome, 'skills', '.system'), 16], [join(home, '.agents', 'skills'), 15]]) {
+    for (let index = 0; index < count; index++) {
+      const skill = join(dir, 'skill-' + index);
+      mkdirSync(skill, { recursive: true });
+      writeFileSync(join(skill, 'SKILL.md'), '# A skill\n');
+    }
+  }
+  writeFileSync(join(codexHome, 'skills', 'README.md'), 'not a skill\n');
+  writeFileSync(join(codexHome, 'AGENTS.md'), agents);
+  const untouched = [
+    '[mcp_servers."local.server"] # named server',
+    'enabled = true',
+    'args = [',
+    '  "--quiet",',
+    ']',
+    '[mcp_servers."local.server".env]',
+    'model = "not the default model"',
+    '[mcp_servers]',
+    "remote.url = 'https://example.invalid/mcp'",
+    'remote.enabled = false',
+  ];
+  const original = [
+    'model = "test-model" # default',
+    "model_reasoning_effort = 'high'",
+    'instructions = """',
+    '[plugins."fake"]',
+    'enabled = true',
+    '"""',
+    "empty_instructions = ''''''",
+    '',
+    ...core.flatMap((name) => ['[plugins."' + name + '"]', 'enabled = true']),
+    ...extras.flatMap((name) => ["[ plugins . '" + name + "' ]", '  enabled  =  true # keep this']),
+    '[plugins."implicit"]',
+    '[plugins."already-disabled"]',
+    'enabled = false',
+    '[plugins]',
+    '"extra.dotted".enabled = true',
+    ...untouched,
+  ].join('\r\n');
+  writeFileSync(configPath, original);
+  const run = (options) => f.run('codex-audit', options, [], {
+    omitPlan: true,
+    envOverrides: { HOME: home, USERPROFILE: home, CODEX_HOME: codexHome, ADW_GLOBAL: '1' },
+  });
+
+  const audit = run(['--json']);
+  assert.equal(audit.status, 0, audit.stderr);
+  assert.deepEqual(JSON.parse(audit.stdout), {
+    model: 'test-model',
+    model_reasoning_effort: 'high',
+    enabledPluginCount: 10,
+    enabledPlugins: [...core, ...extras, 'implicit', 'extra.dotted'],
+    disabledPluginCount: 1,
+    mcpServerCount: 1,
+    mcpServers: ['local.server'],
+    globalSkillCount: 31,
+    agentsMdBytes: Buffer.byteLength(agents),
+    warnings: [
+      'Turn-1 bloat: more than 8 enabled plugins.',
+      'Turn-1 bloat: more than 30 global skills.',
+    ],
+  });
+  const text = run([]);
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Enabled plugins \(10\):.*github@openai-curated/);
+  assert.equal(readFileSync(configPath, 'utf8'), original);
+  assert.equal(existsSync(backupPath), false);
+
+  const missingBackup = run(['--apply', '--profile', 'restore']);
+  assert.equal(missingBackup.status, 1);
+  assert.match(missingBackup.stderr, /backup config\.toml\.bak is missing/);
+  assert.equal(readFileSync(configPath, 'utf8'), original);
+  assert.equal(run(['--profile', 'lean']).status, 1);
+
+  const leanArgs = ['--apply', '--profile', 'lean', '--json'];
+  mkdirSync(backupPath);
+  const invalidBackup = run(leanArgs);
+  assert.equal(invalidBackup.status, 1);
+  assert.match(invalidBackup.stderr, /config\.toml\.bak must be a regular file/);
+  assert.equal(readFileSync(configPath, 'utf8'), original);
+  rmSync(backupPath, { recursive: true });
+
+  const lean = run(leanArgs);
+  assert.equal(lean.status, 0, lean.stderr);
+  const leanReport = JSON.parse(lean.stdout);
+  assert.equal(leanReport.appliedProfile, 'lean');
+  assert.deepEqual(leanReport.enabledPlugins, core);
+  assert.equal(leanReport.disabledPluginCount, 7);
+  const expected = original.replaceAll('  enabled  =  true # keep this', '  enabled  =  false # keep this')
+    .replace('[plugins."implicit"]\r\n', '[plugins."implicit"]\r\nenabled = false\r\n')
+    .replace('"extra.dotted".enabled = true', '"extra.dotted".enabled = false');
+  assert.equal(readFileSync(configPath, 'utf8'), expected);
+  assert.equal(readFileSync(backupPath, 'utf8'), original);
+  assert.equal(run(leanArgs).status, 0);
+  assert.equal(readFileSync(configPath, 'utf8'), expected);
+  assert.equal(readFileSync(backupPath, 'utf8'), original);
+
+  const restore = run(['--apply', '--profile', 'restore', '--json']);
+  assert.equal(restore.status, 0, restore.stderr);
+  assert.equal(JSON.parse(restore.stdout).appliedProfile, 'restore');
+  assert.equal(readFileSync(configPath, 'utf8'), original);
+  assert.equal(readFileSync(backupPath, 'utf8'), original);
+
+  const inlineConfig = 'plugins = { extra = { enabled = true } }\n';
+  writeFileSync(configPath, inlineConfig);
+  const inlineAudit = run(['--json']);
+  assert.equal(inlineAudit.status, 0, inlineAudit.stderr);
+  assert.match(JSON.parse(inlineAudit.stdout).warnings[0], /could not read some plugins settings/);
+  const inlineLean = run(leanArgs);
+  assert.equal(inlineLean.status, 1);
+  assert.match(inlineLean.stderr, /lean requires plugin sections or dotted enabled settings/);
+  assert.equal(readFileSync(configPath, 'utf8'), inlineConfig);
+
+  const defaultCodexHome = join(home, '.codex');
+  mkdirSync(defaultCodexHome);
+  writeFileSync(join(defaultCodexHome, 'config.toml'), 'model = "fallback-model"\n');
+  for (const homeValue of [home, '']) {
+    const fallback = f.run('codex-audit', ['--json'], [], {
+      omitPlan: true,
+      envOverrides: { HOME: homeValue, USERPROFILE: home, CODEX_HOME: '' },
+    });
+    assert.equal(fallback.status, 0, fallback.stderr);
+    const report = JSON.parse(fallback.stdout);
+    assert.equal(report.model, 'fallback-model');
+    assert.equal(report.globalSkillCount, 15);
+    assert.equal(report.agentsMdBytes, 0);
+  }
+});
+
+test('route --client codex exposes the -m flag in JSON and text', (t) => {
+  const f = fixture(t, '', [], { agentic: { modelProfiles: { codex: { models: { planner: 'test-model' } } } } });
+  const args = ['--client', 'codex', '--role', 'planner'];
+  const options = { omitPlan: true };
+  const json = f.run('route', [...args, '--json'], [], options);
+  assert.equal(json.status, 0, json.stderr);
+  assert.equal(JSON.parse(json.stdout).cliModelFlag, '-m test-model');
+  const text = f.run('route', [...args, '--text'], [], options);
+  assert.equal(text.status, 0, text.stderr);
+  assert.equal(text.stdout.trim(), '-m test-model');
+});
+
 test('role-to-model routing: config defaults, step/prime/review --prompt/run --dry-run, ADW_MODEL, and review --model', (t) => {
   const repoRoot = dirname(scripts);
   const expectedModels = {
@@ -695,6 +848,7 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
       client: 'codex',
       role,
       model,
+      cliModelFlag: '-m ' + model,
       reasoning: codex.reasoning[role],
       ...(['builder', 'fixer'].includes(role) ? { complexExecution: codex.complexExecution } : {}),
       escalation: codex.escalation,
@@ -769,6 +923,7 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
   assert.equal(escalated.status, 0, escalated.stderr);
   const escalationResult = JSON.parse(escalated.stdout);
   assert.equal(escalationResult.model, codex.escalation.model);
+  assert.equal(escalationResult.cliModelFlag, '-m ' + codex.escalation.model);
   assert.equal(escalationResult.reasoning, codex.escalation.reasoning);
   assert.equal(escalationResult.receipt.exceptionReason, 'Routine route hit a documented blocker.');
   const unsupportedDispatch = f.run('route', [
