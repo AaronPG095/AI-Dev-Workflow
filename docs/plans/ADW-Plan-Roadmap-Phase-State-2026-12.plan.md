@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Phase State
 ticket: local://ADW:ADW-Plan-Roadmap-Phase-State-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-phase-state
 baseBranch: main
 reviewFingerprint: d59e79e8dc907bc2254377cbf0fa12db71b4bb5db6b8743cde1cdd7ddd780d8f
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/98
 ---
 # Roadmap Phase State
 
