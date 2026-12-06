@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Mechanical Roadmap Enforcement
 ticket: local://ADW:ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12
 agent: Codex
+branch: feat/mechanical-roadmap-enforcement
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Mechanical Roadmap Enforcement
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/roadmap-sync.mjs` implements `syncRoadmapPlan` and `checkRoadmapPlanSynced`, registered in `scripts/workflow-manifest.json` (`I1` updated to 11 ESM modules).
-- [ ] AC2: `adw roadmap [status|sync]` works; `start` marks `*(in progress)*`, `merge` marks `[x]`, and `check`/`ci-check` enforce `[x]` sync for `Feature`/`Refactor`/`Process` plans (or roadmap-linked plans) unless `--no-roadmap` or `roadmap.enforce === false`.
-- [ ] AC3: `README.md` documents `roadmap` (`T1.5` `readmeCliSync` passes), `node --test scripts/tests/*.test.mjs` passes 100%, and `node scripts/sync.mjs --check --bundle-only .` exits 0.
+- [x] AC1: `scripts/lib/roadmap-sync.mjs` implements `syncRoadmapPlan` and `checkRoadmapPlanSynced`, registered in `scripts/workflow-manifest.json` (`I1` updated to 11 ESM modules). verified: scripts/lib/roadmap-sync.mjs implemented and registered in workflow-manifest.json
+- [x] AC2: `adw roadmap [status|sync]` works; `start` marks `*(in progress)*`, `merge` marks `[x]`, and `check`/`ci-check` enforce `[x]` sync for `Feature`/`Refactor`/`Process` plans (or roadmap-linked plans) unless `--no-roadmap` or `roadmap.enforce === false`. verified: adw roadmap, start, merge, check, and ci-check wired and tested
+- [x] AC3: `README.md` documents `roadmap` (`T1.5` `readmeCliSync` passes), `node --test scripts/tests/*.test.mjs` passes 100%, and `node scripts/sync.mjs --check --bundle-only .` exits 0. verified: README.md updated; 63/63 tests and sync check pass
 
 ## Steps
 
-- [ ] Delegate `scripts/lib/roadmap-sync.mjs`, `ticket.mjs` wiring, `README.md`, `workflow-manifest.json`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Run `node scripts/ticket.mjs roadmap sync docs/plans/ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12.plan.md --done`, `node --test scripts/tests/*.test.mjs`, and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate `scripts/lib/roadmap-sync.mjs`, `ticket.mjs` wiring, `README.md`, `workflow-manifest.json`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 63/63 tests, sync check, and Sol review passed
+- [x] Run `node scripts/ticket.mjs roadmap sync docs/plans/ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12.plan.md --done`, `node --test scripts/tests/*.test.mjs`, and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed; 63/63 tests, sync check, and Sol review passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 63/63 tests, sync check, and Sol review passed
 
 ## Risks
 

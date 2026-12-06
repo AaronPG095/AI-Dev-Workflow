@@ -5,7 +5,89 @@ import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
+import { syncRoadmapPlan, checkRoadmapPlanSynced } from '../lib/roadmap-sync.mjs';
 
+
+test('roadmap sync tracks start, blocks closeout until done, then permits check', (t) => {
+  const f = fixture(t, 'status: draft\nticket: local://FO:FO-Plan-Test\n', [], {
+    tracker: 'local',
+    requireReview: false,
+  });
+  f.git('init', '-b', 'feat/roadmap-test');
+  f.git('add', '.');
+  f.git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-m', 'fixture');
+  const roadmapPath = join(f.root, 'docs/ROADMAP.md');
+  writeFileSync(
+    roadmapPath,
+    [
+      '# Roadmap',
+      '',
+      '## Active Milestone',
+      '',
+      '### 1.0.0',
+      '- **Status:** In Progress',
+      '',
+      '#### Phase 1: Work',
+      '- [ ] Test — `docs/plans/FO-Plan-Test.plan.md`',
+      '',
+      '## Backlog',
+      '',
+    ].join('\n'),
+  );
+
+  const started = f.run('start');
+  assert.equal(started.status, 0, started.stderr);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /- \[ \] Test \*\(in progress\)\* — `docs\/plans\/FO-Plan-Test\.plan\.md`/);
+
+  const blocked = f.run('check');
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /adw roadmap sync docs\/plans\/FO-Plan-Test\.plan\.md --done/);
+
+  const synced = f.run(
+    'roadmap',
+    ['sync', 'docs/plans/FO-Plan-Test.plan.md', '--done'],
+    [],
+    { omitPlan: true },
+  );
+  assert.equal(synced.status, 0, synced.stderr);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /- \[x\] Test — `docs\/plans\/FO-Plan-Test\.plan\.md`/);
+  assert.doesNotMatch(readFileSync(roadmapPath, 'utf8'), /Test \*\(in progress\)\*/);
+
+  const passed = f.run('check');
+  assert.equal(passed.status, 0, passed.stderr);
+  assert.match(passed.stdout, /closed out/);
+});
+
+test('roadmap matching respects path boundaries and insertion stays inside the last phase', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-sync-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  writeFileSync(roadmapPath, [
+    '## Active Milestone',
+    '### 1.0.0',
+    '#### Phase 1: Work',
+    '- [ ] Similar — `docs/plans/FO-Plan-Test.plan.md.extra`',
+    '#### Notes',
+    'Phase notes.',
+    '---',
+    '## Backlog',
+    '',
+  ].join('\n'));
+
+  syncRoadmapPlan(root, 'docs\\plans\\FO-Plan-Test.plan.md', 'Test Plan', 'in-progress');
+  const text = readFileSync(roadmapPath, 'utf8');
+  assert.match(text, /- \[ \] Similar — `docs\/plans\/FO-Plan-Test\.plan\.md\.extra`\n- \[ \] Test Plan \*\(in progress\)\* — `docs\/plans\/FO-Plan-Test\.plan\.md`\n#### Notes/);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, false);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Unlisted.plan.md', 'feature').ok, false);
+
+  writeFileSync(roadmapPath, text.replace(
+    '- [ ] Test Plan *(in progress)* — `docs/plans/FO-Plan-Test.plan.md`',
+    '- [x] Test Plan — [plan](plans/FO-Plan-Test.plan.md)',
+  ));
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'feature').ok, true);
+});
 
 test('overview command outputs table with repo branches and plans', (t) => {
   const f = fixture(t, 'status: in-progress\n');

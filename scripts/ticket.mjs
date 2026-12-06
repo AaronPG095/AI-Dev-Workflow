@@ -16,6 +16,7 @@
 //   node scripts/ticket.mjs verify [--tier fast|test|full] [--all] [--pre-push]    run configured verification command(s)
 //   node scripts/ticket.mjs ci-check --base <sha> --head <sha>                    CI: changed plans must pass check and keep every
 //                                                                                 checkbox; "no-plan" PRs must stay small
+//   node scripts/ticket.mjs roadmap [status|sync [<plan>] [--in-progress|--done]]  inspect or sync docs/ROADMAP.md
 //   node scripts/ticket.mjs ci-done  --pr-number <number>                        CI: set merged plans' Tasks to Done
 //
 // Options: --dry-run prints Notion requests instead of sending them and does not modify the plan.
@@ -73,6 +74,7 @@ import { init as initCommand } from './lib/commands/init.mjs';
 import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
+import { syncRoadmapPlan, checkRoadmapPlanSynced } from './lib/roadmap-sync.mjs';
 import {
   parseDependsOn,
   collectRepoSymbolMap as collectRepoSymbolMapBase,
@@ -258,11 +260,14 @@ const BOOLEAN_FLAGS = new Set([
   '--preserve-existing',
   '--dedupe-skills',
   '--codex',
+  '--in-progress',
+  '--done',
+  '--no-roadmap',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
   const isFleetPr = command === 'fleet' && a === '--pr';
-  if ((BOOLEAN_FLAGS.has(a) && !(a === '--branch' && command === 'wt' && rest[0] === 'new')) || isFleetPr) {
+  if ((BOOLEAN_FLAGS.has(a) && !(a === '--branch' && command === 'wt' && rest[0] === 'new') && !(a === '--done' && command === 'handoff')) || isFleetPr) {
     const rawKey = a.slice(2);
     const camel = rawKey.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     opts[rawKey] = true;
@@ -4604,6 +4609,8 @@ const commands = {
     plan.meta.worktree = basename(git(['rev-parse', '--show-toplevel']));
     if (isLocal && !plan.meta.startedAt) plan.meta.startedAt = today();
     writePlan(plan);
+    const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress');
     console.log(
       `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}`,
     );
@@ -5101,6 +5108,10 @@ const commands = {
 
   async check() {
     const plan = onePlan();
+    const roadmap = checkRoadmapPlanSynced(repoRoot, plan.rel, parsePlanTypeFromMeta(plan.meta), {
+      noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
+    });
+    if (!roadmap.ok) fail(roadmap.reason);
     const found = problems(plan);
     if (found.length)
       fail(`${plan.rel} is not closed out:\n- ${found.join('\n- ')}`);
@@ -5381,6 +5392,8 @@ const commands = {
       await closeMergedPullPlan(pr, plan, files);
       console.log(`Ticket set to Done: ${plan.meta.ticket}`);
     }
+    const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'done');
     autoCaptureBugLesson(plan);
     const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
     const rmFull = join(repoRoot, rmRel);
@@ -5430,6 +5443,8 @@ const commands = {
       const inv = runInvariants(config, repoRoot, opts.head);
       if (!inv.passed) fail(`repository invariants failed:\n- ${inv.failures.join('\n- ')}`);
     };
+    const roadmapRel = 'docs/ROADMAP.md';
+    const roadmapAtHead = git(['show', `${opts.head}:${roadmapRel}`], { allowFail: true });
     const isPlanPath = (file) => file.startsWith(`${config.plansDir}/`) &&
         file.endsWith('.plan.md') && !basename(file).startsWith('_') &&
         !file.startsWith(`${config.plansDir}/archive/`);
@@ -5529,6 +5544,11 @@ const commands = {
         base: baseline,
         head: opts.head,
       });
+      const roadmap = checkRoadmapPlanSynced(repoRoot, f, parsePlanTypeFromMeta(plan.meta), {
+        noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
+        roadmapText: roadmapAtHead,
+      });
+      if (!roadmap.ok) found.push(roadmap.reason);
       const ticket = plan.meta.ticket || '';
       const validIdentity = isLocal
         ? ticket === `local://${ticketKey(plan)}`
@@ -7597,6 +7617,33 @@ const commands = {
 
   async stats() { return statsCommand(ctx); },
   async release() { return releaseCommand(ctx); },
+  async roadmap() {
+    const subcommand = opts.files[0] || 'status';
+    const roadmapPath = join(repoRoot, 'docs/ROADMAP.md');
+    if (subcommand === 'status') {
+      if (!existsSync(roadmapPath)) return console.log('Roadmap: docs/ROADMAP.md not found.');
+      const roadmapText = readFileSync(roadmapPath, 'utf8');
+      const activeIndex = roadmapText.split(/\r?\n/).findIndex((line) => /^##\s+Active Milestone\s*$/.test(line));
+      if (activeIndex < 0) return console.log('Roadmap: no ## Active Milestone section.');
+      const lines = roadmapText.split(/\r?\n/);
+      let end = lines.length;
+      for (let i = activeIndex + 1; i < lines.length; i++) {
+        if (/^##\s+/.test(lines[i])) { end = i; break; }
+      }
+      console.log(lines.slice(activeIndex, end).join('\n'));
+      return;
+    }
+    if (subcommand !== 'sync') fail('usage: adw roadmap [status|sync [<plan>] [--in-progress|--done]]');
+    if (opts.inProgress === opts.done) fail('roadmap sync requires exactly one of --in-progress or --done');
+    const planArg = opts.files[1];
+    const plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    const state = opts.done ? 'done' : 'in-progress';
+    const title = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    const result = syncRoadmapPlan(repoRoot, plan.rel, title, state);
+    console.log(result.changed
+      ? `Roadmap synced (${state}): ${plan.rel}`
+      : `Roadmap already synced (${state}): ${plan.rel}`);
+  },
   async ready() {
     if (opts.release) {
       const plan = opts.files[0] ? readPlan(opts.files[0]) : resolveActivePlan();

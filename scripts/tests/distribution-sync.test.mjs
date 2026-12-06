@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -1067,8 +1067,11 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
     symLib.parseDependsOn({ meta: { dependsOn: 'PlanA.plan.md, PlanB.plan.md | ADW:KeyC' } }),
     ['PlanA.plan.md', 'PlanB.plan.md', 'ADW:KeyC'],
   );
-  const libMap = symLib.collectRepoSymbolMap(dirname(scripts), { filter: 'scripts/lib/' });
-  assert.equal(libMap.shownFiles, 10);
+  const symbolRoot = mkdtempSync(join(tmpdir(), 'adw-symbol-map-'));
+  t.after(() => rmSync(symbolRoot, { recursive: true, force: true }));
+  cpSync(join(scripts, 'lib'), join(symbolRoot, 'scripts/lib'), { recursive: true });
+  const libMap = symLib.collectRepoSymbolMap(symbolRoot, { filter: 'scripts/lib/' });
+  assert.equal(libMap.shownFiles, 11);
 
   // 5. workflow-manifest.json and sync.mjs --check --bundle-only .
   const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
