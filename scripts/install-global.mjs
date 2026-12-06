@@ -22,6 +22,7 @@ const WORKFLOW_SKILLS = [
   'takeover',
   'fleet-rollout',
   'milestone-planner',
+  'recursive-improve',
 ];
 const home = homedir();
 const SKILL_ROOTS = [
