@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Efficiency V2 Turn1 Floor
 ticket: local://ADW:ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 01a24c68-cd07-7b12-8247-79177953bc31
 baseBranch: main
 reviewFingerprint: 7486562afda3dcd609af7a862e2de8bb32b0149a4c8f7bf43509572384599086
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/91
 ---
 # Codex Efficiency V2 Turn1 Floor
 
