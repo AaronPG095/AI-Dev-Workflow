@@ -62,6 +62,8 @@ The seven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/ski
 
 ## 60-Second Quickstart (Adopt in Any Repository)
 
+With the global CLI installed, run `adw init` from inside the target Git repository. It configures Universal Mode, creates the editor bridges and a starter `docs/ROADMAP.md`, and installs the pre-commit and pre-push hooks. Use `adw init --prefix FO --tools none` to initialize with a specific prefix and skip tool selection.
+
 Adopt the full token-lean AI development workflow into any git repository with a single command:
 
 ### macOS / Linux / WSL
@@ -213,6 +215,12 @@ AI-Dev-Workflow/
 ---
 ## CLI Reference (`scripts/ticket.mjs`)
 
+```sh
+adw init [--prefix <PREFIX>] [--tools <csv|all|none>] [--non-interactive]
+```
+
+`init` derives an uppercase ticket prefix from the repository folder on first setup. `--prefix` sets or updates the prefix. Reruns preserve the existing roadmap and Git hooks. `--tools` accepts a comma-separated list of tool slugs or names, `all`, or `none` and records the selection as `adjacentTools` in `scripts/ticket.config.json`. The interactive prompt shows detected tools. With `--non-interactive` or piped input, omitting `--tools` prints a picker with commands to run later.
+
 Requires **Node.js 22+**. When `<plan>` is omitted on a feature branch, `ticket.mjs` automatically resolves the active plan for the current branch.
 
 `blueprint` and `adr` use the repository's `docs/architecture/_BLUEPRINT.template.md` and `docs/decisions/_ADR.template.md` when present. The workflow bundle copies both templates. The blueprint includes a Mermaid diagram, PR slice table, invariants, and a place to quote approval. The ADR includes context, an options table, the decision, and consequences.
@@ -354,7 +362,7 @@ node scripts/ticket.mjs exec "git status --short"
 
 # Install, check, or remove the pre-push hook or opt-in AI client runtime hooks (.claude/settings.json -> scripts/hooks/adw-hook.mjs)
 node scripts/ticket.mjs hook install
-node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet]
+node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet] [--preserve-existing]
 
 # 7. Optional Agentic Engine (Levels A, B, C)
 # Level A: Get the next unticked step, verify command, and retry budget
@@ -492,6 +500,8 @@ node scripts/sync.mjs --all-known --universal
 ```
 
 Both installers and `sync.mjs` use the same versioned manifest. Remote sync resolves its ref to one Git commit before loading files. Use `--branch <commit-sha>` for an exact release. Existing `scripts/ticket.config.json` files are preserved. To upgrade an older copy without the manifest, run the current installer from GitHub in the target repo.
+
+`adw init` uses `sync.mjs --universal --bootstrap` to preserve existing files at vendored workflow paths and `hook install --preserve-existing` to install missing hooks in the target repository or its Git metadata directory.
 
 Full sync generates `.cursor/rules/adw-workflow.mdc` with `alwaysApply: true` and adds a pointer to `.github/copilot-instructions.md`, preserving existing Copilot instructions. Both point to `AGENTS.md`. With no target, `--ensure-bridges` selects the current repository for a full sync and requires its workflow config.
 

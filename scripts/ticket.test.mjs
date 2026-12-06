@@ -21,6 +21,121 @@ import { spawnSync, execFileSync } from 'node:child_process';
 const scripts = dirname(fileURLToPath(import.meta.url));
 const url = 'https://www.notion.so/00000000000000000000000000000001';
 
+function emptyGitRepo(root) {
+  mkdirSync(join(root, '.git', 'objects'), { recursive: true });
+  mkdirSync(join(root, '.git', 'refs'));
+  writeFileSync(join(root, '.git', 'HEAD'), 'ref: refs/heads/main\n');
+}
+
+test('adw init bootstraps Universal repositories idempotently and keeps explicit tool selection', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'adw-init-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = join(dir, 'long-repo-name');
+  const subdir = join(root, 'src');
+  const home = join(dir, 'home');
+  emptyGitRepo(root);
+  mkdirSync(subdir);
+  mkdirSync(join(home, '.gemini', 'config'), { recursive: true });
+  mkdirSync(join(home, '.codex'));
+  writeFileSync(join(home, '.gemini/config/mcp_config.json'), '{"mcpServers":{"context-gatekeeper":{}}}');
+  writeFileSync(join(home, '.codex/config.toml'), '[mcp_servers.mcp-audit]\ncommand = "mcp-audit"\n');
+  mkdirSync(join(dir, 'Local-LLM-Router-Proxy'));
+  const run = (args = [], launcher = 'adw.mjs') => spawnSync(
+    process.execPath, [join(scripts, launcher), 'init', ...args], {
+      cwd: subdir, encoding: 'utf8',
+      env: { ...process.env, ADW_GLOBAL: '', ADW_REPO_ROOT: '', HOME: home, USERPROFILE: home, CODEX_HOME: '' },
+    },
+  );
+  const first = run(['--prefix', 'TEST', '--tools', 'MCP-Audit,adw-mcp']);
+  assert.equal(first.status, 0, first.stderr);
+  const read = (file) => readFileSync(join(root, file), 'utf8');
+  const configFile = 'scripts/ticket.config.json';
+  const config = JSON.parse(read(configFile));
+  assert.equal(config.prefix, 'TEST');
+  assert.equal(config.mode, 'universal');
+  assert.deepEqual(config.adjacentTools, ['mcp-audit', 'adw-mcp']);
+  assert.match(read('AGENTS.md'), /TEST-Plan-/);
+  assert.match(read('CLAUDE.md'), /^@AGENTS\.md/);
+  assert.match(read('.cursor/rules/adw-workflow.mdc'), /AGENTS\.md/);
+  assert.match(read('.github/copilot-instructions.md'), /AGENTS\.md/);
+  assert.match(read('docs/ROADMAP.md'), /^# TEST Product & Release Roadmap/);
+  assert.match(read('docs/ROADMAP.md'), /## Active Milestone/);
+  assert.match(read('.git/hooks/pre-commit'), /AI-Dev-Workflow pre-commit hook/);
+  assert.match(read('.git/hooks/pre-push'), /adw verify --pre-push/);
+  const trackedOutputs = ['AGENTS.md', 'CLAUDE.md', configFile, '.git/hooks/pre-commit', '.git/hooks/pre-push'];
+  writeFileSync(join(root, '.git/hooks/pre-commit'), '#!/bin/sh\n# Repo-owned hook\n');
+  mkdirSync(join(root, 'scripts/lib'));
+  writeFileSync(join(root, 'scripts/lib/repo-module.mjs'), '// Repo-owned library\n');
+  writeFileSync(join(root, '.github/workflows/plan-check.yml'), 'name: Repo-owned workflow\n');
+  writeFileSync(join(root, '.cursor/rules/adw-workflow.mdc'), 'Repo-owned cursor instructions\n');
+  const original = trackedOutputs.map(read);
+  writeFileSync(join(root, 'docs/ROADMAP.md'), '# Custom roadmap\n');
+  const second = run(['--non-interactive']);
+  assert.equal(second.status, 0, second.stderr);
+  assert.deepEqual(trackedOutputs.map(read), original);
+  assert.equal(read('docs/ROADMAP.md'), '# Custom roadmap\n');
+  assert.equal(read('scripts/lib/repo-module.mjs'), '// Repo-owned library\n');
+  assert.equal(read('.github/workflows/plan-check.yml'), 'name: Repo-owned workflow\n');
+  assert.match(read('.cursor/rules/adw-workflow.mdc'), /^Repo-owned cursor instructions[\s\S]+AGENTS\.md/);
+  assert.ok(!existsSync(join(root, '.agents')));
+  assert.ok(!existsSync(join(root, '.claude')));
+  for (const name of ['Context-Gatekeeper-MCP', 'Local-LLM-Router-Proxy', 'MCP-Audit']) {
+    assert.match(second.stdout, new RegExp(`${name}[^\\r\\n]+\\bdetected\\b`, 'i'));
+    assert.doesNotMatch(second.stdout, new RegExp(`${name}[^\\r\\n]+not detected`, 'i'));
+  }
+  assert.match(second.stdout, /Durable-Workflow-Engine[^\r\n]+not detected/i);
+  assert.match(second.stdout, /adw init --tools context-gatekeeper/);
+  const none = run(['--prefix', 'NEW', '--tools', 'none'], 'ticket.mjs');
+  assert.equal(none.status, 0, none.stderr);
+  assert.deepEqual(JSON.parse(read(configFile)).adjacentTools, []);
+  assert.match(read('AGENTS.md'), /NEW-Plan-/);
+  assert.equal(read('docs/ROADMAP.md'), '# Custom roadmap\n');
+  const all = run(['--tools', 'all']);
+  assert.equal(all.status, 0, all.stderr);
+  assert.equal(JSON.parse(read(configFile)).adjacentTools.length, 5);
+});
+
+test('adw init derives a prefix and offers the picker without persisting an unanswered selection', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'adw-init-prefix-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const root = join(dir, 'demo');
+  emptyGitRepo(root);
+  const result = spawnSync(process.execPath, [join(scripts, 'adw.mjs'), 'init'], { cwd: root, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /adw init --tools none/);
+  const config = JSON.parse(readFileSync(join(root, 'scripts/ticket.config.json'), 'utf8'));
+  assert.equal(config.prefix, 'DEMO');
+  assert.equal(config.adjacentTools, undefined);
+});
+
+test('session-start shows bootstrap notice only for unconfigured git repositories without Development process', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'adw-bootstrap-notice-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = () => spawnSync(process.execPath, [join(scripts, 'hooks/adw-hook.mjs'), 'session-start'], { cwd: root, encoding: 'utf8' });
+  const outsideGit = run();
+  assert.equal(outsideGit.status, 0);
+  assert.equal(outsideGit.stdout, '');
+  emptyGitRepo(root);
+  const hook = run();
+  assert.equal(hook.status, 0, hook.stderr);
+  assert.match(hook.stdout, /ADW Bootstrap Notice/);
+  assert.match(hook.stdout, /adw init/);
+  for (const name of ['Context-Gatekeeper-MCP', 'Local-LLM-Router-Proxy', 'MCP-Audit', 'Durable-Workflow-Engine', 'adw-mcp']) {
+    assert.ok(hook.stdout.includes(name), name);
+  }
+  writeFileSync(join(root, 'AGENTS.md'), '## Development process\nConfigured\n');
+  const bridged = run();
+  assert.equal(bridged.status, 0);
+  assert.equal(bridged.stdout, '');
+  rmSync(join(root, 'AGENTS.md'));
+  mkdirSync(join(root, 'scripts'));
+  writeFileSync(join(root, 'scripts/ticket.config.json'), '{"tracker":"local"}');
+  const configured = run();
+  assert.equal(configured.status, 0);
+  assert.match(configured.stdout, /Active plan:/);
+  assert.doesNotMatch(configured.stdout, /ADW Bootstrap Notice/);
+});
+
 const defaultNotionConfig = {
   prefix: 'FO',
   dataSourceId: '00000000-0000-0000-0000-000000000001',
@@ -3291,7 +3406,7 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
       'log', 'handoff', 'resume', 'pack', 'review', 'check', 'lint', 'ship', 'pr', 'merge', 'done',
       'overview', 'hook', 'adr', 'exec', 'wt', 'recall', 'archive', 'doctor', 'verify',
       'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint', 'takeover',
-      'ready', 'map', 'route', 'model-check', 'open',
+      'ready', 'map', 'route', 'model-check', 'open', 'init',
     ].join(' '),
   );
   writeFileSync(join(f.root, 'package.json'), JSON.stringify({ name: 'test', dependencies: {} }));
