@@ -110,7 +110,7 @@ Trivial changes (`<= 40` changed lines, no new files in the main source folder, 
    # Or dual-pass review from a second model:
    node scripts/ticket.mjs review --agent <client> --standards pass --spec pass --summary "<findings>"
    ```
-6. **Finish (`check`, `ship`, `merge`)** — Verify close-out and working-tree hygiene with `node scripts/ticket.mjs check [--strict]`, open the PR, and link it via `node scripts/ticket.mjs ship --pr <url>` (or run `node scripts/ticket.mjs pr [--verify] [--auto] [--draft]`). Once approved, run `node scripts/ticket.mjs merge [<plan>]` to merge via `gh pr merge` and close out the Notion Task locally with zero GitHub Actions minutes (or let `ticket-done.yml` close it on merge). `plan-check.yml` skips Draft PRs (`draft == false`, re-triggering on `ready_for_review`), skips redundant `ticket.test.mjs` CI runs when `ciSkipTicketTests: true` in the base config, and evaluates committed PR files with the base branch's validator.
+6. **Finish (`check`, `ship`, `merge`)** — Verify close-out and working-tree hygiene with `node scripts/ticket.mjs check [--strict]`, open the PR, and link it via `node scripts/ticket.mjs ship --pr <url>` (or run `node scripts/ticket.mjs pr [--verify] [--auto] [--draft]`). Once approved, run `node scripts/ticket.mjs merge [<plan>]` to merge via `gh pr merge` and close out the Notion Task locally with zero GitHub Actions minutes (or let `ticket-done.yml` close it on merge). `plan-check.yml` skips Draft PRs (`draft == false`, re-triggering on `ready_for_review`), skips redundant ticket CLI test runs when `ciSkipTicketTests: true` in the base config, and evaluates committed PR files with the base branch's validator.
 
 Stage new files before preparing a review. The review records a fingerprint of the diff and plan requirements. Code or requirement edits require a new review. PR linking and progress log updates preserve the fingerprint. `requireReview` defaults to `true` and `allowSelfReview` defaults to `false` (require an independent `--agent` or `--reviewer-id <subagent-id>`). When adopting an older plan that lacks its implementing `agent`, restore the actual client in the plan before recording review.
 
@@ -200,7 +200,8 @@ AI-Dev-Workflow/
 │   ├── mcp/adw-mcp.mjs           # Thin stdio MCP server
 │   ├── adw.mjs                   # Universal CLI entry point
 │   ├── ticket.mjs                # Zero-dependency workflow CLI (Node 22+)
-│   ├── ticket.test.mjs           # Hermetic node:test suite
+│   ├── tests/                    # Hermetic node:test suites and shared fixtures
+│   ├── ticket.test.mjs           # Compatibility entry point for older test commands
 │   ├── workflow-manifest.json    # Files and templates distributed to repositories
 │   ├── sync.mjs                  # Local, remote, and Universal Mode sync
 │   ├── install-global.mjs        # Global `adw` and MCP installation
@@ -402,7 +403,7 @@ node scripts/ticket.mjs release closeout <version> [--branch]
 node scripts/ticket.mjs release init [--force]
 
 # Run the hermetic test suite
-node --test scripts/ticket.test.mjs
+node --test scripts/tests/*.test.mjs
 ```
 
 Wave uses Git's registered worktrees. A worker owns its plan after creation, and rerunning spawn preserves its progress. Dry runs leave the repository and worktrees untouched. Prune considers clean, unlocked, inactive worktrees under the primary checkout's `.worktrees` directory.
@@ -429,7 +430,7 @@ The adjacent `receipt` object records requested role/model/reasoning, escalation
 
 1. **Discover candidates when due.** With a configured Codex model profile and `--client codex`, `prime` and `resume` show a due hint if at least seven days have passed since the last successful check, or if local state is unavailable. Codex checks for new usable models, changed rates, and retirements alongside the current task. It reports actionable changes and runs `node scripts/ticket.mjs model-check --complete` after all sources were checked successfully. The OS temporary directory holds the timestamp, shared by worktrees in the same clone. A failed lookup leaves the check due for the next startup. [Codex changelog](https://learn.chatgpt.com/docs/changelog) · [Codex pricing](https://learn.chatgpt.com/docs/pricing#token-rates) · [OpenAI API deprecations](https://developers.openai.com/api/docs/deprecations)
 2. **Evaluate by role.** Set a quality bar and spend budget before running the candidate and incumbent on the same representative tasks, with the same context, checks, and speed. Score plans against requirements, implementations against acceptance tests, and reviews against known findings and false positives. Record evidence, latency, and cost per accepted result including retries. Use measured usage where available and label estimates with their billing basis. API prices and included Codex allowance are distinct measures.
-3. **Promote through a PR.** Choose a candidate if it meets the quality bar at lower cost or improves quality within the role's budget. Keep the current route when evidence is inconclusive. Update the affected role or escalation in the runtime config, example config, and starter manifest, preserving downstream overrides. Include the old and new routes, evaluation results, and a live client smoke test. Run `node --test scripts/ticket.test.mjs` and obtain independent review before merging.
+3. **Promote through a PR.** Choose a candidate if it meets the quality bar at lower cost or improves quality within the role's budget. Keep the current route when evidence is inconclusive. Update the affected role or escalation in the runtime config, example config, and starter manifest, preserving downstream overrides. Include the old and new routes, evaluation results, and a live client smoke test. Run `node --test scripts/tests/*.test.mjs` and obtain independent review before merging.
 4. **Roll back on regression.** Restore the previous route from the promotion PR if verification quality drops, usage exceeds the role's budget, or the client stops supporting the route. If a retirement prevents rollback, qualify a supported route using the same checks.
 
 ---

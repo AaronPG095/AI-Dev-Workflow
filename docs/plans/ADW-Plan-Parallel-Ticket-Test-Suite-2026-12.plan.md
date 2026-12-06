@@ -1,7 +1,7 @@
 ---
 title: Plan - Refactor: Parallel Ticket Test Suite
 ticket: local://ADW:ADW-Plan-Parallel-Ticket-Test-Suite-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Parallel-Ticket-Test-Suite-2026-12
 agent: Codex
+branch: perf/parallel-ticket-tests
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-06
 ---
 # Parallel Ticket Test Suite
 
@@ -28,14 +31,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: Shared test helpers live in `scripts/tests/helpers.mjs` and all 115 existing tests are split across `scripts/tests/*.test.mjs` with zero dropped or skipped assertions.
-- [ ] AC2: `node --test scripts/tests/*.test.mjs` passes 100% (115/115) in significantly less wall-clock time than 279s.
-- [ ] AC3: `.github/workflows/ci.yml`, `package.json`, `scripts/ticket.config.json`, `scripts/workflow-manifest.json`, and `README.md` are updated and `node scripts/sync.mjs --check --bundle-only .` exits 0.
+- [x] AC1: Shared test helpers live in `scripts/tests/helpers.mjs` and all 115 existing tests are split across `scripts/tests/*.test.mjs` with zero dropped or skipped assertions. verified(inspect): All 115 registered callbacks match; six suites and shared helpers are present, CI and verification use the glob, package.json has no test script, and the bundle check passed.
+- [x] AC2: `node --test scripts/tests/*.test.mjs` passes 100% (115/115) in significantly less wall-clock time than 279s. verified(test): node --test scripts/tests/*.test.mjs passed 115/115 with zero skips in 87.0s; node scripts/sync.mjs --check --bundle-only . exited 0.
+- [x] AC3: `.github/workflows/ci.yml`, `package.json`, `scripts/ticket.config.json`, `scripts/workflow-manifest.json`, and `README.md` are updated and `node scripts/sync.mjs --check --bundle-only .` exits 0. verified(inspect): All 115 registered callbacks match; six suites and shared helpers are present, CI and verification use the glob, package.json has no test script, and the bundle check passed.
 
 ## Steps
 
-- [ ] Delegate splitting `scripts/ticket.test.mjs` into `scripts/tests/*.test.mjs` + config/CI/manifest updates to `codex exec --sandbox workspace-write -` (AC1, AC3)
-- [ ] Verify `node --test scripts/tests/*.test.mjs` (115/115 pass + timing) and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3)
+- [x] Delegate splitting `scripts/ticket.test.mjs` into `scripts/tests/*.test.mjs` + config/CI/manifest updates to `codex exec --sandbox workspace-write -` (AC1, AC3) verified(inspect): All 115 registered callbacks match; six suites and shared helpers are present, CI and verification use the glob, package.json has no test script, and the bundle check passed.
+- [x] Verify `node --test scripts/tests/*.test.mjs` (115/115 pass + timing) and `node scripts/sync.mjs --check --bundle-only .` (AC2, AC3) verified(test): node --test scripts/tests/*.test.mjs passed 115/115 with zero skips in 87.0s; node scripts/sync.mjs --check --bundle-only . exited 0.
 - [ ] Run independent read-only Codex review, stamp `review`, and `check` (AC1, AC2, AC3)
 
 ## Risks
@@ -53,3 +56,4 @@ Aaron's approval: "Do all. Feel free to use Codex usage."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-06 17:17 UTC, Codex (handoff): Done: Six parallel suites implemented and independently reviewed with warnings. All 115 tests passed in 87.0s and the bundle check passed.; Next: Stamp the independent review and run close-out once staging is authorized.; Open: Review stamp requires staging the seven new files. Current scope forbids Git writes. Legacy shim preserves downstream commands and overlaps bare test discovery.; Tree: 10 dirty file(s)

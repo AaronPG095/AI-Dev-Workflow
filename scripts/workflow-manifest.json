@@ -10,6 +10,13 @@
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/codex-support-routing.mjs",
     "scripts/ticket.test.mjs",
+    "scripts/tests/commands.test.mjs",
+    "scripts/tests/distribution-sync.test.mjs",
+    "scripts/tests/fleet-worktrees.test.mjs",
+    "scripts/tests/helpers.mjs",
+    "scripts/tests/plans-workflow.test.mjs",
+    "scripts/tests/quality-gates.test.mjs",
+    "scripts/tests/ticket-lifecycle.test.mjs",
     "scripts/hooks/adw-hook.mjs",
     "scripts/sync.mjs",
     "scripts/sync-repos.ps1",
@@ -116,7 +123,7 @@
         "\\bghp_[A-Za-z0-9]{20,}",
         "\\bgithub_pat_[A-Za-z0-9_]{20,}"
       ],
-      "excludePaths": ["scripts/ticket.test.mjs", "scripts/ticket.config.json"]
+      "excludePaths": ["scripts/tests/quality-gates.test.mjs", "scripts/ticket.config.json"]
     },
     "appetite": {
       "S": { "maxLines": 150, "maxFiles": 5 },

@@ -3,7 +3,7 @@
 Canonical source for the shared, token-lean AI development workflow (plan, ticket, implement, single-pass review, close-out gate) used across repositories and AI clients (Claude Code, Codex, Gemini/Antigravity, Cursor).
 
 - Zero external npm dependencies; runs on Node.js 22+.
-- Verify changes to `scripts/ticket.mjs` with `node --test scripts/ticket.test.mjs`.
+- Verify changes to `scripts/ticket.mjs` with `node --test scripts/tests/*.test.mjs`.
 - Keep `.agents/skills/` and `.claude/skills/` identical.
 - Always keep `README.md` updated with newly introduced CLI commands, flags, and configuration features.
 - Never commit private Notion tokens or personal workspace UUIDs; keep public defaults in `scripts/ticket.config.json` and `ticket.config.example.json`.

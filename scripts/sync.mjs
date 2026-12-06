@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cross-platform multi-repo workflow sync and drift checker (Windows, macOS, Linux).
-// Syncs ticket.mjs, ticket.test.mjs, skills, plan template, GitHub workflows, PR template,
+// Syncs ticket.mjs, ticket tests, skills, plan template, GitHub workflows, PR template,
 // and the "## Development process" section of AGENTS.md plus agent instruction bridges.
 //
 // Usage:
@@ -353,11 +353,17 @@ async function sync() {
       const claude = readNorm(join(repo, 'CLAUDE.md')) || '';
       compare('CLAUDE.md', patchClaudeMd(claude));
       if (opts.bootstrap) continue;
+      const hasTestDirectory = ['scripts', 'scripts/tests'].every((path) =>
+        lstatSync(join(repo, path), { throwIfNoEntry: false })?.isDirectory());
+      const vendoredTests = hasTestDirectory
+        ? manifest.copy.filter((path) => /^scripts\/tests\/[^/]+$/.test(path))
+        : [];
       for (const rel of [
         'scripts/adw.mjs',
         'scripts/ticket.mjs',
         'scripts/sync.mjs',
         'scripts/ticket.test.mjs',
+        ...vendoredTests,
         'scripts/adw-hook.mjs',
         'scripts/workflow-manifest.json',
         'scripts/lib',
@@ -379,7 +385,7 @@ async function sync() {
         '.claude/skills/recursive-improve',
       ]) {
         const full = join(repo, rel);
-        if (rel === 'scripts/adw.mjs') {
+        if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }
