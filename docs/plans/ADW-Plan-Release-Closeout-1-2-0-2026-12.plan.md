@@ -14,6 +14,11 @@ agent: Codex
 branch: release/1.2.0
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-06
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: 01a24c80-f767-7900-ac1d-23e2bf78d803
+baseBranch: main
+reviewFingerprint: 5944a490318414a2a22793d6e924c4ccce39f48503d8ae745d3d823ed17f6883
 ---
 # Release Closeout 1.2.0
 
@@ -55,3 +60,4 @@ Aaron's approval: "Do all."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-06 17:58 UTC, Codex (review: pass): 1.2.0 moved under Shipped Milestones and plan path fixed; CHANGELOG, ticket.config.json, and sync check verified [reviewer: 01a24c80-f767-7900-ac1d-23e2bf78d803]
