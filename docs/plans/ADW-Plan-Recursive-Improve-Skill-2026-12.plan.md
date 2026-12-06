@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Recursive Improve Skill
 ticket: local://ADW:ADW-Plan-Recursive-Improve-Skill-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: fd21b8b3-f592-4ad7-ade2-12bacfbcf5f6
 baseBranch: main
 reviewFingerprint: 1fe6585da03617dc2a1c7d2145de08aaa1f636f2fb967be24e93299799e766ad
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/88
 ---
 # Recursive Improve Skill
 
