@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Loop Preview
 ticket: local://ADW:ADW-Plan-Roadmap-Loop-Preview-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-loop-preview
 baseBranch: main
 reviewFingerprint: 0211e0bfd1b166373ae7ac34fb4ac1ac0c5b7b323ac0602dda0fad054b78b404
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/99
 ---
 # Roadmap Loop Preview
 
