@@ -31,9 +31,9 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/ROADMAP.md` marks `1.0.0` Shipped and promotes `1.1.0` to Active Milestone.
-- [ ] AC2: `node scripts/ticket.mjs release closeout 1.0.0` updates `CHANGELOG.md` and `scripts/ticket.config.json` cleanly.
-- [ ] AC3: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `docs/ROADMAP.md` marks `1.0.0` Shipped and promotes `1.1.0` to Active Milestone. verified: 1.0.0 moved to Shipped, 1.1.0 promoted to Active in docs/ROADMAP.md
+- [x] AC2: `node scripts/ticket.mjs release closeout 1.0.0` updates `CHANGELOG.md` and `scripts/ticket.config.json` cleanly. verified: CHANGELOG.md and scripts/ticket.config.json updated to 1.0.0 / 1.1.0
+- [x] AC3: `node --test scripts/ticket.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass. verified: 112/112 tests pass; sync.mjs --check --bundle-only . exits 0
 
 ## Steps
 
