@@ -88,7 +88,11 @@ const command = ({ audit: 'codex-audit', loop: 'roadmap', improve: 'improve' })[
 if (requestedCommand === 'loop') {
   const value = rest[0];
   rest.unshift('loop');
-  if (value === 'quota') rest.splice(1, 1, '--run', '--until', 'codex-quota');
+  if (value === 'quota') {
+    const provider = rest[2] && !rest[2].startsWith('-') ? rest[2] : 'codex';
+    if (provider !== 'codex') fail(`unknown quota provider "${provider}" (expected codex)`);
+    rest.splice(1, rest[2] === 'codex' ? 2 : 1, '--run', '--until', 'codex-quota');
+  }
   else if (value && /^\d+$/.test(value)) rest.splice(1, 1, '--run', '--max', value);
   else if (!value) rest.push('--dry-run');
 }
