@@ -1,7 +1,7 @@
 ---
 title: Plan - Bug: Fix Loop Quota And Release Roadmap Check
 ticket: local://ADW:ADW-Plan-Fix-Loop-Quota-And-Release-Roadmap-Check-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Fix-Loop-Quota-And-Release-Roadmap-Check-2026-12
 agent: Gemini
+branch: fix/loop-quota-codex
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Fix Loop Quota And Release Roadmap Check
 
@@ -40,12 +43,12 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `adw loop quota codex` maps to `roadmap loop --run --until codex-quota` and `README.md` is updated (`T1.5` passes).
-- [ ] AC2: `checkRoadmapPlanSynced` returns `{ ok: true }` for `Process` plans checked off `[x]` in `docs/ROADMAP.md`.
+- [x] AC1: `adw loop quota codex` maps to `roadmap loop --run --until codex-quota` and `README.md` is updated (`T1.5` passes). verified: adw loop quota codex implemented and T1.5 passes
+- [x] AC2: `checkRoadmapPlanSynced` returns `{ ok: true }` for `Process` plans checked off `[x]` in `docs/ROADMAP.md`. verified: checkRoadmapPlanSynced allows [x] Process closeout plans
 
 ## Steps
 
-- [ ] Update `scripts/lib/roadmap-sync.mjs` and verify `T1.5` + `commands.test.mjs` (AC1, AC2)
+- [x] Update `scripts/lib/roadmap-sync.mjs` and verify `T1.5` + `commands.test.mjs` (AC1, AC2) verified: completed
 
 ## Risks
 
