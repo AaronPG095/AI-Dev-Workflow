@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Ratchet Gate
 ticket: local://ADW:ADW-Plan-Ratchet-Gate-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-ratchet
 baseBranch: main
 reviewFingerprint: c9fe84765b1696405f6ad9efe23156641128a524e831af1a3e30f28604af43c7
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/106
 ---
 # Ratchet Gate
 
