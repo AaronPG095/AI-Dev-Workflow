@@ -9,7 +9,7 @@ const workflowRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const protocolVersion = '2024-11-05';
 
 const tools = [
-  tool('adw_status', 'Inspect or resume the workflow state.', ['prime', 'resume', 'takeover', 'doctor', 'stats', 'overview'], {
+  tool('adw_status', 'Inspect or resume the workflow state.', ['prime', 'resume', 'takeover', 'doctor', 'stats', 'overview', 'codex_audit', 'eval'], {
     plan: string('Plan path or identifier'), args: rawArgs(),
   }),
   tool('adw_plan', 'Create, manage, or inspect a workflow plan.', ['new', 'create', 'start', 'lint', 'blueprint', 'adr', 'ready'], {
@@ -24,7 +24,7 @@ const tools = [
   tool('adw_ship', 'Check, open, link, or merge a workflow pull request.', ['check', 'pr', 'ship', 'merge'], {
     plan: string('Plan path'), prUrl: string('Pull request URL for ship'), args: rawArgs(),
   }),
-  tool('adw_roadmap', 'Inspect or update the release roadmap.', ['init', 'status', 'notes', 'closeout'], {
+  tool('adw_roadmap', 'Inspect or update the release roadmap.', ['init', 'status', 'notes', 'closeout', 'roadmap_status', 'loop'], {
     version: string('Release version'), write: { type: 'boolean', description: 'Write generated release notes' }, args: rawArgs(),
   }),
 ];
@@ -75,13 +75,20 @@ function addFlag(argv, name, value) {
 function buildCommand(name, input) {
   const { action, plan, topic, target, version } = input;
   const argv = [];
-  let command = action;
+  let command = action === 'codex_audit' ? 'codex-audit' : action;
   if (topic && ['new', 'blueprint', 'adr'].includes(action)) argv.push(topic);
   if (plan && !['new', 'adr'].includes(action)) argv.push(plan);
   if (name === 'adw_roadmap') {
-    command = 'release';
-    argv.push(action);
-    if (version) argv.push(version);
+    if (action === 'roadmap_status') {
+      command = 'roadmap';
+      argv.push('status');
+    } else if (action === 'loop') {
+      command = 'loop';
+    } else {
+      command = 'release';
+      argv.push(action);
+      if (version) argv.push(version);
+    }
   }
   if (target && ['tick', 'defer'].includes(action)) argv.push('--target', target);
 
