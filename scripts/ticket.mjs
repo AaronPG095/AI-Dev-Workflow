@@ -83,7 +83,15 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workflowRoot = resolve(here, '..');
-const [command, ...rest] = process.argv.slice(2);
+const [requestedCommand, ...rest] = process.argv.slice(2);
+const command = ({ audit: 'codex-audit', loop: 'roadmap', improve: 'improve' })[requestedCommand] || requestedCommand;
+if (requestedCommand === 'loop') {
+  const value = rest[0];
+  rest.unshift('loop');
+  if (value === 'quota') rest.splice(1, 1, '--run', '--until', 'codex-quota');
+  else if (value && /^\d+$/.test(value)) rest.splice(1, 1, '--run', '--max', value);
+  else if (!value) rest.push('--dry-run');
+}
 const usesRepoConfig = !['init', 'codex-audit'].includes(command);
 function resolveRepoRoot() {
   if (!usesRepoConfig) return workflowRoot;
@@ -3299,6 +3307,19 @@ const commands = {
   },
 
   async 'codex-audit'() { return codexAudit(ctx); },
+  async improve() {
+    console.log('Recursive Improve orientation:');
+    await takeover(ctx);
+    const roadmapPath = join(repoRoot, 'docs/ROADMAP.md');
+    const statusCommand = existsSync(roadmapPath) ? commands.roadmap : commands.ready;
+    if (statusCommand === commands.roadmap) {
+      opts.files = ['status'];
+      await statusCommand();
+    } else {
+      await statusCommand();
+    }
+    console.log('Run the recursive-improve skill at slice, phase, milestone, or initiative scope.');
+  },
   async route() {
     const routeValueFlags = ['--client', '--role', '--file', '--task-name', '--reason'];
     for (const flag of routeValueFlags) {

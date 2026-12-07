@@ -45,6 +45,8 @@
     ".claude/skills/milestone-planner/SKILL.md",
     ".agents/skills/recursive-improve/SKILL.md",
     ".claude/skills/recursive-improve/SKILL.md",
+    ".agents/skills/era-architect/SKILL.md",
+    ".claude/skills/era-architect/SKILL.md",
     ".agents/skills/takeover/SKILL.md",
     ".claude/skills/takeover/SKILL.md",
     ".agents/skills/agentic-workflow/references/level-a.md",

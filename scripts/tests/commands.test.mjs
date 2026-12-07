@@ -8,6 +8,46 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger } from '../lib/roadmap-loop.mjs';
 
+test('adw loop previews the roadmap queue by default', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), [
+    '# Roadmap', '', '## Active Milestone', '', '### 1.0', '',
+    '#### Phase 1: Work', '- [ ] Example — `docs/plans/FO-Plan-Test.plan.md`', '',
+  ].join('\n'));
+  const result = f.run('loop', [], [], { omitPlan: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Roadmap Loop Preview/);
+  assert.match(result.stdout, /FO-Plan-Test\.plan\.md/);
+  assert.doesNotMatch(result.stdout, /Roadmap Loop progress/);
+});
+
+test('adw audit --json aliases codex-audit', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
+  const codexHome = join(f.root, '.codex-home');
+  mkdirSync(codexHome, { recursive: true });
+  writeFileSync(join(codexHome, 'config.toml'), 'model = "fixture-model"\n');
+  const result = f.run('audit', ['--json'], [], {
+    omitPlan: true,
+    envOverrides: { CODEX_HOME: codexHome },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout, /unknown command/);
+  assert.doesNotThrow(() => JSON.parse(result.stdout));
+});
+
+test('adw improve prints takeover, roadmap status, and recursive-improve scopes', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), [
+    '# Roadmap', '', '## Active Milestone', '', '### 1.0', '',
+    '#### Phase 1: Work', '- [ ] Example', '',
+  ].join('\n'));
+  const result = f.run('improve', [], [], { omitPlan: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Recursive Improve orientation/);
+  assert.match(result.stdout, /Active Milestone/);
+  assert.match(result.stdout, /recursive-improve.*slice, phase, milestone, or initiative scope/);
+});
+
 test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-success-'));
   const worktreePath = join(root, '.worktrees', 'test');

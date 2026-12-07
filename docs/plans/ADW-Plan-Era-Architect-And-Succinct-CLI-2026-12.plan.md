@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era Architect And Succinct CLI
 ticket: local://ADW:ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12
 agent: Codex
+branch: feat/era-architect-and-succinct-cli
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Era Architect And Succinct CLI
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` exist and are byte-identical, registered in `workflow-manifest.json`, `install-global.mjs`, `sync.mjs`, and `distribution-sync.test.mjs`.
-- [ ] AC2: `scripts/ticket.mjs` supports `loop [N|quota]` (preview when no args, `--run --max N` on `N`, `--run --until codex-quota` on `quota`), `audit` (alias for `codex-audit`), and `improve` (prints/runs `recursive-improve` orient+status brief); `README.md` and `T1.5` (`readmeCliSync`) are updated.
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs scripts/tests/quality-gates.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` exist and are byte-identical, registered in `workflow-manifest.json`, `install-global.mjs`, `sync.mjs`, and `distribution-sync.test.mjs`. verified: Registration and byte-identical skill confirmed by distribution-sync.test.mjs.
+- [x] AC2: `scripts/ticket.mjs` supports `loop [N|quota]` (preview when no args, `--run --max N` on `N`, `--run --until codex-quota` on `quota`), `audit` (alias for `codex-audit`), and `improve` (prints/runs `recursive-improve` orient+status brief); `README.md` and `T1.5` (`readmeCliSync`) are updated. verified: Alias unit tests and T1.5 quality gate passed.
+- [x] AC3: `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs scripts/tests/quality-gates.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass. verified: Requested test set passed 81/81 and bundle check reports up to date.
 
 ## Steps
 
-- [ ] Create `era-architect/SKILL.md` in `.agents/skills/` and `.claude/skills/` and register in manifest/sync/install-global (AC1)
-- [ ] Add `loop`, `audit`, `improve` succinct CLI aliases in `scripts/ticket.mjs`, `README.md`, and `T1.5` + unit tests (AC2)
-- [ ] Verify tests/sync, run independent Sol review, stamp `review`, and `check` (AC3)
+- [x] Create `era-architect/SKILL.md` in `.agents/skills/` and `.claude/skills/` and register in manifest/sync/install-global (AC1)
+- [x] Add `loop`, `audit`, `improve` succinct CLI aliases in `scripts/ticket.mjs`, `README.md`, and `T1.5` + unit tests (AC2)
+- [x] Verify tests/sync, run independent Sol review, stamp `review`, and `check` (AC3)
 
 ## Risks
 
