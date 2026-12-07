@@ -47,10 +47,8 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ---
 
-## Active Milestone
-
 ### 1.3.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Mechanical roadmap enforcement, modular CLI architecture, and autonomous improvement loops.
 
 #### Phase 1: Roadmap Sync & CLI Modularization
@@ -62,7 +60,59 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Bounded Loop Queue Selector — `docs/plans/ADW-Plan-Bounded-Loop-Queue-Selector-2026-12.plan.md`
 - [x] Bounded Loop Worktree Exec — `docs/plans/ADW-Plan-Bounded-Loop-Worktree-Exec-2026-12.plan.md`
 - [x] Bounded Loop Ledger And Max — `docs/plans/ADW-Plan-Bounded-Loop-Ledger-And-Max-2026-12.plan.md`
+- [x] Release closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
 - [x] Era Architect And Succinct CLI — `docs/plans/ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12.plan.md`
+
+---
+
+## Active Milestone
+
+### 1.4.0
+- **Status:** In Progress
+- **Goal:** Era 1 — Ergonomics, Next-Era Architecture Planning, Ratchet Gates, and JIT Memory.
+
+#### Phase 1: Succinct CLI & Era Architect
+- [ ] `era-architect` skill & succinct CLI aliases (`adw loop [N|quota]`, `adw audit`, `adw improve`)
+
+#### Phase 2: Ratchet Gates
+- [ ] Ratchet Gate in `roadmap-loop.mjs` (auto-revert/reject if test count, runtime, or bundle size regresses)
+
+#### Phase 3: JIT Memory Verification
+- [ ] Just-in-Time Memory Verification (`adw recall` verifies `docs/lessons.md` & ADRs against current `main` symbols before injecting)
+- [x] Release Closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
+
+---
+
+## Upcoming Milestones
+
+### 1.5.0
+- **Status:** Planned
+- **Goal:** Era 2 — Agent Evals, Cross-Client Parity, and Full CLI Modularization.
+
+#### Phase 4: Skill & Prompt Eval Harness
+- [ ] `adw eval` harness testing `SKILL.md` changes against fixture repos
+
+#### Phase 5: MCP Parity
+- [ ] Expose `roadmap_status`, `loop`, and `codex_audit` in `adw-mcp`
+
+#### Phase 6: Hook Parity
+- [ ] Branch-scoped plan resolution across `PreToolUse`, `SessionStart`, and `Stop` in `scripts/hooks/adw-hook.mjs`
+
+#### Phase 7: Full CLI Modularization
+- [ ] Extract remaining lifecycle commands from `scripts/ticket.mjs` (`287 KB → <120 KB`)
+
+### 2.0.0
+- **Status:** Planned
+- **Goal:** Era 3 — Autonomous Fleet, Local-First Offload Router, and Live Telemetry Dashboard.
+
+#### Phase 8: Fleet-Wide `adw loop`
+- [ ] Fleet-wide `adw loop` across `knownRepos` with per-repo quota budgets
+
+#### Phase 9: Local-First Offload Router
+- [ ] Deterministic transforms → local Ollama → verified-free → Luna → Sol routing pipeline
+
+#### Phase 10: Live Telemetry Dashboard
+- [ ] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
 
 ---
 
