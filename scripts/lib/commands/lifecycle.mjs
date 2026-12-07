@@ -1,0 +1,4686 @@
+import { findCheckboxes } from '../markdown-plan.mjs';
+import {
+  syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
+} from '../roadmap-sync.mjs';
+import {
+  selectRoadmapLoopQueue, runRoadmapLoop, readLoopLedger,
+} from '../roadmap-loop.mjs';
+import { verifyRecallEntryJit } from '../stats-lessons.mjs';
+import { codexAudit } from './codex-audit.mjs';
+import { init as initCommand } from './init.mjs';
+import { takeover } from './takeover.mjs';
+import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
+import { release as releaseCommand } from './release.mjs';
+
+export function createCommands(deps) {
+  const {
+    ctx,
+    process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
+  } = deps;
+  const commands = {
+  async init() { return initCommand(ctx); },
+  async 'model-check'() {
+    if (!opts.complete) fail('usage: node scripts/ticket.mjs model-check --complete');
+    const target = modelCheckStatePath();
+    const staged = `${target}.${randomUUID()}.tmp`;
+    try {
+      writeFileSync(staged, `${new Date().toISOString()}\n`, { flag: 'wx' });
+      renameSync(staged, target);
+      console.log('Recorded completed model check.');
+    } catch (error) {
+      console.warn(`Could not save the model check date (${error.code || 'unknown error'}).`);
+    } finally {
+      try { rmSync(staged, { force: true }); } catch {}
+    }
+  },
+
+  async 'codex-audit'() { return codexAudit(ctx); },
+  async improve() {
+    console.log('Recursive Improve orientation:');
+    await takeover(ctx);
+    const roadmapPath = join(repoRoot, 'docs/ROADMAP.md');
+    const statusCommand = existsSync(roadmapPath) ? commands.roadmap : commands.ready;
+    if (statusCommand === commands.roadmap) {
+      opts.files = ['status'];
+      await statusCommand();
+    } else {
+      await statusCommand();
+    }
+    console.log('Run the recursive-improve skill at slice, phase, milestone, or initiative scope.');
+  },
+  async route() {
+    const routeValueFlags = ['--client', '--role', '--file', '--task-name', '--reason'];
+    for (const flag of routeValueFlags) {
+      const positions = rest.flatMap((arg, index) => arg === flag ? [index] : []);
+      if (positions.length > 1) fail(`route accepts ${flag} only once`);
+      if (positions.length) {
+        const value = rest[positions[0] + 1];
+        if (value === undefined || value.startsWith('--')) {
+          fail(`route ${flag} requires a value`);
+        }
+      }
+    }
+    const routeBooleanFlags = ['--escalate'];
+    for (const flag of routeBooleanFlags) {
+      if (rest.filter((arg) => arg === flag).length > 1) {
+        fail(`route accepts ${flag} only once`);
+      }
+    }
+    const codexDispatch = rest.includes('--file');
+    if (!codexDispatch && opts.taskName !== undefined) {
+      fail('route --task-name requires --file');
+    }
+    const role = (opts.role || '').trim().toLowerCase();
+    if (!AGENTIC_ROLES.includes(role)) {
+      fail(`route requires --role [${AGENTIC_ROLES.join('|')}]`);
+    }
+    const profile = resolveModelProfile();
+    if (codexDispatch && (opts.client || '').trim().toLowerCase() !== 'codex') {
+      fail('route --file is only supported with --client codex');
+    }
+    if (codexDispatch && (opts.files.length || !opts.file?.trim())) {
+      fail('route --file requires one file path and no positional arguments');
+    }
+    if (codexDispatch && !/^[a-z0-9_]+$/.test(opts.taskName || '')) {
+      fail('route --file requires --task-name using only lowercase letters, digits, and underscores');
+    }
+    if (!codexDispatch && (opts.reason !== undefined || opts.escalate)) {
+      fail('route --reason and --escalate require --file');
+    }
+    const reason = typeof opts.reason === 'string' ? opts.reason.trim() : '';
+    if (opts.escalate && !reason) fail('route --escalate requires --reason');
+    const executionRole = role === 'builder' || role === 'fixer';
+    const escalated = Boolean(opts.escalate);
+    if (escalated && !profile?.escalation?.model) {
+      fail(`route has no escalation model configured for role "${role}"`);
+    }
+    const model = escalated
+      ? profile?.escalation?.model
+      : resolveRoleModel(role);
+    const reasoning = escalated
+      ? profile?.escalation?.reasoning
+      : profile?.reasoning?.[role];
+    if (!model) fail(`no model configured for role "${role}"`);
+    const result = {
+      client: (opts.client || 'default').trim().toLowerCase(),
+      role,
+      model,
+      ...(reasoning ? { reasoning } : {}),
+      ...(executionRole && profile?.complexExecution ? { complexExecution: profile.complexExecution } : {}),
+      ...(profile?.escalation ? { escalation: profile.escalation } : {}),
+      ...(profile?.optIn ? { optIn: profile.optIn } : {}),
+      ...(profile?.offload ? { offload: profile.offload } : {}),
+    };
+    if (result.client === 'codex') result.cliModelFlag = '-m ' + model;
+    if (opts.text) {
+      if (result.client !== 'codex' || codexDispatch || opts.json) {
+        fail('route --text requires --client codex without --file or --json');
+      }
+      console.log(result.cliModelFlag);
+      return;
+    }
+    if (codexDispatch) {
+      let handoff;
+      try {
+        const filePath = resolve(repoRoot, opts.file);
+        const fileStat = statSync(filePath);
+        if (!fileStat.isFile()) fail('route --file must refer to a regular file');
+        if (fileStat.size > 65_536) {
+          fail('route --file exceeds the 65536-byte hard read limit');
+        }
+        handoff = readFileSync(filePath);
+      } catch (error) {
+        if (error?.code === 'ERR_SCRIPT_FAILURE') throw error;
+        fail(`route could not read --file (${error.code || 'read error'})`);
+      }
+      if (!isUtf8(handoff)) fail('route --file must contain valid UTF-8');
+      const message = handoff.toString('utf8');
+      const handoffBytes = handoff.byteLength;
+      if (handoffBytes > 4000 && !reason) {
+        fail(`route handoff is ${handoffBytes} UTF-8 bytes; the default limit is 4000 (supply --reason to record an exception)`);
+      }
+      result.nativeSpawnArgs = {
+        task_name: opts.taskName,
+        message,
+        fork_turns: 'none',
+        model,
+        ...(reasoning ? { reasoning_effort: reasoning } : {}),
+      };
+      result.receipt = {
+        requested: { role, taskName: opts.taskName, model, ...(reasoning ? { reasoning } : {}) },
+        escalated,
+        exceptionReason: reason || null,
+        handoffUtf8Bytes: handoffBytes,
+        observed: {
+          workerId: 'unverified',
+          model: 'unverified',
+          reasoning: 'unverified',
+          firstInput: { tokens: 'unverified', source: 'unverified' },
+        },
+      };
+    }
+    console.log(JSON.stringify(result, null, 2));
+  },
+
+  async open() {
+    const targets = [];
+    const curBranch = git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) || '';
+    const plan = opts.files.length ? onePlan() : resolveRepoActivePlan(repoRoot, curBranch, config);
+    if (plan) targets.push(plan.path || plan.full);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    if (existsSync(rmFull)) targets.push(rmFull);
+    if (!targets.length) {
+      console.log('No active plan or docs/ROADMAP.md found to open.');
+      return;
+    }
+    const opened = openInEditor(targets, { force: true });
+    console.log(
+      opened
+        ? `Opened in editor (${opened}): ${targets.map((p) => relative(repoRoot, p).replace(/\\/g, '/')).join(', ')}`
+        : `Editor auto-open skipped (CI/ADW_NO_OPEN=1/no editor CLI): ${targets.map((p) => relative(repoRoot, p).replace(/\\/g, '/')).join(', ')}`,
+    );
+  },
+
+  async new() {
+    const rawTopic = opts.files[0] || opts.topic || '';
+    if (!rawTopic)
+      fail(
+        'usage: node scripts/ticket.mjs new "<Topic>" [--type Feature|Bug|Refactor|Spike|Process|Docs] [--priority <p>] [--state <s>] [--due <YYYY-MM-DD>] [--branch]',
+      );
+    const type = opts.type || 'Feature';
+    const isBug = type.toLowerCase() === 'bug';
+    const isSpike = type.toLowerCase() === 'spike';
+    const isRefactor = type.toLowerCase() === 'refactor';
+    const topic = rawTopic.replace(/^["']|["']$/g, '').trim();
+    const kebabTopic = topic
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const month = today().slice(0, 7);
+    const filename = `${config.prefix}-Plan-${kebabTopic}-${month}.plan.md`;
+    const relPath = join(config.plansDir, filename).replace(/\\/g, '/');
+    const fullPath = join(repoRoot, relPath);
+
+    if (existsSync(fullPath)) fail(`plan already exists: ${relPath}`);
+
+    const priority = opts.priority || '';
+    const state = opts.state || '';
+    const due = opts.due || '';
+    const appetite = (opts.appetite || (isSpike ? 'S' : '')).trim().toUpperCase();
+    if (appetite && !['S', 'M', 'L'].includes(appetite)) {
+      fail(`--appetite must be S, M, or L (got "${opts.appetite}")`);
+    }
+    const timebox = (
+      opts.timebox !== undefined ? String(opts.timebox) : isSpike ? '2h' : ''
+    )
+      .replace(/^["']|["']$/g, '')
+      .trim();
+    const verCfg = config.versioning || {};
+    const version =
+      opts.version !== undefined
+        ? String(opts.version).replace(/^["']|["']$/g, '').trim()
+        : verCfg.enabled && verCfg.activeTrain
+          ? String(verCfg.activeTrain).trim()
+          : '';
+    let impact =
+      opts.impact !== undefined
+        ? String(opts.impact).replace(/^["']|["']$/g, '').trim().toLowerCase()
+        : '';
+    if (impact && !IMPACTS.includes(impact)) {
+      fail(`--impact must be one of ${IMPACTS.join(', ')} (got "${opts.impact}")`);
+    }
+    if (!impact && version) {
+      if (['none', 'internal'].includes(version.toLowerCase())) {
+        impact = 'none';
+      } else {
+        const tLower = type.toLowerCase();
+        if (tLower === 'feature') impact = 'minor';
+        else if (tLower === 'bug' || tLower === 'debug') impact = 'patch';
+        else impact = 'none';
+      }
+    }
+
+    const summary = (opts.summary || '').replace(/^["']|["']$/g, '').trim();
+    const contextText = (opts.context || '').replace(/^["']|["']$/g, '').trim();
+    let blueprintRel = '';
+    if (opts.blueprint !== undefined) {
+      const rawBp = String(opts.blueprint || '').replace(/^["']|["']$/g, '').trim();
+      if (!rawBp) fail('--blueprint requires a file path');
+      const bpFull = resolve(repoRoot, rawBp);
+      if (!existsSync(bpFull)) fail(`blueprint not found: ${rawBp}`);
+      blueprintRel = relative(repoRoot, bpFull).replace(/\\/g, '/');
+    }
+    const dependsOn = (opts.dependsOn || '').replace(/^["']|["']$/g, '').trim();
+    const rawCriteria = (opts.criteria || '')
+      .replace(/^["']|["']$/g, '')
+      .trim();
+    const rawSteps = (opts.steps || '').replace(/^["']|["']$/g, '').trim();
+
+    const criteriaList = rawCriteria
+      ? rawCriteria
+          .split(/[|\n]/)
+          .map((c) => c.trim())
+          .filter(Boolean)
+          .map((c) => `- [ ] ${c}`)
+          .join('\n')
+      : isSpike
+        ? '- [ ] AC1: Documented answer and go/no-go recommendation recorded in Findings & Recommendation'
+        : '- [ ] AC1: <Observable outcome>';
+
+    const stepsList = rawSteps
+      ? rawSteps
+          .split(/[|\n]/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s) => `- [ ] ${s}`)
+          .join('\n')
+      : isSpike
+        ? [
+            `- [ ] Run time-boxed prototype or experiment within ${timebox || '2h'} budget (AC1)`,
+            '- [ ] Record findings, trade-offs, and recommendation in "## Findings & Recommendation" (AC1)',
+          ].join('\n')
+        : isRefactor
+          ? '- [ ] Lock existing behaviour with characterization tests before structural changes (AC1)'
+          : '- [ ] <Step> (AC1)';
+
+    const templatePath = join(repoRoot, config.plansDir, '_template.plan.md');
+    let template = existsSync(templatePath)
+      ? readFileSync(templatePath, 'utf8')
+      : '';
+
+    let content;
+    if (template) {
+      content = template
+        .replace(/^title:.*$/m, `title: Plan - ${type}: ${topic}`)
+        .replace(/^priority:.*$/m, `priority: ${priority}`)
+        .replace(/^state:.*$/m, `state: ${state}`)
+        .replace(/^due:.*$/m, `due: ${due}`)
+        .replace(/^appetite:.*$/m, `appetite: ${appetite}`)
+        .replace(/^version:.*$/m, `version: ${version}`)
+        .replace(/^impact:.*$/m, `impact: ${impact}`)
+        .replace(/^# <Title>.*$/m, `# ${topic}`)
+        .replace(/<!--[\s\S]*?-->\n*/m, '');
+      if (version && !/^version:/m.test(content)) {
+        content = content.replace(/^---\n/, `---\nversion: ${version}\n`);
+      }
+      if (impact && !/^impact:/m.test(content)) {
+        content = content.replace(/^---\n/, `---\nimpact: ${impact}\n`);
+      }
+      if (blueprintRel) {
+        content = content.replace(
+          /\n---\n/,
+          `\nblueprint: ${blueprintRel}\n---\n`,
+        );
+      }
+      if (/^dependsOn:/m.test(content)) {
+        content = content.replace(/^dependsOn:.*$/m, `dependsOn: ${dependsOn}`);
+      } else if (dependsOn) {
+        content = content.replace(
+          /\n---\n/,
+          `\ndependsOn: ${dependsOn}\n---\n`,
+        );
+      }
+      if (summary) {
+        content = content.replace(
+          /<2-3 sentences: what changes and why\.>/,
+          summary,
+        );
+      }
+      if (contextText) {
+        content = content.replace(
+          /<Compacted research:[^>]*>/,
+          contextText,
+        );
+      } else if (blueprintRel) {
+        content = content.replace(
+          /<Compacted research:[^>]*>/,
+          `See architecture blueprint: \`${blueprintRel}\``,
+        );
+      }
+      if (rawCriteria || isSpike) {
+        content = content.replace(
+          /- \[ \] (?:AC1: )?<[^>]+>/,
+          criteriaList,
+        );
+      }
+      if (rawSteps || isRefactor || isSpike) {
+        content = content.replace(
+          /- \[ \] <Step>(?: \(AC1\))?/,
+          stepsList,
+        );
+      }
+      if (timebox) {
+        if (/^appetite:/m.test(content)) {
+          content = content.replace(
+            /^(appetite:.*$)/m,
+            `$1\ntimebox: ${timebox}`,
+          );
+        } else {
+          content = content.replace(/\n---\n/, `\ntimebox: ${timebox}\n---\n`);
+        }
+      }
+      if (isSpike) {
+        content = content.replace(
+          /## Acceptance criteria/,
+          '## Hypothesis\n\n<Hypothesis: What question or unknown are we answering, and what would prove or disprove it?>\n\n## Acceptance criteria',
+        );
+        content = content.replace(
+          /## Risks/,
+          '## Findings & Recommendation\n\n<Time-boxed findings, decision (go / no-go / ADR), and follow-up links.>\n\n## Risks',
+        );
+      }
+    } else {
+      content = [
+        '---',
+        `title: Plan - ${type}: ${topic}`,
+        'ticket:',
+        'status: draft',
+        `priority: ${priority}`,
+        `state: ${state}`,
+        `due: ${due}`,
+        `appetite: ${appetite}`,
+        ...(timebox ? [`timebox: ${timebox}`] : []),
+        `version: ${version}`,
+        `impact: ${impact}`,
+        ...(blueprintRel ? [`blueprint: ${blueprintRel}`] : []),
+        ...(dependsOn ? [`dependsOn: ${dependsOn}`] : []),
+        '---',
+        `# ${topic}`,
+        '',
+        '## Summary',
+        '',
+        summary || '<2-3 sentences: what changes and why.>',
+        '',
+        '## Context',
+        '',
+        contextText ||
+          (blueprintRel
+            ? `See architecture blueprint: \`${blueprintRel}\``
+            : '<Compacted research: relevant files with path:line, current behaviour, constraints, and alternatives considered & rejected.>'),
+        '',
+        '## Open questions',
+        '',
+        '<Unresolved assumptions or `- [ ] Question?` items to resolve before `start`; write `None` when clear.>',
+        ...(isSpike
+          ? [
+              '',
+              '## Hypothesis',
+              '',
+              '<Hypothesis: What question or unknown are we answering, and what would prove or disprove it?>',
+            ]
+          : []),
+        '',
+        '## Acceptance criteria',
+        '',
+        criteriaList,
+        '',
+        '## Steps',
+        '',
+        stepsList,
+        ...(isSpike
+          ? [
+              '',
+              '## Findings & Recommendation',
+              '',
+              '<Time-boxed findings, decision (go / no-go / ADR), and follow-up links.>',
+            ]
+          : []),
+        '',
+        '## Risks',
+        '',
+        '<Pre-mortem: Assume this shipped and broke in production a week later — what failed, and what test/guardrail mitigates it?>',
+        '',
+        '## Out of scope',
+        '',
+        '<What this plan deliberately does not do.>',
+        '',
+        '## Notes',
+        '',
+        '<Discoveries and decisions during implementation.>',
+        '',
+        '## Progress log',
+        '',
+        '<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->',
+      ].join('\n');
+    }
+
+    if (isBug) {
+      const bugSections = [
+        '## Reproduction (Red Command)',
+        '',
+        'Record the command and its failing result.',
+        '',
+        '## Root Cause',
+        '',
+        'Identify the cause and the conditions that trigger it.',
+        '',
+        '## Regression Test',
+        '',
+        'Record the regression test and its passing result after the fix.',
+      ].join('\n');
+      content = /^## Acceptance criteria\s*$/m.test(content)
+        ? content.replace(/^## Acceptance criteria/m, `${bugSections}\n\n## Acceptance criteria`)
+        : `${content.trimEnd()}\n\n${bugSections}\n`;
+    }
+
+    if (opts.create || opts.start) {
+      content = content
+        .replace(/<Compacted research:[^>]*>/g, 'None noted.')
+        .replace(/<Unresolved assumptions[^>]*>/g, 'None')
+        .replace(/<Hypothesis:[^>]*>/g, 'None noted.')
+        .replace(/<Time-boxed findings[^>]*>/g, 'None noted.')
+        .replace(/<Pre-mortem:[^>]*>/g, 'None noted.')
+        .replace(/<What this plan deliberately[^>]*>/g, 'None noted.');
+    }
+
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, `${content.trimEnd()}\n`, 'utf8');
+    console.log(`Created plan: ${relPath}`);
+
+    if (opts.branch || opts.start) {
+      const agent = (
+        opts.agent ||
+        process.env.AI_CLIENT ||
+        'feat'
+      ).toLowerCase();
+      const branchName = `${agent}/${kebabTopic.toLowerCase()}`;
+      try {
+        git(['checkout', '-b', branchName]);
+        console.log(`Checked out branch: ${branchName}`);
+      } catch (err) {
+        console.warn(`Could not checkout branch ${branchName}: ${err.message}`);
+      }
+    }
+
+    if (opts.create || opts.start) {
+      opts.files = [relPath];
+      await commands.create();
+    }
+    if (opts.start) {
+      opts.files = [relPath];
+      await commands.start();
+    }
+  },
+
+  async takeover() { return takeover(ctx); },
+  async prime() {
+    const plan = onePlan();
+    const branch =
+      git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) ||
+      'detached';
+    const statusShort = git(['status', '--short'], { allowFail: true }) || '';
+    const clean = !statusShort.trim();
+
+    const progressSection = section(plan.body, 'Progress log') || '';
+    const { items } = findCheckboxes(plan.body);
+    const openCriteria = items.filter(
+      (it) =>
+        it.openIndex !== null &&
+        it.section.toLowerCase() === 'acceptance criteria',
+    );
+    const openSteps = items.filter(
+      (it) => it.openIndex !== null && it.section.toLowerCase() === 'steps',
+    );
+
+    const progressLines = progressSection
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('<!--') && !l.endsWith('-->'));
+    const lastLog = progressLines.length
+      ? progressLines[progressLines.length - 1]
+      : '(none)';
+
+    const formatNumberedItem = (it) => `[${it.openIndex}] - [ ] ${it.text}`;
+
+    const openQuestions = countOpenQuestions(plan.body);
+    const appetiteLabel = plan.meta.appetite
+      ? ` | Appetite: ${plan.meta.appetite.toUpperCase()}`
+      : '';
+    const versionLabel = plan.meta.version
+      ? ` | Version: ${plan.meta.version}${plan.meta.impact ? ` (${plan.meta.impact})` : ''}`
+      : '';
+
+    const baselineLine = runBootBaselineCheck();
+    const modelCheckLine = codexModelCheckDueHint();
+    const lines = [
+      `# Session Context: ${plan.meta.title || plan.rel}`,
+      `Plan: ${plan.rel} | Status: ${localPlanStatus(plan) || 'unknown'} | Ticket: ${plan.meta.ticket || 'none'}${appetiteLabel}${versionLabel}`,
+      `Branch: ${branch} | Tree: ${clean ? 'clean' : 'dirty'} | Open questions: ${openQuestions}${plan.meta.reviewedBy ? ` | Reviewed: ${plan.meta.reviewedBy} (${plan.meta.reviewVerdict})` : ''}`,
+      ...(plan.meta.blueprint ? [`Blueprint: ${plan.meta.blueprint}`] : []),
+      ...(baselineLine ? [baselineLine] : []),
+      ...(() => {
+        const tiers = getVerifyTiers();
+        const entries = Object.entries(tiers);
+        if (entries.length > 1) {
+          return [
+            `Verify: ${entries.map(([t, c]) => `${t}: \`${c}\``).join(' | ')}`,
+          ];
+        }
+        if (entries.length === 1) {
+          return [`Verify: \`${entries[0][1]}\``];
+        }
+        return [];
+      })(),
+      ...(() => {
+        const modelsLine = formatAgenticModelsSummary();
+        return modelsLine ? [`Models: ${modelsLine}`] : [];
+      })(),
+      ...(modelCheckLine ? [modelCheckLine] : []),
+      '',
+      `## Open Acceptance Criteria (${openCriteria.length} remaining)`,
+      ...(openCriteria.length
+        ? openCriteria.slice(0, 5).map(formatNumberedItem)
+        : ['- None (all ticked or none defined)']),
+      ...(openCriteria.length > 5
+        ? [`  ... and ${openCriteria.length - 5} more`]
+        : []),
+      '',
+      `## Next Steps (${openSteps.length} remaining)`,
+      ...(openSteps.length
+        ? openSteps.slice(0, 5).map(formatNumberedItem)
+        : ['- None (all ticked or none defined)']),
+      ...(openSteps.length > 5
+        ? [`  ... and ${openSteps.length - 5} more`]
+        : []),
+      '',
+      '## Latest Progress',
+      lastLog,
+      '',
+      'Tip: Run `node scripts/ticket.mjs tick <#>` to complete an item.',
+    ];
+    console.log(lines.join('\n'));
+  },
+
+  async tick() {
+    const { plan, target } = resolvePlanAndTarget();
+    if (!target && !opts.allSteps) {
+      fail(
+        'usage: node scripts/ticket.mjs tick [<plan>] <index|i1,i2,...|substring|--all-steps> [--verified "<evidence>"]',
+      );
+    }
+    const { lines, items } = findCheckboxes(plan.body);
+    const openItems = items.filter((it) => it.openIndex !== null);
+    if (!openItems.length) {
+      fail(`all checkboxes in ${plan.rel} are already completed or deferred.`);
+    }
+
+    const isBatchList = !opts.allSteps && /^\d+(?:,\d+)+$/.test(target.trim());
+    if (opts.allSteps || isBatchList) {
+      if (opts.red) fail('cannot combine batch tick with --red');
+      let targets = [];
+      if (opts.allSteps) {
+        targets = openItems.filter((it) => it.section.toLowerCase() === 'steps');
+        if (!targets.length) {
+          fail(`no open items in "## Steps" in ${plan.rel}`);
+        }
+      } else {
+        const indices = [
+          ...new Set(
+            target
+              .trim()
+              .split(',')
+              .map((n) => parseInt(n, 10)),
+          ),
+        ];
+        for (const idx of indices) {
+          const found = openItems.find((it) => it.openIndex === idx);
+          if (!found) {
+            fail(
+              `open item [${idx}] not found in ${plan.rel} (available open items: 1..${openItems.length})`,
+            );
+          }
+          targets.push(found);
+        }
+      }
+
+      let verifiedText = (opts.verified || opts.v || '').trim();
+      const evidenceType = (opts.evidenceType || '').toLowerCase().trim();
+      if (evidenceType && !EVIDENCE_TYPES.has(evidenceType)) {
+        fail(
+          `--evidence-type must be one of: ${[...EVIDENCE_TYPES].join(', ')}`,
+        );
+      }
+      if (opts.verifyCmd) {
+        const cmdRes = runVerifyCmd(opts.verifyCmd, { captureOutput: true });
+        if (!cmdRes.ok) {
+          fail(`verify command failed (exit != 0); batch tick aborted: ${opts.verifyCmd}`);
+        }
+        const shortSha =
+          git(['rev-parse', '--short', 'HEAD'], { allowFail: true }) ||
+          'working-tree';
+        const note = verifiedText ? ` (${verifiedText})` : '';
+        verifiedText = `\`${opts.verifyCmd}\` exit 0 @${shortSha}${note}`;
+      }
+      const needsEvidence = targets.some(
+        (m) =>
+          m.section.toLowerCase() === 'acceptance criteria' &&
+          !verifiedText &&
+          !VERIFIED_RE.test(m.text),
+      );
+      if (needsEvidence) {
+        fail(
+          'ticking acceptance criteria requires verified evidence. Pass --verified "<how it was checked and result>" or --verify-cmd "<cmd>".',
+        );
+      }
+
+      const prefix = opts.verifyCmd
+        ? `verified(${evidenceType || 'cmd'})`
+        : evidenceType
+          ? `verified(${evidenceType})`
+          : 'verified';
+      for (const m of targets) {
+        let updatedText = m.text;
+        if (verifiedText) {
+          if (VERIFIED_RE.test(updatedText)) {
+            updatedText = updatedText.replace(
+              /verified(?:\((?:test|cmd|manual|inspect)\))?:.*$/i,
+              `${prefix}: ${verifiedText}`,
+            );
+          } else {
+            updatedText = `${updatedText} ${prefix}: ${verifiedText}`;
+          }
+        }
+        lines[m.lineIndex] = `${m.prefix}x${m.delim}${updatedText}`;
+      }
+      plan.body = lines.join('\n');
+      writePlan(plan);
+      console.log(
+        `Ticked ${targets.length} item(s) in ${plan.rel}: [${targets.map((m) => m.openIndex).join(', ')}]`,
+      );
+      const afterItems = findCheckboxes(plan.body).items.filter(
+        (it) => it.openIndex !== null,
+      );
+      if (!afterItems.length) {
+        console.log('All criteria and steps in the plan are now completed!');
+      }
+      return;
+    }
+
+    let match = null;
+    const isNum = /^\d+$/.test(target.trim());
+    if (isNum) {
+      const idx = parseInt(target.trim(), 10);
+      match = openItems.find((it) => it.openIndex === idx);
+      if (!match) {
+        fail(
+          `open item [${idx}] not found in ${plan.rel} (available open items: 1..${openItems.length})`,
+        );
+      }
+    } else {
+      const query = target.toLowerCase();
+      match = openItems.find((it) => it.text.toLowerCase().includes(query));
+      if (!match) {
+        const alreadyTicked = items.find(
+          (it) => it.isChecked && it.text.toLowerCase().includes(query),
+        );
+        if (alreadyTicked) {
+          return console.log(
+            `Item is already ticked in ${plan.rel}:\n  ${lines[alreadyTicked.lineIndex].trim()}`,
+          );
+        }
+        fail(`no open checkbox found matching "${target}" in ${plan.rel}`);
+      }
+    }
+
+    if (opts.red && opts.verifyCmd) {
+      fail('cannot combine --red with --verify-cmd');
+    }
+    if (opts.red) {
+      const cmdRes = runVerifyCmd(opts.red, { captureOutput: true, silent: true });
+      if (cmdRes.ok) {
+        fail(
+          `expected failing reproduction (exit != 0) for --red "${opts.red}", but command exited 0`,
+        );
+      }
+      const shortSha =
+        git(['rev-parse', '--short', 'HEAD'], { allowFail: true }) ||
+        'working-tree';
+      const redTag = `red: \`${opts.red}\` exit ${cmdRes.status || 1} @${shortSha}`;
+      const stripped = match.text
+        .replace(/\s+red:\s*`[^`]*`\s+exit\s+\d+\s+@\S+/i, '')
+        .trim();
+      const updatedRedText = `${stripped} ${redTag}`;
+      lines[match.lineIndex] = `${match.prefix} ${match.delim}${updatedRedText}`;
+      plan.body = lines.join('\n');
+      writePlan(plan);
+      console.log(
+        `Red reproduction recorded on [${match.openIndex}]: - [ ] ${updatedRedText}`,
+      );
+      return;
+    }
+
+    const inCriteria = match.section.toLowerCase() === 'acceptance criteria';
+    let verifiedText = (opts.verified || opts.v || '').trim();
+    const evidenceType = (opts.evidenceType || '').toLowerCase().trim();
+    if (evidenceType && !EVIDENCE_TYPES.has(evidenceType)) {
+      fail(
+        `--evidence-type must be one of: ${[...EVIDENCE_TYPES].join(', ')}`,
+      );
+    }
+    if (opts.verifyCmd) {
+      const cmdRes = runVerifyCmd(opts.verifyCmd, { captureOutput: true });
+      if (!cmdRes.ok) {
+        fail(
+          `verify command failed (exit != 0); checkbox [${match.openIndex}] not ticked: ${opts.verifyCmd}`,
+        );
+      }
+      const shortSha =
+        git(['rev-parse', '--short', 'HEAD'], { allowFail: true }) ||
+        'working-tree';
+      const note = verifiedText ? ` (${verifiedText})` : '';
+      verifiedText = `\`${opts.verifyCmd}\` exit 0 @${shortSha}${note}`;
+    }
+    if (inCriteria && !verifiedText && !VERIFIED_RE.test(match.text)) {
+      fail(
+        `ticking an acceptance criterion requires verified evidence. Pass --verified "<how it was checked and result>" or --verify-cmd "<cmd>".`,
+      );
+    }
+
+    let updatedText = match.text;
+    if (verifiedText) {
+      const prefix = opts.verifyCmd
+        ? `verified(${evidenceType || 'cmd'})`
+        : evidenceType
+          ? `verified(${evidenceType})`
+          : 'verified';
+      if (VERIFIED_RE.test(updatedText)) {
+        updatedText = updatedText.replace(
+          /verified(?:\((?:test|cmd|manual|inspect)\))?:.*$/i,
+          `${prefix}: ${verifiedText}`,
+        );
+      } else {
+        updatedText = `${updatedText} ${prefix}: ${verifiedText}`;
+      }
+    }
+
+    lines[match.lineIndex] = `${match.prefix}x${match.delim}${updatedText}`;
+    plan.body = lines.join('\n');
+    writePlan(plan);
+
+    console.log(`Ticked [${match.openIndex}]: - [x] ${updatedText}`);
+
+    if (
+      match.section.toLowerCase() === 'steps' &&
+      (opts.commit || config.git?.commitOnStepTick === true) &&
+      !opts.noCommit
+    ) {
+      const statusOut = git(['status', '--porcelain'], { allowFail: true });
+      if (statusOut) {
+        git(['add', '-u'], { allowFail: true });
+        git(['add', plan.rel], { allowFail: true });
+        const stepTitle = updatedText.replace(/\s*\(AC[^)]*\)\s*$/i, '').trim().slice(0, 56);
+        const msg = `chore(step): ${stepTitle}`;
+        const commitOut = git(['commit', '-m', msg], { allowFail: true });
+        if (commitOut !== null) {
+          console.log(`Committed local slice: ${msg}`);
+        }
+      }
+    }
+
+    const afterItems = findCheckboxes(plan.body).items.filter(
+      (it) => it.openIndex !== null,
+    );
+    if (afterItems.length > 0) {
+      const nextStep =
+        afterItems.find((it) => it.section.toLowerCase() === 'steps') ||
+        afterItems[0];
+      console.log(
+        `Next open item [${nextStep.openIndex}]: - [ ] ${nextStep.text} (section: ${nextStep.section})`,
+      );
+    } else {
+      console.log('All criteria and steps in the plan are now completed!');
+    }
+  },
+
+  async defer() {
+    const { plan, target } = resolvePlanAndTarget();
+    const reason = opts.reason || opts.message || '';
+    if (!target || !reason) {
+      fail(
+        'usage: node scripts/ticket.mjs defer [<plan>] <index|substring> --reason "<why>"',
+      );
+    }
+    const { lines, items } = findCheckboxes(plan.body);
+    const openItems = items.filter((it) => it.openIndex !== null);
+    if (!openItems.length) {
+      fail(`all checkboxes in ${plan.rel} are already completed or deferred.`);
+    }
+
+    let match = null;
+    const isNum = /^\d+$/.test(target.trim());
+    if (isNum) {
+      const idx = parseInt(target.trim(), 10);
+      match = openItems.find((it) => it.openIndex === idx);
+      if (!match) {
+        fail(
+          `open item [${idx}] not found in ${plan.rel} (available open items: 1..${openItems.length})`,
+        );
+      }
+    } else {
+      const query = target.toLowerCase();
+      match = openItems.find((it) => it.text.toLowerCase().includes(query));
+      if (!match) {
+        fail(`no open checkbox found matching "${target}" in ${plan.rel}`);
+      }
+    }
+
+    const cleanText = match.text.replace(/\s*deferred:.*$/i, '').trim();
+    const updatedText = `${cleanText} deferred: ${reason.replace(/\s+/g, ' ').trim()}`;
+    lines[match.lineIndex] = `${match.prefix} ${match.delim}${updatedText}`;
+    plan.body = lines.join('\n');
+    writePlan(plan);
+
+    console.log(`Deferred [${match.openIndex}]: - [ ] ${updatedText}`);
+  },
+
+  async step() {
+    const planArg = opts.files.find((f) => f.endsWith('.plan.md'));
+    const plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    const role = (opts.role || '').trim().toLowerCase();
+    if (role && !AGENTIC_ROLES.includes(role)) {
+      fail(`unknown --role "${opts.role}". Allowed roles: ${AGENTIC_ROLES.join(', ')}`);
+    }
+    const activeRole = role || 'builder';
+    const targetModel = resolveRoleModel(activeRole);
+    const ctx = resolveStepContext(plan);
+    const {
+      branch,
+      openCriteria,
+      openSteps,
+      nextItem,
+      maxRetries,
+      currentRetries,
+      verifyCmd,
+      verifyTier,
+    } = ctx;
+
+    if (opts.json) {
+      const data = {
+        plan: plan.rel,
+        title: plan.meta.title || plan.rel,
+        branch: plan.meta.branch || branch,
+        ticket: plan.meta.ticket || null,
+        role: activeRole,
+        ...(targetModel ? { model: targetModel } : {}),
+        ...(plan.meta.blueprint ? { blueprint: plan.meta.blueprint } : {}),
+        nextStep: nextItem
+          ? {
+              index: nextItem.openIndex,
+              text: nextItem.text,
+              section: nextItem.section,
+            }
+          : null,
+        remainingSteps: openSteps.length,
+        remainingCriteria: openCriteria.length,
+        openCriteria: openCriteria.map((c) => ({
+          index: c.openIndex,
+          text: c.text,
+        })),
+        verify: {
+          tier: verifyTier,
+          cmd: verifyCmd,
+        },
+        retryCount: currentRetries,
+        maxRetries,
+      };
+      console.log(JSON.stringify(data, null, 2));
+      return;
+    }
+
+    if (!role && !nextItem) {
+      console.log(`All criteria and steps in ${plan.rel} are completed!`);
+      console.log(
+        `Next: run \`node scripts/ticket.mjs pack --test\` or \`node scripts/ticket.mjs step --role reviewer\``,
+      );
+      return;
+    }
+
+    console.log(buildStepBrief(plan, ctx, { role }));
+  },
+
+  async checkpoint() {
+    const planArg = opts.files.find((f) => f.endsWith('.plan.md'));
+    const plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    const ctx = resolveStepContext(plan);
+    if (!ctx.openItems.length) {
+      fail(`all checkboxes in ${plan.rel} are already completed or deferred.`);
+    }
+
+    const defaultTargetItem =
+      ctx.openSteps[0] || ctx.openCriteria[0] || ctx.openItems[0];
+    const rawTarget =
+      opts.files.find((f) => !f.endsWith('.plan.md')) ||
+      opts.target ||
+      (defaultTargetItem ? String(defaultTargetItem.openIndex) : '');
+
+    if (!rawTarget) {
+      fail(
+        'usage: node scripts/ticket.mjs checkpoint [<plan>] [<index|substring>] [--verified "<evidence>"] [--commit] [--tier <name>]',
+      );
+    }
+
+    let match = null;
+    if (/^\d+$/.test(rawTarget.trim())) {
+      const idx = parseInt(rawTarget.trim(), 10);
+      match = ctx.openItems.find((it) => it.openIndex === idx);
+      if (!match) {
+        fail(
+          `open item [${idx}] not found in ${plan.rel} (available open items: 1..${ctx.openItems.length})`,
+        );
+      }
+    } else {
+      const query = rawTarget.toLowerCase();
+      match = ctx.openItems.find((it) => it.text.toLowerCase().includes(query));
+      if (!match) {
+        fail(`no open checkbox found matching "${rawTarget}" in ${plan.rel}`);
+      }
+    }
+
+    executeCheckpoint(plan, match, {
+      resolvedVerify: ctx.resolvedVerify,
+      requestedTier: ctx.requestedTier,
+      maxRetries: ctx.maxRetries,
+      commit: Boolean(opts.commit),
+      message: opts.message || opts.m || '',
+      force: Boolean(opts.force),
+      dryRun: Boolean(opts.dryRun),
+      verified: opts.verified || opts.v || '',
+      noVerify: Boolean(opts.noVerify),
+      captureOutput: false,
+      exitOnFail: true,
+    });
+  },
+
+  async run() {
+    const planArg = opts.files.find((f) => f.endsWith('.plan.md'));
+    let plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    const runnerCmd = opts.cmd || config.agentic?.runnerCmd || '';
+    const reviewCmd = opts.reviewCmd || runnerCmd;
+    const maxSteps =
+      opts.maxSteps !== undefined ? Number(opts.maxSteps) : 50;
+    if (!Number.isSafeInteger(maxSteps) || maxSteps < 1) {
+      fail('run --max-steps must be a positive integer');
+    }
+
+    const initialCtx = resolveStepContext(plan);
+    if (!Number.isSafeInteger(initialCtx.maxRetries) || initialCtx.maxRetries < 1) {
+      fail('checkpoint retry limit must be a positive integer');
+    }
+    if (!initialCtx.resolvedVerify) {
+      fail(`run requires verification for tier "${initialCtx.requestedTier}"`);
+    }
+    if (!runnerCmd && !opts.dryRun) {
+      fail(
+        'run requires --cmd "<runner>" or agentic.runnerCmd in scripts/ticket.config.json',
+      );
+    }
+
+    if (opts.dryRun) {
+      const modelsSummary = formatAgenticModelsSummary();
+      console.log(`=== Dry-Run Agentic Supervisor ===`);
+      console.log(`Plan:        ${plan.rel}`);
+      console.log(`Runner:      ${runnerCmd || '(none — pass --cmd)'}`);
+      if (modelsSummary) {
+        console.log(`Models:      ${modelsSummary}`);
+      }
+      console.log(`Verify:      ${initialCtx.verifyCmd} (${initialCtx.verifyTier})`);
+      console.log(`Retries:     ${initialCtx.currentRetries}/${initialCtx.maxRetries}`);
+      console.log(`Max steps:   ${maxSteps}`);
+      console.log(`Review pass: ${opts.noReview ? 'disabled' : (reviewCmd ? 'enabled' : 'skipped (no runner)')}`);
+      if (initialCtx.nextItem) {
+        console.log(`Next target: [${initialCtx.nextItem.openIndex}] ${initialCtx.nextItem.text}`);
+        console.log('\n--- Prompt Preview ---');
+        console.log(buildStepBrief(plan, initialCtx, { role: 'builder' }));
+      } else {
+        console.log('All steps and criteria are already completed.');
+      }
+      return;
+    }
+
+    let failureContext = '';
+    let retryTarget;
+    let completed = 0;
+    for (let iter = 1; iter <= maxSteps; iter++) {
+      plan = readPlan(plan.full);
+      const ctx = resolveStepContext(plan);
+      const target = retryTarget ? findRunnerTarget(ctx.openItems, retryTarget) : ctx.nextItem;
+      if (retryTarget && !target) fail(`target step is no longer available to retry: ${retryTarget.text}`);
+      if (!ctx.nextItem) break;
+      if (ctx.currentRetries >= ctx.maxRetries) {
+        fail(
+          `CIRCUIT BREAKER TRIPPED (${ctx.currentRetries}/${ctx.maxRetries} failed verification attempts on \`${ctx.resolvedVerify.cmd}\`). Record a handoff before continuing.`,
+        );
+      }
+
+      console.log(
+        `\n=== Supervisor Step ${iter} (target [${target.openIndex}]: ${target.text}) ===`,
+      );
+      const brief = buildStepBrief(plan, { ...ctx, nextItem: target }, {
+        role: 'builder',
+        failureContext,
+      });
+      const execRes = runExternalPrompt(runnerCmd, brief, {
+        planRel: plan.rel,
+        stepId: target.openIndex,
+        role: 'builder',
+      });
+      if (execRes.error) {
+        fail(`runner failed to execute: ${execRes.error.message}`);
+      }
+
+      const planAfter = readPlan(plan.full);
+      const resolvedItem = findRunnerTarget(findCheckboxes(planAfter.body).items, target);
+      if (!resolvedItem) fail(`runner changed, removed, or duplicated the target step: ${target.text}`);
+      const restoreTarget = (currentPlan) => {
+        const { lines, items } = findCheckboxes(currentPlan.body);
+        const item = findRunnerTarget(items, resolvedItem);
+        if (!item) fail(`could not reopen the target step after the plan changed: ${target.text}`);
+        lines[item.lineIndex] = `${item.prefix} ${item.delim}${target.text}`;
+        currentPlan.body = lines.join('\n');
+        retryTarget = item;
+      };
+
+      if (execRes.status !== 0) {
+        const nextRetry = ctx.currentRetries + 1;
+        restoreTarget(planAfter);
+        planAfter.meta.retryCount = String(nextRetry);
+        writePlan(planAfter);
+        if (nextRetry >= ctx.maxRetries) {
+          fail(
+            `CIRCUIT BREAKER TRIPPED (${nextRetry}/${ctx.maxRetries} failed attempts; runner exited ${execRes.status}). Record a handoff before continuing.`,
+          );
+        }
+        failureContext = `Runner command exited with code ${execRes.status}.`;
+        continue;
+      }
+
+      if (resolvedItem.isChecked) {
+        const beforeVerification = readFileSync(plan.full);
+        const verifyRes = runVerifyCmd(ctx.resolvedVerify.cmd, {
+          cwd: repoRoot,
+          captureOutput: true,
+        });
+        if (!readFileSync(plan.full).equals(beforeVerification)) {
+          const changedPlan = readPlan(plan.full);
+          restoreTarget(changedPlan);
+          writePlan(changedPlan);
+          fail('supervisor verification changed the plan; the target was reopened. Inspect the changes before retrying.');
+        }
+        if (!verifyRes.ok) {
+          const nextRetry = ctx.currentRetries + 1;
+          restoreTarget(planAfter);
+          planAfter.meta.retryCount = String(nextRetry);
+          writePlan(planAfter);
+          if (nextRetry >= ctx.maxRetries) {
+            fail(
+              `CIRCUIT BREAKER TRIPPED (${nextRetry}/${ctx.maxRetries} failed verification attempts on \`${ctx.resolvedVerify.cmd}\`). Record a handoff before continuing.`,
+            );
+          }
+          failureContext = tailLines(verifyRes.output, 15) || `Verification exited with status ${verifyRes.status}.`;
+          continue;
+        }
+        let planModified = false;
+        if (
+          resolvedItem.section.toLowerCase() === 'acceptance criteria' &&
+          !VERIFIED_RE.test(resolvedItem.text)
+        ) {
+          const parsedLines = planAfter.body.split('\n');
+          parsedLines[resolvedItem.lineIndex] =
+            `${resolvedItem.prefix}x${resolvedItem.delim}${resolvedItem.text} verified: verify ${ctx.resolvedVerify.tier} passed (exit code 0)`;
+          planAfter.body = parsedLines.join('\n');
+          planModified = true;
+        }
+        if (planAfter.meta.retryCount) {
+          delete planAfter.meta.retryCount;
+          planModified = true;
+        }
+        if (planModified) writePlan(planAfter);
+        failureContext = '';
+        retryTarget = undefined;
+        completed++;
+        continue;
+      }
+
+      const freshCtx = resolveStepContext(planAfter);
+      if (resolvedItem.openIndex === null)
+        fail(`runner deferred the target step without verification: ${target.text}`);
+
+      const chk = executeCheckpoint(planAfter, resolvedItem, {
+        resolvedVerify: freshCtx.resolvedVerify,
+        requestedTier: freshCtx.requestedTier,
+        maxRetries: freshCtx.maxRetries,
+        commit: Boolean(opts.commit),
+        message: opts.message || opts.m || '',
+        force: Boolean(opts.force),
+        captureOutput: true,
+        exitOnFail: false,
+      });
+      if (!chk.passed) {
+        if (!chk.retryable || chk.circuitBreaker) {
+          const latest = readPlan(plan.full);
+          const currentTarget = findRunnerTarget(findCheckboxes(latest.body).items, resolvedItem);
+          if (currentTarget && currentTarget.openIndex === null) {
+            restoreTarget(latest);
+            writePlan(latest);
+          }
+          fail(chk.errorMessage);
+        }
+        retryTarget = resolvedItem;
+        failureContext = tailLines(chk.verifyOutput, 15) || chk.errorMessage;
+        continue;
+      }
+      failureContext = '';
+      retryTarget = undefined;
+      completed++;
+    }
+
+    plan = readPlan(plan.full);
+    const finalCtx = resolveStepContext(plan);
+    if (finalCtx.nextItem) {
+      fail(
+        `run reached max-steps limit (${maxSteps}) with remaining open items in ${plan.rel}`,
+      );
+    }
+
+    if (!opts.noReview && reviewCmd) {
+      const verdict = (plan.meta.reviewVerdict || '').toLowerCase();
+      if (verdict !== 'pass') {
+        console.log(`\n=== Supervisor Reviewer Pass (${plan.rel}) ===`);
+        const reviewBrief = buildStepBrief(plan, finalCtx, {
+          role: 'reviewer',
+        });
+        const revRes = runExternalPrompt(reviewCmd, reviewBrief, {
+          planRel: plan.rel,
+          stepId: 'review',
+          role: 'reviewer',
+        });
+        if (revRes.error) {
+          fail(`reviewer runner failed to execute: ${revRes.error.message}`);
+        }
+        if (revRes.status !== 0) {
+          fail(`reviewer runner exited with code ${revRes.status}`);
+        }
+        plan = readPlan(plan.full);
+        if ((plan.meta.reviewVerdict || '').toLowerCase() === 'block') {
+          fail(
+            `review returned verdict "block" on ${plan.rel}. Run 'node scripts/ticket.mjs step --role fixer' to resolve.`,
+          );
+        }
+      }
+    }
+
+    console.log(
+      `\nRun complete: ${plan.rel} finished (${completed} step attempt(s) succeeded).`,
+    );
+  },
+
+  async create() {
+    const plan = onePlan();
+    if (hasTicket(plan.meta.ticket))
+      fail(`${plan.rel} already has a ticket: ${plan.meta.ticket}`);
+    const pre = problems(plan, {
+      requireTicket: false,
+      ignoreReview: true,
+    }).filter((p) => !p.startsWith('open item'));
+    if (pre.length) fail(`fix the plan first:\n- ${pre.join('\n- ')}`);
+    const lintRes = lintPlan(plan);
+    for (const w of lintRes.warnings) console.warn(`lint warning: ${w}`);
+    if (!lintRes.ok) fail(`plan lint failed:\n- ${lintRes.errors.join('\n- ')}`);
+    const agent = opts.agent || process.env.AI_CLIENT || '';
+    if (!config.captureSources.includes(agent))
+      fail(`--agent must be one of: ${config.captureSources.join(', ')}`);
+    if (opts.status && opts.status !== 'To Do')
+      fail(
+        'development tickets start To Do; use start after creation to begin work',
+      );
+    const key = ticketKey(plan);
+    if (isLocal) {
+      return recordTicket(plan, { url: `local://${key}` }, key, { agent });
+    }
+    const provenance = `\n\nPlan: ${plan.rel}`;
+    const detailsLimit = NOTION_TEXT_LIMIT - 1 - provenance.length;
+    if (detailsLimit < 0) fail('plan path is too long for Notion Task provenance');
+    const details = [
+      section(plan.body, 'Summary'),
+      `Acceptance criteria:\n${section(plan.body, 'Acceptance criteria')}`,
+    ].join('\n\n');
+    const description = details.slice(0, detailsLimit).trimEnd() + provenance;
+    const existing = await existingTicket(key);
+    if (existing) return recordTicket(plan, existing, key, { recovered: true });
+    const parent = {
+      type: 'data_source_id',
+      data_source_id: config.dataSourceId,
+    };
+    const properties = {
+      Name: { title: text(`${config.prefix} - ${plan.meta.title}`) },
+      Status: { status: { name: 'To Do' } },
+      'Task Lane': { select: { name: 'Development' } },
+      'Dev Ticket Key': { rich_text: text(key) },
+      Project: { relation: [{ id: config.projectPageId }] },
+      Tag: { select: { name: config.tag } },
+      Description: { rich_text: text(description) },
+      'Capture Source': { select: { name: agent } },
+      'Capture State': { select: { name: 'Pending' } },
+    };
+    for (const [key, { property, values }] of Object.entries(OPTIONAL)) {
+      const v = (plan.meta[key] || '').toLowerCase();
+      if (v) properties[property] = { select: { name: values[v] } };
+    }
+    if (plan.meta.due)
+      properties['Due Date'] = { date: { start: plan.meta.due } };
+    const targetVersion = (plan.meta.version || '').trim();
+    const shouldStampVersion =
+      Boolean(targetVersion) &&
+      !['none', 'internal'].includes(targetVersion.toLowerCase());
+    if (shouldStampVersion) {
+      properties['Target Version'] = { rich_text: text(targetVersion) };
+    }
+    const postTaskPage = async (props) => {
+      try {
+        return await notion(
+          'POST',
+          'pages',
+          { parent, properties: props },
+          { soft: true },
+        );
+      } catch (e) {
+        if (
+          props['Target Version'] &&
+          e.status === 400 &&
+          e.code === 'validation_error' &&
+          /Target Version/i.test(e.message)
+        ) {
+          console.warn(
+            `ticket: creating the Task with Target Version failed (${e.message}); retrying without it.`,
+          );
+          const { 'Target Version': _omit, ...restProps } = props;
+          return notion(
+            'POST',
+            'pages',
+            { parent, properties: restProps },
+            { soft: Boolean(props['Life Area']) },
+          );
+        }
+        throw e;
+      }
+    };
+    let page;
+    if (config.lifeAreaPageId) {
+      try {
+        page = await postTaskPage({
+          ...properties,
+          'Life Area': { relation: [{ id: config.lifeAreaPageId }] },
+        });
+      } catch (e) {
+        if (!(
+          (e.status === 400 &&
+            e.code === 'validation_error' &&
+            /Life Area/i.test(e.message)) ||
+          (e.status === 404 && e.code === 'object_not_found')
+        ))
+          throw e;
+        console.warn(
+          `ticket: creating the Task with Life Area failed (${e.message}); retrying without it. To fix, share the Life Areas database with the Notion connection.`,
+        );
+      }
+    }
+    if (!page) page = await postTaskPage(properties);
+    recordTicket(plan, page, key, { agent });
+  },
+
+  async start() {
+    let plan = onePlan();
+    if (!hasTicket(plan.meta.ticket)) {
+      if (opts.create) {
+        await commands.create();
+        plan = readPlan(plan.full);
+      } else {
+        fail(
+          `${plan.rel} has no ticket yet; run create first, or pass --create.`,
+        );
+      }
+    }
+    const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+    if (
+      [
+        ...(config.protectedBranches || ['main', 'master', 'develop']),
+        'HEAD',
+      ].includes(branch)
+    )
+      fail(`you are on "${branch}". Create a branch for this plan first.`);
+    const openQuestions = countOpenQuestions(plan.body);
+    if (openQuestions > 0) {
+      const msg = `${plan.rel} has ${openQuestions} unresolved item(s) under "## Open questions". Resolve assumptions before implementing.`;
+      if (opts.strict) fail(msg);
+      console.warn(`Warning: ${msg}`);
+    }
+    await startTicket(plan);
+    plan.meta.status = 'in-progress';
+    plan.meta.branch = branch;
+    plan.meta.worktree = basename(git(['rev-parse', '--show-toplevel']));
+    if (isLocal && !plan.meta.startedAt) plan.meta.startedAt = today();
+    writePlan(plan);
+    const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress');
+    console.log(
+      `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}`,
+    );
+  },
+
+  async log() {
+    const plan = onePlan();
+    if (!opts.message)
+      fail(
+        'usage: node scripts/ticket.mjs log [<plan>] --agent <client> --message "<done>; next: <step>; open: <questions>"',
+      );
+    const agent = opts.agent || process.env.AI_CLIENT || 'Unknown';
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    plan.body = appendToSection(
+      plan.body,
+      'Progress log',
+      `- ${stamp} UTC, ${agent}: ${opts.message.replace(/\s+/g, ' ').trim()}`,
+    );
+    writePlan(plan);
+    console.log(`Progress logged in ${plan.rel}`);
+  },
+
+  async handoff() {
+    const plan = onePlan();
+    const agent = opts.agent || process.env.AI_CLIENT || 'Unknown';
+    const done = opts.done || opts.message || '';
+    const next = opts.next || '';
+    const open = opts.open || opts.questions || 'none';
+
+    if (!done && !next) {
+      fail(
+        'usage: node scripts/ticket.mjs handoff --agent <agent> --done "<completed>" --next "<next step>" [--open "<questions>"]',
+      );
+    }
+
+    const branch =
+      git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) ||
+      'detached';
+    const statusShort = git(['status', '--short'], { allowFail: true }) || '';
+    const dirtyCount = statusShort.split('\n').filter(Boolean).length;
+
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const logLine = `- ${stamp} UTC, ${agent} (handoff): Done: ${done || 'in-flight'}; Next: ${next || 'continue'}; Open: ${open}; Tree: ${dirtyCount ? `${dirtyCount} dirty file(s)` : 'clean'}`;
+
+    plan.body = appendToSection(plan.body, 'Progress log', logLine);
+    writePlan(plan);
+
+    console.log(`\n=== Session Handoff Stamped ===`);
+    console.log(`Agent: ${agent} | Branch: ${branch}`);
+    console.log(`Done:  ${done || '(in-flight)'}`);
+    console.log(`Next:  ${next || '(see plan)'}`);
+    console.log(`Open:  ${open}`);
+    console.log(
+      `Tree:  ${dirtyCount ? `${dirtyCount} uncommitted file(s)` : 'clean'}`,
+    );
+    console.log(`Logged in: ${plan.rel}\n`);
+
+    if (opts.commit) {
+      const statusOut = git(['status', '--porcelain'], { allowFail: true });
+      if (statusOut) {
+        git(['add', '-u'], { allowFail: true });
+        git(['add', plan.rel], { allowFail: true });
+        const msg = `chore(handoff): ${(done || 'pause session').slice(0, 54)}`;
+        const commitOut = git(['commit', '-m', msg], { allowFail: true });
+        if (commitOut !== null) {
+          console.log(`Committed local handoff: ${msg}`);
+        }
+      }
+    }
+  },
+
+  async resume() {
+    const plan = onePlan();
+    const branch =
+      git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) ||
+      'detached';
+    const statusShort = git(['status', '--short'], { allowFail: true }) || '';
+    const clean = !statusShort.trim();
+
+    const progressSection = section(plan.body, 'Progress log') || '';
+    const progressLines = progressSection
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('<!--') && !l.endsWith('-->'));
+    const lastHandoff =
+      progressLines
+        .slice()
+        .reverse()
+        .find((l) => l.includes('(handoff):')) ||
+      progressLines[progressLines.length - 1] ||
+      '(none)';
+
+    const stepsSection = section(plan.body, 'Steps') || '';
+    const openSteps = stepsSection
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith('- [ ]'));
+    const nextStep = openSteps[0]
+      ? openSteps[0].slice(6)
+      : '(all steps ticked)';
+
+    const criteriaSection = section(plan.body, 'Acceptance criteria') || '';
+    const openCriteria = criteriaSection
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l.startsWith('- [ ]'));
+
+    const baselineLine = runBootBaselineCheck();
+    console.log(`\n=== Resuming Session ===`);
+    console.log(`Plan:         ${plan.rel} (${localPlanStatus(plan) || 'unknown'})`);
+    console.log(`Branch:       ${branch} (${clean ? 'clean' : 'dirty'})`);
+    if (plan.meta.version) {
+      console.log(
+        `Version:      ${plan.meta.version}${plan.meta.impact ? ` (${plan.meta.impact})` : ''}`,
+      );
+    }
+    if (baselineLine) {
+      console.log(baselineLine);
+    }
+    if (statusShort) {
+      console.log(
+        `Dirty files:\n${statusShort
+          .split('\n')
+          .map((l) => `  ${l}`)
+          .join('\n')}`,
+      );
+    }
+    const modelCheckLine = codexModelCheckDueHint();
+    if (modelCheckLine) console.log(modelCheckLine);
+    console.log(`Last Handoff: ${lastHandoff}`);
+    console.log(`Next Action:  ${nextStep}`);
+    console.log(`Criteria:     ${openCriteria.length} remaining open`);
+    const tiers = getVerifyTiers();
+    const tierEntries = Object.entries(tiers);
+    if (tierEntries.length > 1) {
+      console.log(
+        `Verify with:  ${tierEntries.map(([t, c]) => `${t}: "${c}"`).join(' | ')}`,
+      );
+    } else if (tierEntries.length === 1) {
+      console.log(`Verify with:  ${tierEntries[0][1]}`);
+    }
+    console.log(`========================\n`);
+  },
+
+  async pack() {
+    const plan = onePlan();
+    const base = resolveDiffBase(repoRoot, plan);
+    const maxFileLines = Number(
+      opts['max-file-lines'] || (opts.compact ? 40 : config.packMaxFileLines || 120),
+    );
+    const maxLines = Number(
+      opts['max-lines'] || (opts.compact ? 150 : config.packMaxLines || 400),
+    );
+    const ignorePatterns = [
+      ...DEFAULT_PACK_IGNORE,
+      ...(config.packIgnore || []),
+    ];
+    const checkIssues = problems(plan, {
+      requireTicket: false,
+      ignoreReview: true,
+    });
+    const deferred = deferredItems(plan.body);
+    const statusShort = git(['status', '--short'], { allowFail: true });
+    const untracked = git(['ls-files', '--others', '--exclude-standard'], {
+      allowFail: true,
+    });
+    const diffStat = base
+      ? git(['diff', '--stat', base], { allowFail: true })
+      : '';
+    const rawDiff = base
+      ? git(
+          [
+            'diff',
+            '--unified=3',
+            base,
+            '--',
+            '.',
+            `:(exclude)${config.plansDir}`,
+          ],
+          { allowFail: true },
+        )
+      : '';
+    const filteredDiff = formatFilteredDiff(rawDiff, {
+      maxFileLines,
+      maxLines,
+      ignorePatterns,
+    });
+
+    let testOutput = '';
+    let testPassed = true;
+    const requestedTier = opts.tier || 'test';
+    const resolvedTest = resolveVerifyCommand(config, requestedTier);
+    if (opts.test && resolvedTest) {
+      try {
+        const out = execSync(resolvedTest.cmd, {
+          cwd: repoRoot,
+          encoding: 'utf8',
+          stdio: ['pipe', 'pipe', 'pipe'],
+          env: verifyExecEnv(),
+        });
+        const outLines = out.trim().split('\n').filter(Boolean);
+        testOutput = outLines.slice(-5).join('\n');
+      } catch (err) {
+        testPassed = false;
+        const out = (err.stdout || '') + (err.stderr || '');
+        const outLines = out.trim().split('\n').filter(Boolean);
+        testOutput = outLines.slice(-8).join('\n') || err.message;
+      }
+    }
+
+    const hygieneRes = checkHygiene();
+    const appetiteRes = checkAppetite(plan, base);
+    const testIntegrity = analyzeTestIntegrity(base);
+    const lintRes = lintPlan(plan);
+
+    const lines = [
+      `# Review Packet: ${plan.meta.title || plan.rel}`,
+      `Plan: ${plan.rel} | Status: ${localPlanStatus(plan) || 'unknown'} | Branch: ${plan.meta.branch || git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true })}`,
+      `Ticket: ${plan.meta.ticket || 'none'} | Reviewed: ${plan.meta.reviewedBy ? `${plan.meta.reviewedBy} (${plan.meta.reviewVerdict || 'unknown'})` : 'not yet'}${appetiteRes ? ` | Appetite: ${appetiteRes.appetite} (${appetiteRes.lines}/${appetiteRes.maxLines} lines, ${appetiteRes.files}/${appetiteRes.maxFiles} files${appetiteRes.exceeded ? ' — EXCEEDED' : ''})` : ''}${plan.meta.version ? ` | Version: ${plan.meta.version}${plan.meta.impact ? ` (${plan.meta.impact})` : ''}` : ''}`,
+      ...(plan.meta.blueprint ? [`Blueprint: ${plan.meta.blueprint}`] : []),
+      ...(resolvedTest
+        ? [
+            `Verify command: \`${resolvedTest.cmd}\`${resolvedTest.tier !== 'test' ? ` (${resolvedTest.tier})` : ''}`,
+          ]
+        : []),
+      '',
+      ...(opts.test && resolvedTest
+        ? [
+            '## Test Verification',
+            `Command: \`${resolvedTest.cmd}\`${resolvedTest.tier !== 'test' ? ` (${resolvedTest.tier})` : ''}`,
+            `Result: ${testPassed ? 'PASS (exit code 0)' : 'FAIL'}`,
+            '```',
+            testOutput || '(no output)',
+            '```',
+            '',
+          ]
+        : []),
+      '## Plan Summary',
+      section(plan.body, 'Summary') || '(none)',
+      '',
+      '## Acceptance Criteria',
+      section(plan.body, 'Acceptance criteria') || '(none)',
+      ...(deferred.length ? ['', '## Deferred Items', ...deferred] : []),
+      '',
+      '## Hygiene & Plan Gate',
+      checkIssues.length
+        ? `Plan issues:\n- ${checkIssues.join('\n- ')}`
+        : 'Plan checkboxes & evidence: OK',
+      ...(lintRes.uncoveredAc.length
+        ? [`Uncovered AC IDs: ${lintRes.uncoveredAc.join(', ')}`]
+        : []),
+      ...(hygieneRes.clean
+        ? ['Hygiene check: clean']
+        : ['Hygiene issues:', ...hygieneRes.issues.map((i) => `- ✗ ${i}`)]),
+      ...(hygieneRes.warnings.length
+        ? ['Hygiene warnings:', ...hygieneRes.warnings.map((w) => `- ⚠ ${w}`)]
+        : []),
+      statusShort
+        ? `Working tree status:\n${statusShort}`
+        : 'Working tree: clean',
+      '',
+      '## Test Integrity',
+      ...(!testIntegrity.available
+        ? ['(no baseline available)']
+        : testIntegrity.warnings.length
+          ? testIntegrity.warnings.map((w) => `- ⚠ ${w}`)
+          : [
+              `OK (+${testIntegrity.addedTestCases}/-${testIntegrity.removedTestCases} test cases, +${testIntegrity.addedAssertions}/-${testIntegrity.removedAssertions} assertions)`,
+            ]),
+      '',
+      `## Diff Stat (base: ${base ? base.slice(0, 10) : 'none'})`,
+      diffStat || '(no changes)',
+      '',
+      '## Code Diff (filtered)',
+      ...(untracked ? ['Untracked files omitted from the diff:', untracked, ''] : []),
+      filteredDiff,
+    ];
+    console.log(lines.join('\n'));
+  },
+
+  async review() {
+    const plan = onePlan();
+
+    if (opts.prompt) {
+      const branch =
+        plan.meta.branch ||
+        git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true }) ||
+        'main';
+      const resolvedVerify =
+        resolveVerifyCommand(config, 'full') ||
+        resolveVerifyCommand(config, 'test');
+      const verifyCmd = resolvedVerify
+        ? resolvedVerify.cmd
+        : config.verifyCommand || 'npm test';
+      const criteria = section(plan.body, 'Acceptance criteria') || '(none)';
+      const lessons = selectRelevantLessons(plan, { limit: 5 });
+      const reviewerModel = resolveRoleModel('reviewer');
+
+      const promptLines = [
+        `# Single-Pass Review Request: ${plan.meta.title || plan.rel}`,
+        `Plan: ${plan.rel} | Branch: ${branch}`,
+        ...(reviewerModel ? [`Model: ${reviewerModel}`] : []),
+        `Verify Command: \`${verifyCmd}\``,
+        '',
+        '## Review Protocol',
+        `1. Start with the review packet and embedded test verification: \`node scripts/ticket.mjs pack "${plan.rel}" --test${resolvedVerify?.tier && resolvedVerify.tier !== 'test' ? ` --tier ${resolvedVerify.tier}` : ''}\`.`,
+        '2. If the packet leaves a specific correctness concern unresolved, inspect only the relevant caller, test, symbol, or diff hunk read-only. Name the concern and cite the evidence.',
+        '',
+        '## Acceptance Criteria to Verify',
+        criteria,
+      ];
+      if (lessons.length) {
+        promptLines.push(
+          '',
+          '## Recent & Relevant Lessons',
+          ...lessons.map((l) => l.raw),
+        );
+      }
+      promptLines.push(
+        '',
+        '## Review Rubric',
+        '1. Spec Fidelity: Does the implementation satisfy every acceptance criterion above?',
+        '2. Test & Regressions: Does the verify command pass without test failures or regressions?',
+        '3. Verification Honesty: Is every ticked criterion backed by genuine evidence?',
+        '4. Code Quality & Standards: Does the change conform to repository standards with clean hygiene?',
+        '',
+        '## Verdict Stamp Instructions',
+        'For pass or warn, a reviewer using the same client identity as the implementer must record an independent session or sub-agent with `--reviewer-id`. Reviewers using a different client identity omit it.',
+        `Run: node scripts/ticket.mjs review "${plan.rel}" --agent <you> --reviewer-id <independent-session-id> [--model <model-id>] --verdict <pass|warn|block> --summary "<concise findings>"`,
+        'Or dual-pass: --standards <pass|warn|block> --spec <pass|warn|block>',
+      );
+
+      console.log(promptLines.join('\n'));
+      return;
+    }
+
+    const agent = opts.agent || process.env.AI_CLIENT || '';
+    if (!config.captureSources.includes(agent))
+      fail(`--agent must be one of: ${config.captureSources.join(', ')}`);
+
+    let verdict = (opts.verdict || '').toLowerCase();
+    let dualPassMeta = '';
+
+    if (opts.standards || opts.spec) {
+      const standards = (opts.standards || 'pass').toLowerCase();
+      const spec = (opts.spec || 'pass').toLowerCase();
+      if (!VERDICTS.includes(standards))
+        fail(`--standards must be one of: ${VERDICTS.join(', ')}`);
+      if (!VERDICTS.includes(spec))
+        fail(`--spec must be one of: ${VERDICTS.join(', ')}`);
+
+      dualPassMeta = ` [standards: ${standards}, spec: ${spec}]`;
+      if (standards === 'block' || spec === 'block') {
+        verdict = 'block';
+      } else if (standards === 'warn' || spec === 'warn') {
+        verdict = 'warn';
+      } else {
+        verdict = 'pass';
+      }
+    }
+
+    if (!verdict) verdict = 'pass';
+    if (!VERDICTS.includes(verdict))
+      fail(`--verdict must be one of: ${VERDICTS.join(', ')}`);
+
+    const summary = (
+      opts.summary ||
+      opts.message ||
+      (dualPassMeta ? `Dual-pass review${dualPassMeta}` : '')
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!summary)
+      fail(
+        'usage: node scripts/ticket.mjs review [<plan>] --agent <client> --verdict <pass|warn|block> --summary "<findings>"',
+      );
+
+    const selfReviewReason = (opts.selfReview || '').replace(/\s+/g, ' ').trim();
+    const reviewerId = (opts.reviewerId || opts.subagent || '').replace(/\s+/g, ' ').trim();
+    const reviewModel = (opts.model || '').replace(/\s+/g, ' ').trim();
+    const allowTestDropReason = (opts.allowTestDrop || '').replace(/\s+/g, ' ').trim();
+    if ((opts.reviewerId !== undefined || opts.subagent !== undefined) && reviewerId.length < 4) {
+      fail(
+        '--reviewer-id must be at least 4 characters identifying the independent sub-agent or fresh session',
+      );
+    }
+    if (selfReviewReason && !isAllowSelfReview(config) && !opts.force) {
+      fail(
+        `cannot stamp review verdict "${verdict}": --self-review is disabled unless allowSelfReview: true is configured. Spawn an independent reviewer sub-agent (--reviewer-id <id>) or use a second model.`,
+      );
+    }
+    if (
+      isRequireReview(config) &&
+      verdict !== 'block' &&
+      !opts.force &&
+      plan.meta.agent &&
+      plan.meta.agent.toLowerCase() === agent.toLowerCase() &&
+      !reviewerId &&
+      !(isAllowSelfReview(config) && selfReviewReason)
+    ) {
+      fail(
+        isAllowSelfReview(config)
+          ? `cannot stamp review verdict "${verdict}": self-review blocked (reviewedBy "${agent}" matches plan agent "${plan.meta.agent}"). Use an independent reviewer (--reviewer-id <id> or second model) or pass --self-review "<reason>".`
+          : `cannot stamp review verdict "${verdict}": self-review blocked (reviewedBy "${agent}" matches plan agent "${plan.meta.agent}"). Independent sub-agent (--reviewer-id <id>) or second-model review is required.`,
+      );
+    }
+    if (isRequireReview(config) && verdict !== 'block' && !isReviewAgent(plan.meta.agent))
+      fail('required review needs a configured implementing agent in the plan');
+
+    // Guardrail: if stamping "pass", verify criteria, test integrity & hygiene
+    if (verdict === 'pass' && !opts.force) {
+      const openCriteria = section(plan.body, 'Acceptance criteria')
+        .split('\n')
+        .filter((l) => /^\s*- \[ \]/.test(l) && !/\sdeferred:\s*\S/i.test(l));
+      if (openCriteria.length > 0) {
+        fail(
+          `cannot stamp review verdict "pass": ${openCriteria.length} acceptance criteria remain unticked. Complete criteria first or pass --force.`,
+        );
+      }
+      const unverified = section(plan.body, 'Acceptance criteria')
+        .split('\n')
+        .filter((l) => /^\s*- \[[xX]\]/.test(l) && !VERIFIED_RE.test(l));
+      if (unverified.length > 0) {
+        fail(
+          `cannot stamp review verdict "pass": ${unverified.length} criterion ticked without verified evidence. Pass --force to override.`,
+        );
+      }
+      const integrity = analyzeTestIntegrity(resolveDiffBase(repoRoot, plan));
+      if (integrity.available && integrity.suspiciousDrop && !allowTestDropReason) {
+        fail(
+          `cannot stamp review verdict "pass": test integrity check flagged potential test weakening:\n- ${integrity.warnings.join('\n- ')}\nPass --allow-test-drop "<reason>" (or --force) to override.`,
+        );
+      }
+      const hyg = checkHygiene();
+      if (!hyg.clean) {
+        fail(
+          `cannot stamp review verdict "pass": working tree has hygiene issues:\n- ${hyg.issues.join('\n- ')}\nPass --force to override.`,
+        );
+      }
+    }
+
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    plan.meta.reviewedBy = agent;
+    plan.meta.reviewVerdict = verdict;
+    if (reviewerId && verdict !== 'block') {
+      plan.meta.reviewSession = reviewerId;
+    } else {
+      delete plan.meta.reviewSession;
+    }
+    if (reviewModel) {
+      plan.meta.reviewModel = reviewModel;
+    } else {
+      delete plan.meta.reviewModel;
+    }
+    if (selfReviewReason && verdict !== 'block' && !reviewerId) {
+      plan.meta.reviewSelfReason = selfReviewReason;
+    } else {
+      delete plan.meta.reviewSelfReason;
+    }
+    if (allowTestDropReason && verdict === 'pass') {
+      plan.meta.reviewTestDropReason = allowTestDropReason;
+    } else {
+      delete plan.meta.reviewTestDropReason;
+    }
+    if (verdict === 'block') {
+      delete plan.meta.reviewFingerprint;
+    } else {
+      if (git(['ls-files', '--others', '--exclude-standard', '--', '.', `:(exclude,literal)${plan.rel}`, ':(exclude,literal)docs/lessons.md']))
+        fail('review omits untracked files; stage the reviewed files before stamping a verdict');
+      if (!opts.base || configuredPrBase(opts.base)) {
+        const baseBranch = plannedBaseBranch(plan);
+        if (baseBranch) plan.meta.baseBranch = baseBranch;
+      }
+      plan.meta.reviewFingerprint = reviewFingerprint(plan);
+    }
+    if (verdict === 'pass') {
+      autoCaptureBlockerResolutionLesson(plan, summary);
+    }
+    const extraTags = [
+      reviewerId && verdict !== 'block' ? ` [reviewer: ${reviewerId}]` : '',
+      reviewModel ? ` (model: ${reviewModel})` : '',
+      selfReviewReason && verdict !== 'block' && !reviewerId ? ` [self-review: ${selfReviewReason}]` : '',
+      allowTestDropReason && verdict === 'pass' ? ` [test-drop: ${allowTestDropReason}]` : '',
+    ].join('');
+    plan.body = appendToSection(
+      plan.body,
+      'Progress log',
+      `- ${stamp} UTC, ${agent} (review: ${verdict}${dualPassMeta}): ${summary}${extraTags}`,
+    );
+    writePlan(plan);
+    console.log(
+      `Review (${verdict}${dualPassMeta}) recorded in ${plan.rel} by ${agent}`,
+    );
+  },
+
+  async check() {
+    const plan = onePlan();
+    const roadmap = checkRoadmapPlanSynced(repoRoot, plan.rel, parsePlanTypeFromMeta(plan.meta), {
+      noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
+    });
+    if (!roadmap.ok) fail(roadmap.reason);
+    const found = problems(plan);
+    if (found.length)
+      fail(`${plan.rel} is not closed out:\n- ${found.join('\n- ')}`);
+    const appetiteRes = checkAppetite(plan, resolveDiffBase(repoRoot, plan));
+    if (appetiteRes && appetiteRes.exceeded) {
+      const msg = `Appetite ${appetiteRes.appetite} exceeded (${appetiteRes.lines}/${appetiteRes.maxLines} lines, ${appetiteRes.files}/${appetiteRes.maxFiles} files). Consider running \`node scripts/ticket.mjs split ${plan.rel} --after <#>\`.`;
+      if (opts.strict) fail(msg);
+      console.warn(`Warning: ${msg}`);
+    }
+    if (opts.strict && resolveVerifyCommand(config)) {
+      const checkedCriteria = findCheckboxes(plan.body).items.filter(
+        (it) => it.isChecked && it.section.toLowerCase() === 'acceptance criteria',
+      );
+      if (
+        checkedCriteria.length > 0 &&
+        checkedCriteria.every((it) => /\sverified\(manual\):/i.test(it.text))
+      ) {
+        fail(
+          `${plan.rel}: --strict requires at least one automated verification proof (verified(test): or verified(cmd):) when a verify command is configured.`,
+        );
+      }
+    }
+    const hyg = checkHygiene();
+    if (!hyg.clean) {
+      if (opts.strict || config.hygiene?.strict) {
+        fail(`working tree hygiene failed:\n- ${hyg.issues.join('\n- ')}`);
+      } else {
+        console.warn(`Hygiene issues detected:\n- ${hyg.issues.join('\n- ')}`);
+      }
+    }
+    const inv = runInvariants(config, repoRoot);
+    if (!inv.passed) {
+      fail(`repository invariants failed:\n- ${inv.failures.join('\n- ')}`);
+    }
+    console.log(`${plan.rel}: closed out.`);
+  },
+
+  async lint() {
+    const plan = onePlan();
+    const res = lintPlan(plan);
+    if (opts.json) {
+      console.log(JSON.stringify({ plan: plan.rel, ...res }, null, 2));
+    } else {
+      console.log(`=== Plan Lint: ${plan.rel} ===`);
+      if (res.errors.length) {
+        console.log('Errors:');
+        for (const e of res.errors) console.log(`  ✗ ${e}`);
+      }
+      if (res.warnings.length) {
+        console.log('Warnings:');
+        for (const w of res.warnings) console.log(`  ⚠ ${w}`);
+      }
+      if (res.ok && res.warnings.length === 0) {
+        console.log('✓ Plan lint clean (0 errors, 0 warnings).');
+      }
+    }
+    if (!res.ok || (opts.strict && res.warnings.length > 0)) {
+      fail(`plan lint failed (${res.errors.length} error(s), ${res.warnings.length} warning(s))`);
+    }
+  },
+
+  async ship() {
+    const plan = onePlan();
+    const found = problems(plan);
+    if (found.length)
+      fail(`${plan.rel} is not closed out:\n- ${found.join('\n- ')}`);
+    if (!/^https:\/\//.test(opts.pr || ''))
+      fail('ship needs --pr <pull request URL>; open the PR first.');
+    await linkPullRequest(plan, opts.pr);
+  },
+
+  async pr() {
+    const plan = onePlan();
+    const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+    const baseBranch = plannedBaseBranch(plan) || (config.protectedBranches || ['main', 'master', 'develop'])[0];
+    const protectedList = config.protectedBranches || ['main', 'master', 'develop'];
+    if (!branch || branch === 'HEAD' || protectedList.includes(branch))
+      fail(`cannot open PR directly from protected branch "${branch}". Checkout a feature branch first.`);
+
+    const head = git(['rev-parse', 'HEAD']);
+    const shouldVerify = opts.verify || opts.test;
+    if (!opts.dryRun || shouldVerify) {
+      assertPrSnapshot(branch, head);
+      if (!git(['--literal-pathspecs', 'ls-files', '--error-unmatch', '--', plan.rel], { allowFail: true }))
+        fail('pr needs a plan committed in this repository');
+    }
+    const found = problems(plan);
+    if (found.length) fail(`plan is not closed out:\n- ${found.join('\n- ')}`);
+
+    const tier = shouldVerify && (resolveVerifyCommand(config, 'full') || resolveVerifyCommand(config, 'test'));
+    if (shouldVerify && !tier) fail('pr --verify needs a configured full or test verification command');
+    const verifySnapshot = (revision) => {
+      assertPrSnapshot(branch, revision);
+      console.log(`Running verification on ${revision.slice(0, 10)} (${tier.tier}): ${tier.cmd}`);
+      try {
+        execSync(tier.cmd, {
+          cwd: repoRoot,
+          stdio: 'inherit',
+          env: verifyExecEnv(),
+        });
+      } catch (error) {
+        fail(`verification failed before pushing ${revision.slice(0, 10)}: ${error.message}`);
+      }
+      assertPrSnapshot(branch, revision);
+      return `- \`${tier.cmd}\` passed on commit \`${revision.slice(0, 10)}\`.`;
+    };
+    const verification = tier ? verifySnapshot(head) : '';
+
+    const title = plan.meta.title || plan.rel;
+    const body = pullRequestBody(plan, verification);
+    if (opts.dryRun) {
+      console.log('--- Dry Run: PR Title ---');
+      console.log(title);
+      console.log('--- Dry Run: PR Body ---');
+      console.log(body);
+      return;
+    }
+
+    const existing = JSON.parse(prCommand('gh', [
+      'pr', 'list', '--state', 'open', '--head', branch,
+      '--json', 'url,isCrossRepository,baseRefName',
+    ], 'could not look up existing pull request')).filter((pr) => !pr.isCrossRepository);
+    if (existing.length > 1)
+      fail(`multiple open pull requests use branch "${branch}"; link the intended PR manually`);
+    if (existing[0] && existing[0].baseRefName !== baseBranch)
+      fail(`the existing pull request targets "${existing[0].baseRefName}", but this plan targets "${baseBranch}"`);
+
+    pushPrCommit(branch, head);
+    prCommand('git', ['branch', `--set-upstream-to=origin/${branch}`, branch],
+      'could not configure the pushed branch as upstream');
+
+    let prUrl = existing[0]?.url;
+    if (prUrl) {
+      console.log(`Reusing pull request: ${prUrl}`);
+    } else {
+      const args = ['pr', 'create', '--title', title, '--body-file', '-', '--head', branch, '--base', baseBranch];
+      if (opts.draft) args.push('--draft');
+      prUrl = prCommand('gh', args, 'could not create pull request', body);
+      console.log(`Pull request created: ${prUrl}`);
+    }
+    if (!/^https:\/\//.test(prUrl || ''))
+      fail('GitHub CLI did not return a pull request URL; retry to look up the existing PR');
+
+    assertPrSnapshot(branch, head);
+    const finalHead = (await linkPullRequest(plan, prUrl, { branch, head, baseBranch })) || head;
+    if (finalHead !== head) {
+      const finalPlan = readPlan(plan.full);
+      const finalProblems = problems(finalPlan, { head: finalHead });
+      if (finalProblems.length) fail(`linked PR revision is not closed out:\n- ${finalProblems.join('\n- ')}`);
+      if (tier) verifySnapshot(finalHead);
+      pushPrCommit(branch, finalHead);
+    }
+
+    if (opts.auto) {
+      prCommand('gh', [
+        'pr', 'merge', prUrl, '--auto', '--squash', '--delete-branch',
+        '--match-head-commit', finalHead,
+      ], 'could not enable auto-merge');
+      console.log(`Auto-merge enabled for ${prUrl}.`);
+    }
+  },
+
+  async done() {
+    const plan = onePlan();
+    if (!hasTicket(plan.meta.ticket)) fail(`${plan.rel} has no ticket.`);
+    if (isLocal) {
+      plan.meta.status = 'done';
+      plan.meta.completedAt = today();
+      writePlan(plan);
+    } else {
+      const target = opts.pr || plan.meta.pr;
+      if (!target) fail('done needs the URL of a merged pull request (--pr <url>)');
+      const pr = readPullRequest(target);
+      await closeMergedPullPlan(pr, plan, pullRequestFiles(pr));
+    }
+    autoCaptureBugLesson(plan);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    const nextRmItem = existsSync(rmFull)
+      ? readFileSync(rmFull, 'utf8')
+          .split(/\r?\n/)
+          .find((l) => /^\s*-\s*\[\s\]\s+/.test(l))
+          ?.trim()
+      : null;
+    const knownCount = Array.isArray(config.knownRepos) ? config.knownRepos.length : 0;
+    console.log('\n--- Post-Merge Debrief ---');
+    console.log(`Roadmap next: ${nextRmItem || '(none or no docs/ROADMAP.md)'}`);
+    if (existsSync(join(repoRoot, 'scripts', 'install-global.mjs'))) {
+      console.log('Global check: node scripts/install-global.mjs --check');
+    }
+    if (knownCount > 0) {
+      console.log(`Fleet repos:  ${knownCount} configured (sync: node scripts/sync.mjs --all-known --check)`);
+    }
+    console.log(`Ticket set to Done: ${plan.meta.ticket}`);
+  },
+
+  async merge() {
+    const plan = onePlan();
+
+    const modes = [
+      opts.squash && '--squash',
+      opts.merge && '--merge',
+      opts.rebase && '--rebase',
+    ].filter(Boolean);
+    if (modes.length > 1) fail(`choose at most one merge strategy (${modes.join(', ')})`);
+    const strategyFlag = modes[0] || '--squash';
+
+    let prTarget = plan.meta.pr || '';
+    if (!prTarget) {
+      const branch = git(['rev-parse', '--abbrev-ref', 'HEAD'], { allowFail: true });
+      if (!branch || branch === 'HEAD')
+        fail('merge needs a plan with a "pr:" URL or an active feature branch');
+      const candidates = JSON.parse(
+        prCommand(
+          'gh',
+          ['pr', 'list', '--state', 'all', '--head', branch, '--json', 'url,state,isCrossRepository'],
+          'could not look up pull request',
+        ),
+      ).filter((p) => !p.isCrossRepository);
+      if (candidates.length > 1)
+        fail(`multiple pull requests found for ${branch}. Link the intended PR before merging.`);
+      if (!candidates[0]?.url)
+        fail(`no pull request found for ${plan.rel}; run "node scripts/ticket.mjs pr" first`);
+      prTarget = candidates[0].url;
+    }
+
+    let pr = readPullRequest(prTarget);
+    const prUrl = pr.pull.html_url;
+    const mergeArgs = ['pr', 'merge', prUrl, strategyFlag];
+    if (!opts.keepBranch) mergeArgs.push('--delete-branch');
+    const files = pullRequestFiles(pr);
+    const head = pr.pull.head?.sha;
+    if (!pr.pull.merged) {
+      if (pr.pull.state !== 'open') fail(`pull request ${prUrl} was closed without merging`);
+      const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+      const localHead = git(['rev-parse', 'HEAD']);
+      assertPrSnapshot(branch, localHead);
+      if (localHead !== head || (plan.meta.branch && plan.meta.branch !== pr.pull.head.ref))
+        fail('pull request head differs from the locally reviewed commit or plan branch');
+      matchingPullPlan(pr, plan, files, head);
+      if (!/^[a-f\d]{40}$/i.test(pr.pull.base.sha || ''))
+        fail('pull request is missing its protected base commit');
+      const base = git(['merge-base', pr.pull.base.sha, head], { allowFail: true });
+      if (!base) fail('pull request base is missing locally. Fetch the protected branch and retry.');
+      const found = problems(plan, { base, head });
+      if (found.length) fail(`${plan.rel} is not closed out:\n- ${found.join('\n- ')}`);
+      mergeArgs.push('--match-head-commit', head);
+    }
+
+    if (opts.dryRun) {
+      console.log(`Dry run: gh ${mergeArgs.join(' ')} (state: ${pr.pull.state})`);
+      if (hasTicket(plan.meta.ticket)) {
+        console.log(`Dry run: close ticket ${plan.meta.ticket}`);
+      }
+      if (opts.archive) {
+        const month = plan.meta.completedAt?.slice(0, 7) || today().slice(0, 7);
+        console.log(
+          `Dry run: archive ${plan.rel} -> ${(config.plansDir || 'docs/plans')}/archive/${month}/${basename(plan.full)}`,
+        );
+      }
+      return;
+    }
+
+    if (pr.pull.merged) {
+      console.log(`Pull request already merged: ${prUrl}`);
+    } else {
+      prCommand('gh', mergeArgs, 'could not merge pull request');
+      pr = readPullRequest(prUrl, pr.repositoryUrl);
+      if (!pr.pull.merged) {
+        console.log(`GitHub has not merged ${prUrl} yet. Retry merge after it completes to close the ticket.`);
+        return;
+      }
+      if (pr.pull.head?.sha !== head) fail('merged pull request head differs from the reviewed commit');
+      console.log(`Merged pull request: ${prUrl}`);
+    }
+
+    if (hasTicket(plan.meta.ticket)) {
+      await closeMergedPullPlan(pr, plan, files);
+      console.log(`Ticket set to Done: ${plan.meta.ticket}`);
+    }
+    const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'done');
+    autoCaptureBugLesson(plan);
+    const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
+    const rmFull = join(repoRoot, rmRel);
+    const nextRmItem = existsSync(rmFull)
+      ? readFileSync(rmFull, 'utf8')
+          .split(/\r?\n/)
+          .find((l) => /^\s*-\s*\[\s\]\s+/.test(l))
+          ?.trim()
+      : null;
+    const knownCount = Array.isArray(config.knownRepos) ? config.knownRepos.length : 0;
+    console.log('\n--- Post-Merge Debrief ---');
+    console.log(`Roadmap next: ${nextRmItem || '(none or no docs/ROADMAP.md)'}`);
+    if (existsSync(join(repoRoot, 'scripts', 'install-global.mjs'))) {
+      console.log('Global check: node scripts/install-global.mjs --check');
+    }
+    if (knownCount > 0) {
+      console.log(`Fleet repos:  ${knownCount} configured (sync: node scripts/sync.mjs --all-known --check)`);
+    }
+    if (opts.archive && existsSync(plan.full)) {
+      const month = plan.meta.completedAt?.slice(0, 7) || today().slice(0, 7);
+      const archiveDir = join(repoRoot, config.plansDir || 'docs/plans', 'archive', month);
+      const destFile = join(archiveDir, basename(plan.full));
+      const relDest = relative(repoRoot, destFile).replace(/\\/g, '/');
+      mkdirSync(archiveDir, { recursive: true });
+      try {
+        git(['mv', plan.rel, relDest]);
+      } catch {
+        renameSync(plan.full, destFile);
+      }
+      console.log(`Archived: ${plan.rel} -> ${relDest}`);
+    }
+  },
+
+  async 'ci-check'() {
+    if (!opts.base || !opts.head)
+      fail('usage: ci-check --base <sha> --head <sha>');
+    const range = `${opts.base}...${opts.head}`;
+    const diffPaths = (filter) => git([
+      'diff', '--name-only', '--no-renames', `--diff-filter=${filter}`, '-z', range,
+    ]).split('\0').filter(Boolean);
+    const changedPaths = diffPaths('AMT');
+    const removedPaths = diffPaths('D');
+    const patterns = artifactPatterns();
+    const debris = changedPaths.filter((file) => isArtifact(file, patterns));
+    if (debris.length) fail(`committed hygiene issues:\n- ${debris.join('\n- ')}`);
+    const verifyInvariants = () => {
+      const inv = runInvariants(config, repoRoot, opts.head);
+      if (!inv.passed) fail(`repository invariants failed:\n- ${inv.failures.join('\n- ')}`);
+    };
+    const roadmapRel = 'docs/ROADMAP.md';
+    const roadmapAtHead = git(['show', `${opts.head}:${roadmapRel}`], { allowFail: true });
+    const roadmapAtBase = git(['show', `${opts.base}:${roadmapRel}`], { allowFail: true });
+    const roadmapPresentAtHead = Boolean(git(['ls-tree', opts.head, roadmapRel], { allowFail: true }));
+    const roadmapPresentAtBase = Boolean(git(['ls-tree', opts.base, roadmapRel], { allowFail: true }));
+    const isPlanPath = (file) => file.startsWith(`${config.plansDir}/`) &&
+        file.endsWith('.plan.md') && !basename(file).startsWith('_') &&
+        !file.startsWith(`${config.plansDir}/archive/`);
+    const isArchivePath = (file) => file.startsWith(`${config.plansDir}/archive/`) &&
+        file.endsWith('.plan.md') && !basename(file).startsWith('_');
+    const isClosed = (rawText) => {
+      const text = (rawText || '').replace(/\r\n/g, '\n');
+      if (/^status:\s*(?:done|shipped)\s*$/im.test(text.split('\n---\n')[0])) return true;
+      // Earlier merges sometimes kept in-progress metadata on completed plans.
+      const { items } = findCheckboxes(bodyOf(text));
+      return items.length > 0 && items.every((item) =>
+        item.isChecked || /\sdeferred:\s*\S/i.test(item.text));
+    };
+    const removedPlans = removedPaths.filter(isPlanPath);
+    for (const file of removedPlans) {
+      if (!isClosed(git(['show', `${opts.base}:${file}`], { allowFail: true })))
+        fail(`active plan removed or renamed: ${file}`);
+    }
+    const archivedFiles = changedPaths.filter(isArchivePath);
+    for (const file of archivedFiles) {
+      const archivedText = git(['show', `${opts.head}:${file}`], { allowFail: true });
+      if (!archivedText || !isClosed(archivedText)) {
+        fail(`archived plan is not closed out: ${file}`);
+      }
+    }
+    const removedPlanSet = new Set(removedPlans);
+    const removedBasenames = new Set(removedPlans.map((file) => basename(file)));
+    const verifiedArchiveMoves = new Set(
+      archivedFiles.filter((file) => removedBasenames.has(basename(file))),
+    );
+    const movedBasenames = new Set([...verifiedArchiveMoves].map((file) => basename(file)));
+    const isArchiveMovePath = (file) =>
+      verifiedArchiveMoves.has(file) ||
+      (removedPlanSet.has(file) && movedBasenames.has(basename(file)));
+    const plans = changedPaths
+      .filter(isPlanPath)
+      .map((file) => ({
+        plan: readPlanText(git(['show', `${opts.head}:${file}`]), file),
+        original: originalPlan(file, opts.base, opts.head),
+        baseline: git(['show', `${opts.base}:${file}`], { allowFail: true }),
+      }))
+      .filter(({ baseline }) => !isClosed(baseline));
+    if (!plans.length) {
+      const isPureArchiveMove =
+        verifiedArchiveMoves.size > 0 &&
+        changedPaths.every((file) => isArchiveMovePath(file)) &&
+        removedPaths.every((file) => isArchiveMovePath(file));
+      if (isPureArchiveMove) {
+        verifyInvariants();
+        return console.log(
+          `Closed-plan archive PR (${verifiedArchiveMoves.size} archived plan(s)); no new plan required.`,
+        );
+      }
+      if (process.env.NO_PLAN !== '1')
+        fail(
+          `no plan with a ticket header changed in this PR. Add one under ${config.plansDir}/ (see AGENTS.md), or add the "no-plan" label for a trivial change.`,
+        );
+      const { maxChangedLines, noNewFilesUnder } = config.noPlan;
+      const changed = git(['diff', '--numstat', '--no-renames', range])
+        .split('\n')
+        .filter(Boolean)
+        .reduce((n, l) => {
+          const [a, d, ...rest] = l.split('\t');
+          const file = rest.join('\t');
+          if (isArchiveMovePath(file)) return n;
+          return a === '-' || d === '-' ? Infinity : n + Number(a) + Number(d);
+        }, 0);
+      const newFiles = git([
+        'diff',
+        '--name-only',
+        '--no-renames',
+        '--diff-filter=A',
+        range,
+        '--',
+        ...noNewFilesUnder,
+      ])
+        .split('\n')
+        .filter(Boolean)
+        .filter((file) => !verifiedArchiveMoves.has(file));
+      const policyChanged = [...changedPaths, ...removedPaths]
+        .some((file) => WORKFLOW_FILES.has(file) || file.startsWith('.github/workflows/'));
+      if (policyChanged || changed > maxChangedLines || newFiles.length) {
+        fail(
+          `the no-plan label only covers trivial changes (at most ${maxChangedLines} changed lines, no new files under ${noNewFilesUnder.join(', ')}, and no workflow policy changes). Add a plan instead.`,
+        );
+      }
+      verifyInvariants();
+      return console.log(
+        `No plan in this PR; allowed by the no-plan label (${changed} changed lines).`,
+      );
+    }
+    const baseline = git(['merge-base', opts.base, opts.head]);
+    let failed = false;
+    for (const { plan, original } of plans) {
+      const f = plan.rel;
+      const found = problems(plan, {
+        base: baseline,
+        head: opts.head,
+      });
+      const roadmap = checkRoadmapPlanSynced(repoRoot, f, parsePlanTypeFromMeta(plan.meta), {
+        noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
+        roadmapText: roadmapAtHead,
+        baseRoadmapText: roadmapAtBase,
+        roadmapPresent: roadmapPresentAtHead,
+        baseRoadmapPresent: roadmapPresentAtBase,
+      });
+      if (!roadmap.ok) found.push(roadmap.reason);
+      const ticket = plan.meta.ticket || '';
+      const validIdentity = isLocal
+        ? ticket === `local://${ticketKey(plan)}`
+        : isNotionTaskUrl(ticket);
+      if (!validIdentity) found.push('ticket does not match the configured tracker and plan identity');
+      if (original) {
+        for (const item of missingCheckboxes(bodyOf(original), plan.body))
+          found.push(`checkbox removed or replaced: ${item.text}`);
+      }
+      if (found.length) {
+        failed = true;
+        console.error(`${f}:\n- ${found.join('\n- ')}`);
+        continue;
+      }
+      const deferred = deferredItems(plan.body);
+      console.log(
+        `${f}: closed out.${deferred.length ? `\n  Deferred:\n  ${deferred.join('\n  ')}` : ''}`,
+      );
+    }
+    if (failed)
+      fail(
+        'close out the plan(s) above: tick every item or mark it "deferred: <reason>".',
+      );
+    verifyInvariants();
+  },
+
+  async 'ci-done'() {
+    if (isLocal) return console.log('Local tracker: plan completion is derived from the protected branch.');
+    if (!opts.prNumber) fail('usage: ci-done --pr-number <number>');
+    const pr = readPullRequest(opts.prNumber);
+    const date = mergedPullDate(pr);
+    for (const file of pullRequestFiles(pr).filter(isChangedPlan)) {
+      const plan = planFromPullRequest(pr, file, pr.pull.merge_commit_sha);
+      if (!pullPlanIsLinked(plan, file, pr) || !hasTicket(plan.meta.ticket)) continue;
+      await closeTicket(plan, date);
+      console.log(`${file.filename}: ticket is Done.`);
+    }
+  },
+
+  async overview() {
+    const candidateDirs = getKnownRepoDirs();
+
+    const rows = [];
+    for (const dir of candidateDirs) {
+      const name = basename(dir);
+      const isGit = existsSync(join(dir, '.git'));
+      if (!isGit) continue;
+
+      let branch = '(unknown)';
+      try {
+        branch = execFileSync(
+          'git',
+          ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'],
+          {
+            encoding: 'utf8',
+            stdio: ['pipe', 'pipe', 'ignore'],
+          },
+        ).trim();
+      } catch {}
+
+      let statusShort = '';
+      try {
+        statusShort = execFileSync('git', ['-C', dir, 'status', '--short'], {
+          encoding: 'utf8',
+          stdio: ['pipe', 'pipe', 'ignore'],
+        }).trim();
+      } catch {}
+      const clean = !statusShort;
+
+      const repoCfg = readRepoConfig(dir);
+      const activePlan = resolveRepoActivePlan(dir, branch, repoCfg);
+      let openBoxes = '-';
+      let state = 'Idle';
+
+      if (activePlan) {
+        state =
+          activePlan.meta.status === 'in-progress'
+            ? 'Doing'
+            : activePlan.meta.status || 'Active';
+        if (activePlan.meta.version && activePlan.meta.version !== 'none') {
+          state += ` (v${activePlan.meta.version.replace(/^v/i, '')})`;
+        }
+        const openCriteria = (activePlan.raw.match(/^- \[ \] /gm) || []).length;
+        openBoxes = String(openCriteria);
+      } else if (repoCfg.versioning?.enabled && repoCfg.versioning?.activeTrain) {
+        state = `Idle (v${String(repoCfg.versioning.activeTrain).replace(/^v/i, '')})`;
+      }
+
+      rows.push({
+        repo: name,
+        branch: branch + (clean ? '' : '*'),
+        plan: activePlan
+          ? activePlan.file.replace(/\.plan\.md$/, '')
+          : '(none)',
+        open: openBoxes,
+        state,
+      });
+    }
+
+    const colWidths = {
+      repo: Math.max(4, ...rows.map((r) => r.repo.length)),
+      branch: Math.max(6, ...rows.map((r) => r.branch.length)),
+      plan: Math.max(4, ...rows.map((r) => r.plan.length)),
+      open: Math.max(4, ...rows.map((r) => r.open.length)),
+      state: Math.max(5, ...rows.map((r) => r.state.length)),
+    };
+
+    const header = [
+      'Repo'.padEnd(colWidths.repo),
+      'Branch'.padEnd(colWidths.branch),
+      'Plan'.padEnd(colWidths.plan),
+      'Open'.padStart(colWidths.open),
+      'State'.padEnd(colWidths.state),
+    ].join('  ');
+    const divider = '-'.repeat(header.length);
+
+    console.log(header);
+    console.log(divider);
+    for (const r of rows) {
+      console.log(
+        [
+          r.repo.padEnd(colWidths.repo),
+          r.branch.padEnd(colWidths.branch),
+          r.plan.padEnd(colWidths.plan),
+          r.open.padStart(colWidths.open),
+          r.state.padEnd(colWidths.state),
+        ].join('  '),
+      );
+    }
+  },
+
+  async hook() {
+    const action = opts.files[0] || 'status';
+    if (!['install', 'uninstall', 'status'].includes(action)) {
+      fail('usage: node scripts/ticket.mjs hook [install|uninstall|status] [--agent-hooks] [--fleet] [--preserve-existing]');
+    }
+    const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+
+    const isAdwHookEntry = (entry) => {
+      if (!entry || typeof entry !== 'object') return false;
+      if (typeof entry.command === 'string' && entry.command.includes('adw-hook.mjs')) {
+        return true;
+      }
+      if (Array.isArray(entry.hooks)) {
+        return entry.hooks.some(
+          (h) => typeof h?.command === 'string' && h.command.includes('adw-hook.mjs'),
+        );
+      }
+      return false;
+    };
+
+    const manageAgentHooks = (dir, label) => {
+      const spec = [
+        { event: 'SessionStart', matcher: 'startup|resume', sub: 'session-start' },
+        { event: 'UserPromptSubmit', matcher: '', sub: 'prompt-guard' },
+        { event: 'PreToolUse', matcher: '*', sub: 'pre-tool' },
+        { event: 'PostToolUse', matcher: 'Edit|Write|MultiEdit|apply_patch', sub: 'post-tool' },
+        { event: 'Stop', matcher: '*', sub: 'stop' },
+      ];
+      const targets = [
+        { settingsPath: join(dir, '.claude', 'settings.json'), client: 'claude' },
+        { settingsPath: join(dir, '.codex', 'hooks.json'), client: 'codex' },
+      ];
+
+      for (const { settingsPath, client } of targets) {
+        let settings = {};
+        if (existsSync(settingsPath)) {
+          try {
+            settings = JSON.parse(readFileSync(settingsPath, 'utf8'));
+          } catch (err) {
+            fail(`${label}invalid JSON in ${settingsPath}: ${err.message}`);
+          }
+        }
+        if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+          settings = {};
+        }
+        const existingHooks =
+          settings.hooks && typeof settings.hooks === 'object' && !Array.isArray(settings.hooks)
+            ? { ...settings.hooks }
+            : {};
+
+        if (action === 'install') {
+          for (const { event, matcher, sub } of spec) {
+            const prevList = Array.isArray(existingHooks[event])
+              ? existingHooks[event].filter((e) => !isAdwHookEntry(e))
+              : [];
+            const entry = {
+              hooks: [
+                {
+                  type: 'command',
+                  command: `node scripts/hooks/adw-hook.mjs ${sub} --client ${client}`,
+                },
+              ],
+            };
+            if (matcher) entry.matcher = matcher;
+            prevList.push(entry);
+            existingHooks[event] = prevList;
+          }
+          settings.hooks = existingHooks;
+          mkdirSync(dirname(settingsPath), { recursive: true });
+          writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+          console.log(`${label}Agent runtime hooks installed: ${settingsPath}`);
+        } else if (action === 'uninstall') {
+          for (const { event } of spec) {
+            if (!Array.isArray(existingHooks[event])) continue;
+            const remaining = existingHooks[event].filter((e) => !isAdwHookEntry(e));
+            if (remaining.length) existingHooks[event] = remaining;
+            else delete existingHooks[event];
+          }
+          if (Object.keys(existingHooks).length) {
+            settings.hooks = existingHooks;
+          } else {
+            delete settings.hooks;
+          }
+          if (existsSync(settingsPath)) {
+            writeFileSync(settingsPath, `${JSON.stringify(settings, null, 2)}\n`, 'utf8');
+            console.log(`${label}Agent runtime hooks removed from ${settingsPath}`);
+          } else {
+            console.log(`${label}Agent runtime hooks not present: ${settingsPath}`);
+          }
+        } else {
+          const wired = spec.filter(
+            ({ event }) =>
+              Array.isArray(existingHooks[event]) &&
+              existingHooks[event].some((e) => isAdwHookEntry(e)),
+          );
+          console.log(
+            wired.length === spec.length
+              ? `${label}Agent runtime hooks installed (${wired.length}/${spec.length} events) in ${settingsPath}`
+              : `${label}Agent runtime hooks NOT fully installed (${wired.length}/${spec.length} events) in ${settingsPath}. Run 'node scripts/ticket.mjs hook install --agent-hooks'.`,
+          );
+        }
+      }
+    };
+
+    const applyHook = (dir) => {
+      if (opts.fleet && !existsSync(join(dir, '.git'))) return;
+      const hookPath = resolveHookPath(dir);
+      const label = opts.fleet ? `[${basename(dir)}] ` : '';
+
+      if (opts.agentHooks) {
+        manageAgentHooks(dir, label);
+        return;
+      }
+
+      const preCommitPath = resolveHookPath(dir, 'pre-commit');
+      if (action === 'install') {
+        const hooksDir = dirname(hookPath);
+        if (opts.preserveExisting) {
+          let existingParent = hooksDir;
+          while (!existsSync(existingParent) && dirname(existingParent) !== existingParent) {
+            existingParent = dirname(existingParent);
+          }
+          const realHooksDir = resolve(realpathSync(existingParent), relative(existingParent, hooksDir));
+          const commonDir = realpathSync(resolve(dir, git(['rev-parse', '--git-common-dir'], { cwd: dir })));
+          if (!containsPath(realpathSync(dir), realHooksDir) && !containsPath(commonDir, realHooksDir)) {
+            console.log(`${label}Shared Git hooks path left in place: ${hooksDir}`);
+            return;
+          }
+        }
+        mkdirSync(hooksDir, { recursive: true });
+        const install = (name, path, content) => {
+          if (opts.preserveExisting && lstatSync(path, { throwIfNoEntry: false })) {
+            console.log(`${label}${name} hook kept: ${path}`);
+            return;
+          }
+          writeFileSync(path, `${content}\n`, { mode: 0o755, flag: opts.preserveExisting ? 'wx' : 'w' });
+          console.log(`${label}${name} hook installed: ${path}`);
+        };
+        const preCommitScript = [
+          '#!/bin/sh',
+          '# AI-Dev-Workflow pre-commit hook: blocks commits on protected branches and non-trivial commits without an active plan',
+          '',
+          'if [ "$ADW_NO_PLAN" = "1" ] || [ "$GIT_ALLOW_PROTECTED_COMMIT" = "1" ]; then',
+          '  exit 0',
+          'fi',
+          '',
+          'node -e "',
+          "const fs = require('fs');",
+          "const path = require('path');",
+          "const { execFileSync } = require('child_process');",
+          "const git = (a) => execFileSync('git', a, { encoding: 'utf8' }).trim();",
+          "let cfg = {}; try { cfg = JSON.parse(fs.readFileSync('scripts/ticket.config.json', 'utf8')); } catch {}",
+          "const pb = Array.isArray(cfg.protectedBranches) && cfg.protectedBranches.length ? cfg.protectedBranches : ['main', 'master', 'develop'];",
+          "let cur; try { cur = git(['symbolic-ref', '--quiet', '--short', 'HEAD']); } catch { cur = 'HEAD'; }",
+          "if (pb.includes(cur)) { console.error('BLOCKED: Direct commit to protected branch [' + cur + '] is disallowed by AI-Dev-Workflow. Create a feature branch or set GIT_ALLOW_PROTECTED_COMMIT=1.'); process.exit(1); }",
+          "const staged = git(['diff', '--cached', '--name-status']).split(/\\r?\\n/).filter(Boolean).map(l => { const [st, ...rest] = l.split(/\\t/); return { st, file: rest.pop() || '' }; });",
+          "if (!staged.length) process.exit(0);",
+          "const isPlanOnly = staged.every(s => /^(docs\\/plans|docs\\/architecture|docs\\/decisions)\\/|^docs\\/(_ROADMAP\\.template|ROADMAP)\\.md$/.test(s.file));",
+          "if (isPlanOnly) process.exit(0);",
+          "const maxLines = cfg.noPlan?.maxChangedLines ?? 40;",
+          "const noNewUnder = Array.isArray(cfg.noPlan?.noNewFilesUnder) && cfg.noPlan.noNewFilesUnder.length ? cfg.noPlan.noNewFilesUnder : ['src'];",
+          "let lines = 0; for (const row of git(['diff', '--cached', '--numstat']).split(/\\r?\\n/).filter(Boolean)) { const [a, d] = row.split(/\\t/); lines += (parseInt(a, 10) || 0) + (parseInt(d, 10) || 0); }",
+          "const hasNewSrc = staged.some(s => s.st.startsWith('A') && noNewUnder.some(dir => s.file.startsWith(dir.replace(/\\/+$/, '') + '/')));",
+          "if (lines <= maxLines && !hasNewSrc) process.exit(0);",
+          "const plansDir = cfg.plansDir || 'docs/plans';",
+          "let hasActive = false;",
+          "if (fs.existsSync(plansDir)) {",
+          "  for (const name of fs.readdirSync(plansDir)) {",
+          "    if (!name.endsWith('.plan.md') || name.startsWith('_')) continue;",
+          "    const body = fs.readFileSync(path.join(plansDir, name), 'utf8');",
+          "    if (!/^status:\\s*in-progress\\s*$/im.test(body)) continue;",
+          "    const bm = body.match(/^branch:\\s*(.+)\\s*$/im);",
+          "    if (!bm || bm[1].trim() === cur) { hasActive = true; break; }",
+          "  }",
+          "}",
+          "if (!hasActive) { console.error('BLOCKED: Non-trivial commit requires an active in-progress plan on [' + cur + ']. Run adw new -> create -> start, or set ADW_NO_PLAN=1 for trivial no-plan edits.'); process.exit(1); }",
+          '"',
+          'rc=$?',
+          'if [ $rc -ne 0 ]; then exit $rc; fi',
+          'exit 0',
+        ].join('\n');
+        install('Pre-commit', preCommitPath, preCommitScript);
+      const script = [
+        '#!/bin/sh',
+        '# AI-Dev-Workflow pre-push hook: guardrails against direct push to protected branches',
+        '# and warns if the active plan check fails.',
+        '',
+        'remote="$1"',
+        'url="$2"',
+        '',
+        'protected_branches="main master develop"',
+        'if [ -f "scripts/ticket.config.json" ]; then',
+        "  custom=$(node -e \"try{console.log((JSON.parse(require('fs').readFileSync('scripts/ticket.config.json','utf8')).protectedBranches||[]).join(' '))}catch(e){}\" 2>/dev/null)",
+        '  if [ -n "$custom" ]; then',
+        '    protected_branches="$custom"',
+        '  fi',
+        'fi',
+        '',
+        'pushed_head=',
+        'while read -r local_ref local_oid remote_ref remote_oid; do',
+        '  case "$local_oid" in',
+        '    *[!0]*)',
+        '      if [ -z "$pushed_head" ]; then pushed_head="$local_oid";',
+        '      elif [ "$pushed_head" != "$local_oid" ]; then pushed_head=multiple; fi',
+        '      ;;',
+        '  esac',
+        '  branch=$(echo "$remote_ref" | sed \'s@^refs/heads/@@\')',
+        '  for pb in $protected_branches; do',
+        '    if [ "$branch" = "$pb" ]; then',
+        '      if [ "$GIT_ALLOW_PROTECTED_PUSH" != "1" ]; then',
+        '        echo "================================================================================"',
+        '        echo "BLOCKED: Direct push to protected branch \'$branch\' is disallowed by AI-Dev-Workflow."',
+        '        echo "Please push to a feature branch (e.g. gemini/<topic>) and open a Pull Request."',
+        '        echo "(Emergency bypass: GIT_ALLOW_PROTECTED_PUSH=1 git push)"',
+        '        echo "================================================================================"',
+        '        exit 1',
+        '      fi',
+        '    fi',
+        '  done',
+        'done',
+        '',
+        ...(config.mode === 'universal'
+          ? [
+              'if command -v adw >/dev/null 2>&1; then',
+              '  adw check >/dev/null 2>&1',
+              '  if [ $? -ne 0 ]; then',
+              '    echo "Note: Active plan check did not pass yet. CI will enforce plan completion on PR."',
+              '  fi',
+              '  if [ -n "$pushed_head" ]; then',
+              '    adw verify --pre-push --pushed-head "$pushed_head"',
+              '    rc=$?',
+              '    if [ $rc -ne 0 ]; then',
+              '      exit $rc',
+              '    fi',
+              '  fi',
+              'fi',
+            ]
+          : [
+              'if [ -f "scripts/ticket.mjs" ]; then',
+              '  node scripts/ticket.mjs check >/dev/null 2>&1',
+              '  if [ $? -ne 0 ]; then',
+              '    echo "Note: Active plan check did not pass yet. CI will enforce plan completion on PR."',
+              '  fi',
+              '  if [ -n "$pushed_head" ]; then',
+              '    node scripts/ticket.mjs verify --pre-push --pushed-head "$pushed_head"',
+              '    rc=$?',
+              '    if [ $rc -ne 0 ]; then',
+              '      exit $rc',
+              '    fi',
+              '  fi',
+              'fi',
+            ]),
+        '',
+        'exit 0',
+      ].join('\n');
+        install('Pre-push', hookPath, script);
+      } else if (action === 'uninstall') {
+        if (existsSync(preCommitPath)) {
+          unlinkSync(preCommitPath);
+          console.log(`${label}Pre-commit hook removed: ${preCommitPath}`);
+        } else {
+          console.log(`${label}Pre-commit hook not present: ${preCommitPath}`);
+        }
+        if (existsSync(hookPath)) {
+          unlinkSync(hookPath);
+          console.log(`${label}Pre-push hook removed: ${hookPath}`);
+        } else {
+          console.log(`${label}Pre-push hook not present: ${hookPath}`);
+        }
+      } else if (action === 'status') {
+        console.log(
+          existsSync(preCommitPath)
+            ? `${label}Pre-commit hook is installed at ${preCommitPath}`
+            : `${label}Pre-commit hook is NOT installed. Run 'node scripts/ticket.mjs hook install' to install.`,
+        );
+        console.log(
+          existsSync(hookPath)
+            ? `${label}Pre-push hook is installed at ${hookPath}`
+            : `${label}Pre-push hook is NOT installed. Run 'node scripts/ticket.mjs hook install' to install.`,
+        );
+      }
+    };
+    for (const dir of dirs) applyHook(dir);
+  },
+
+  async blueprint() {
+    const rawTopic = opts.files[0] || opts.topic || '';
+    const archDir = join(repoRoot, 'docs', 'architecture');
+    if (rawTopic.trim().toLowerCase() === 'status') {
+      const rawBpArg = (opts.files[1] || opts.blueprint || '').replace(/^["']|["']$/g, '').trim();
+      let bpRel = '';
+      if (rawBpArg) {
+        const bpFull = resolve(repoRoot, rawBpArg);
+        bpRel = existsSync(bpFull)
+          ? relative(repoRoot, bpFull).replace(/\\/g, '/')
+          : rawBpArg.replace(/\\/g, '/');
+      } else {
+        const archFiles = existsSync(archDir)
+          ? readdirSync(archDir)
+              .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
+              .sort()
+          : [];
+        if (!archFiles.length) {
+          fail('no architecture blueprints found in docs/architecture/');
+        }
+        bpRel = `docs/architecture/${archFiles[0]}`;
+      }
+
+      const catalog = scanPlansIncludingArchive(repoRoot);
+      const bpBase = basename(bpRel);
+      const childPlans = catalog.filter((p) => {
+        const ref = (p.meta.blueprint || '').replace(/\\/g, '/').trim();
+        return ref && (ref === bpRel || basename(ref) === bpBase);
+      });
+
+      const counts = {
+        total: childPlans.length,
+        done: 0,
+        'in-progress': 0,
+        ready: 0,
+        blocked: 0,
+      };
+      let totalBoxes = 0;
+      let checkedBoxes = 0;
+
+      const slices = childPlans.map((p) => {
+        const { items } = findCheckboxes(p.body);
+        const ticked = items.filter((it) => it.isChecked).length;
+        totalBoxes += items.length;
+        checkedBoxes += ticked;
+
+        const completed = isPlanCompletedOrArchived(p, repoRoot, config);
+        const depState = resolveDependencyState(p, catalog, repoRoot);
+        const st = (p.meta.status || 'draft').toLowerCase();
+        let sliceState = 'ready';
+        if (completed) {
+          sliceState = 'done';
+          counts.done++;
+        } else if (!depState.ready) {
+          sliceState = 'blocked';
+          counts.blocked++;
+        } else if (st === 'in-progress') {
+          sliceState = 'in-progress';
+          counts['in-progress']++;
+        } else {
+          sliceState = 'ready';
+          counts.ready++;
+        }
+
+        return {
+          plan: p.rel,
+          title: p.meta.title || basename(p.rel),
+          status: p.meta.status || 'draft',
+          sliceState,
+          progress: `${ticked}/${items.length}`,
+          ticked,
+          total: items.length,
+          dependsOn: parseDependsOn(p),
+          blockedBy: [...depState.missing, ...depState.unclosed],
+          claimedBy: p.meta.claimedBy || null,
+        };
+      });
+
+      const payload = {
+        blueprint: bpRel,
+        counts,
+        checkboxes: { checked: checkedBoxes, total: totalBoxes },
+        slices,
+      };
+
+      if (opts.json) {
+        console.log(JSON.stringify(payload, null, 2));
+        return;
+      }
+
+      console.log(`=== Blueprint Status: ${bpRel} ===`);
+      console.log(
+        `Slices: ${counts.total} total (done: ${counts.done}, in-progress: ${counts['in-progress']}, ready: ${counts.ready}, blocked: ${counts.blocked}) | Checkboxes: ${checkedBoxes}/${totalBoxes}`,
+      );
+      if (!slices.length) {
+        console.log('No plans linked to this blueprint yet.');
+        return;
+      }
+      for (const s of slices) {
+        const depNote = s.blockedBy.length
+          ? ` [blocked by: ${s.blockedBy.join(', ')}]`
+          : s.dependsOn.length
+            ? ` [deps satisfied: ${s.dependsOn.join(', ')}]`
+            : '';
+        const claimNote = s.claimedBy ? ` (claimed by ${s.claimedBy})` : '';
+        console.log(
+          `- [${s.sliceState}] ${s.plan} (${s.progress}) — ${s.title}${depNote}${claimNote}`,
+        );
+      }
+      return;
+    }
+
+    if (!rawTopic || rawTopic.trim().toLowerCase() === 'list') {
+      const blueprints = architectureBlueprints();
+      if (!blueprints.length) {
+        console.log(
+          'No architecture blueprints found in docs/architecture/. Create one with: node scripts/ticket.mjs blueprint "<Topic>" [--version <ver>]',
+        );
+        return;
+      }
+      console.log(`=== Architecture Blueprints (${blueprints.length}) ===`);
+      for (const { rel, title, status, version } of blueprints) {
+        const verPart = version ? ` | version: ${version}` : '';
+        console.log(`- ${rel} | status: ${status}${verPart} | ${title}`);
+      }
+      return;
+    }
+
+    const topic = rawTopic.replace(/^["']|["']$/g, '').trim();
+    const kebabTopic = topic
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    const filename = `${config.prefix}-Blueprint-${kebabTopic}.md`;
+    const relPath = join('docs', 'architecture', filename).replace(/\\/g, '/');
+    const fullPath = join(repoRoot, relPath);
+
+    if (existsSync(fullPath) && !opts.force) {
+      fail(`blueprint already exists: ${relPath} (pass --force to overwrite)`);
+    }
+
+    const version =
+      opts.version !== undefined
+        ? String(opts.version).replace(/^["']|["']$/g, '').trim()
+        : '';
+    const plannerModel = resolveRoleModel('planner');
+    const date = today();
+    const fallback = [
+      '---',
+      `title: Blueprint: ${topic}`,
+      'status: active',
+      ...(version ? [`version: ${version}`] : []),
+      ...(plannerModel ? [`plannerModel: ${plannerModel}`] : []),
+      `created: ${date}`,
+      '---',
+      `# Architecture Blueprint: ${topic}`,
+      '',
+      '## Goal & Non-Goals',
+      '',
+      '<Problem statement, target architecture goals, and explicit non-goals.>',
+      '',
+      '## Architecture & Boundaries',
+      '',
+      '<Modules, layers, data flow, and ownership boundaries across components.>',
+      '',
+      '## Contracts & Invariants',
+      '',
+      '<Shared interfaces, schemas, invariants, and compatibility guarantees that all child PRs must preserve.>',
+      '',
+      '## PR Slice Breakdown',
+      '',
+      '1. <Slice 1 — vertical PR scope, key files, and `new "<Slice>" --blueprint ' + relPath + '`>',
+      '2. <Slice 2 — ...>',
+      '',
+      '## Living Updates & ADRs',
+      '',
+      '<Links to ADRs (`ticket.mjs adr`), evolved boundaries, and slice completion notes.>',
+    ].join('\n');
+    const content = renderDocumentTemplate(join(archDir, '_BLUEPRINT.template.md'), {
+      topic,
+      versionLine: version ? `version: ${version}` : '',
+      plannerModelLine: plannerModel ? `plannerModel: ${plannerModel}` : '',
+      date,
+      path: relPath,
+    }, fallback);
+
+    mkdirSync(dirname(fullPath), { recursive: true });
+    writeFileSync(fullPath, `${content}\n`, 'utf8');
+    console.log(`Created blueprint: ${relPath}`);
+  },
+
+  async adr() {
+    const rawTitle = opts.files[0] || opts.title || '';
+    if (!rawTitle) {
+      fail(
+        'usage: node scripts/ticket.mjs adr "<Decision Title>" [--agent <client>]',
+      );
+    }
+    const title = rawTitle.replace(/^["']|["']$/g, '').trim();
+    const kebab = title
+      .replace(/[^a-zA-Z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .toLowerCase();
+    const decisionsDir = join(repoRoot, 'docs', 'decisions');
+    mkdirSync(decisionsDir, { recursive: true });
+
+    let nextNum = 1;
+    if (existsSync(decisionsDir)) {
+      const existing = readdirSync(decisionsDir).filter((f) =>
+        f.endsWith('.md'),
+      );
+      for (const f of existing) {
+        const m = f.match(/^ADR-(\d+)/i);
+        if (m) {
+          const num = parseInt(m[1], 10);
+          if (num >= nextNum) nextNum = num + 1;
+        }
+      }
+    }
+
+    const numStr = String(nextNum).padStart(3, '0');
+    const filename = `ADR-${numStr}-${kebab}.md`;
+    const fullPath = join(decisionsDir, filename);
+    const relPath = join('docs', 'decisions', filename).replace(/\\/g, '/');
+
+    const agent = opts.agent || process.env.AI_CLIENT || 'Gemini';
+    const date = today();
+    const fallback = [
+      `# ADR ${numStr}: ${title}`,
+      '',
+      `- **Status:** Accepted`,
+      `- **Date:** ${date}`,
+      `- **Author:** ${agent}`,
+      `- **Deciders:** Aaron, ${agent}`,
+      '',
+      '## Context',
+      '<What problem, requirement, or architecture choice are we facing?>',
+      '',
+      '## Decision',
+      '<What architecture or technical choice was made, and why?>',
+      '',
+      '## Consequences',
+      '',
+      '### Positive',
+      '- <What becomes easier, cleaner, or faster?>',
+      '',
+      '### Negative / Trade-offs',
+      '- <What constraints or follow-ups does this introduce?>',
+      '',
+    ].join('\n');
+    const content = renderDocumentTemplate(join(decisionsDir, '_ADR.template.md'), {
+      number: numStr,
+      title,
+      date,
+      agent,
+    }, fallback.trimEnd());
+
+    writeFileSync(fullPath, `${content}\n`, 'utf8');
+    console.log(`Created ADR: ${relPath}`);
+  },
+
+  async exec() {
+    const cmd = opts.files.join(' ') || opts.cmd || '';
+    if (!cmd) {
+      fail('usage: node scripts/ticket.mjs exec "<shell-command>"');
+    }
+    const candidateDirs = getKnownRepoDirs();
+
+    console.log(
+      `Running across ${candidateDirs.length} repositories: "${cmd}"\n`,
+    );
+    const results = [];
+    for (const dir of candidateDirs) {
+      const name = basename(dir);
+      try {
+        const out = execSync(cmd, {
+          cwd: dir,
+          encoding: 'utf8',
+          stdio: ['pipe', 'pipe', 'pipe'],
+          timeout: 60000,
+        }).trim();
+        const firstLine = out.split('\n')[0] || '(empty)';
+        results.push({
+          repo: name,
+          status: 'OK',
+          message: firstLine.slice(0, 50),
+        });
+      } catch (err) {
+        const errLine =
+          (err.stderr || err.stdout || err.message).trim().split('\n')[0] ||
+          'failed';
+        results.push({
+          repo: name,
+          status: 'FAIL',
+          message: errLine.slice(0, 50),
+        });
+      }
+    }
+
+    const colWidths = {
+      repo: Math.max(4, ...results.map((r) => r.repo.length)),
+      status: Math.max(6, ...results.map((r) => r.status.length)),
+      message: Math.max(7, ...results.map((r) => r.message.length)),
+    };
+    const header = [
+      'Repo'.padEnd(colWidths.repo),
+      'Status'.padEnd(colWidths.status),
+      'Output'.padEnd(colWidths.message),
+    ].join('  ');
+    console.log(header);
+    console.log('-'.repeat(header.length));
+    for (const r of results) {
+      console.log(
+        [
+          r.repo.padEnd(colWidths.repo),
+          r.status.padEnd(colWidths.status),
+          r.message.padEnd(colWidths.message),
+        ].join('  '),
+      );
+    }
+  },
+
+  async wt() {
+    const sub = opts.files[0] || 'list';
+    if (sub === 'list') {
+      const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+      for (const dir of dirs) {
+        const repoName = basename(dir);
+        let out = '';
+        try {
+          out = execFileSync('git', ['-C', dir, 'worktree', 'list'], {
+            encoding: 'utf8',
+            stdio: ['pipe', 'pipe', 'ignore'],
+          }).trim();
+        } catch {
+          continue;
+        }
+        if (opts.fleet) console.log(`=== ${repoName} ===`);
+        console.log(out || '(no worktrees)');
+        if (opts.fleet) console.log('');
+      }
+      return;
+    }
+
+    if (sub === 'new') {
+      const entries = registeredWorktrees();
+      const planArg = opts.files.slice(1).find((f) => f.endsWith('.plan.md'));
+      const plan = planArg ? worktreePlan(resolve(planArg), repoRoot)
+        : opts.branch || opts.name ? undefined : resolveActivePlan();
+      const branch = opts.branch || (plan && planWorktreeBranch(plan)) ||
+        (opts.name ? `feat/${opts.name}` : null);
+      if (!branch) fail('usage: node scripts/ticket.mjs wt new [<plan>] [--name <dir>] [--branch <branch>]');
+      const worktree = ensurePlanWorktree(entries, branch, plan, { name: opts.name });
+      const action = opts.dryRun ? '[dry-run] Worktree target:' :
+        worktree.created ? 'Created worktree at' : 'Worktree exists at';
+      console.log(`${action} ${worktree.path} (branch: ${branch})`);
+      console.log(`To switch: cd "${worktree.path}"`);
+      return;
+    }
+
+    if (sub === 'prune') {
+      const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+      pruneLinkedWorktrees({
+        dirs,
+        dryRun: Boolean(opts.dryRun),
+        filter: ({ main, entry }) =>
+          Boolean((opts.all && entry.branch) || worktreeIsMerged(main.path, entry.head)),
+      });
+      return;
+    }
+
+    fail(
+      'usage: node scripts/ticket.mjs wt [list|new|prune] [--fleet] [--all]',
+    );
+  },
+
+  async recall() {
+    const query = (opts.files.join(' ') || opts.query || '').trim();
+    if (!query && !opts.lessons) {
+      fail('usage: node scripts/ticket.mjs recall "<keyword>" [--lessons] [--fleet]');
+    }
+    const qLower = query.toLowerCase();
+    const queryTerms = qLower ? qLower.split(/\s+/).filter(Boolean) : [];
+    const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+
+    const results = [];
+    for (const dir of dirs) {
+      const repoName = basename(dir);
+
+      const lessonEntries = loadLessons(dir);
+      if (lessonEntries.length) {
+        const matchedLessons = [];
+        for (const entry of lessonEntries) {
+          const lineLower = entry.raw.toLowerCase();
+          const lineMatches =
+            !queryTerms.length ||
+            lineLower.includes(qLower) ||
+            queryTerms.every((term) => lineLower.includes(term));
+          if (lineMatches) {
+            matchedLessons.push({ line: entry.line, text: entry.raw });
+          }
+        }
+        if (matchedLessons.length) {
+          results.push({
+            repo: repoName,
+            type: 'Lesson',
+            file: 'docs/lessons.md',
+            title: 'Workflow Lessons',
+            matches: matchedLessons.slice(0, 12),
+            _jitRoot: dir,
+          });
+        }
+      }
+
+      if (opts.lessons) continue;
+
+      const searchDirs = [
+        join(dir, 'docs', 'decisions'),
+        join(dir, 'docs', 'architecture'),
+        join(dir, 'docs', 'dev-workflow'),
+        join(dir, 'docs', 'plans'),
+        join(dir, 'docs', 'plans', 'archive'),
+      ];
+
+      function scanRecursive(d) {
+        if (!existsSync(d)) return [];
+        let files = [];
+        for (const entry of readdirSync(d, { withFileTypes: true })) {
+          const full = join(d, entry.name);
+          if (entry.isDirectory()) files.push(...scanRecursive(full));
+          else if (entry.name.endsWith('.md')) files.push(full);
+        }
+        return files;
+      }
+
+      const files = [...new Set(searchDirs.flatMap(scanRecursive))];
+      for (const f of files) {
+        try {
+          const content = readFileSync(f, 'utf8');
+          const contentLower = content.toLowerCase();
+
+          // Match if full phrase is present OR all individual search terms are present
+          const matchesAllTerms =
+            contentLower.includes(qLower) ||
+            (queryTerms.length > 1 &&
+              queryTerms.every((term) => contentLower.includes(term)));
+          if (!matchesAllTerms) continue;
+
+          const lines = content.split('\n');
+          const relPath = relative(dir, f).replace(/\\/g, '/');
+          const isAdr = relPath.startsWith('docs/decisions/');
+          const isBlueprint = relPath.startsWith('docs/architecture/');
+          const isDoc = relPath.startsWith('docs/dev-workflow/');
+          const titleLine = lines.find((l) => /^#\s+/.test(l)) || '';
+          const title = titleLine.replace(/^#\s+/, '').trim() || basename(f);
+
+          const matches = [];
+          for (let i = 0; i < lines.length; i++) {
+            const lineLower = lines[i].toLowerCase();
+            const lineMatches =
+              lineLower.includes(qLower) ||
+              queryTerms.some((term) => lineLower.includes(term));
+            if (lineMatches) {
+              matches.push({ line: i + 1, text: lines[i].trim() });
+              if (matches.length >= 4) break;
+            }
+          }
+
+          results.push({
+            repo: repoName,
+            type: isAdr ? 'ADR' : isBlueprint ? 'Blueprint' : isDoc ? 'Doc' : 'Plan',
+            file: relPath,
+            title,
+            matches,
+            _jitRoot: dir,
+          });
+        } catch {}
+      }
+    }
+
+    if (!results.length) {
+      return console.log(
+        query
+          ? `No records found matching "${query}".`
+          : 'No workflow lessons found in docs/lessons.md.',
+      );
+    }
+
+    if (opts.verifyJit) {
+      for (const result of results) {
+        for (const match of result.matches) {
+          match.jit = verifyRecallEntryJit(result._jitRoot, { title: result.title, text: match.text });
+        }
+        delete result._jitRoot;
+      }
+    } else {
+      for (const result of results) delete result._jitRoot;
+    }
+
+    if (opts.json) return console.log(JSON.stringify(results, null, 2));
+
+    console.log(
+      `=== Recall${query ? `: "${query}"` : ' (lessons)'} (${results.length} match${results.length === 1 ? '' : 'es'}${opts.fleet ? ' across fleet' : ''}) ===\n`,
+    );
+    for (const r of results) {
+      console.log(
+        `[${r.type}] ${opts.fleet ? `${r.repo} / ` : ''}${r.file} — ${r.title}`,
+      );
+      for (const m of r.matches) {
+        const jit = m.jit
+          ? ` [${m.jit.status === 'stale' ? `stale: ${m.jit.missingRefs.join(', ')}` : m.jit.status}]`
+          : '';
+        console.log(`  L${m.line}: ${m.text.slice(0, 100)}${jit}`);
+      }
+      console.log('');
+    }
+  },
+
+  async archive() {
+    const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+    let count = 0;
+
+    for (const dir of dirs) {
+      const repoCfg = dir === repoRoot ? config : readRepoConfig(dir);
+      const plansDirRel = repoCfg.plansDir || 'docs/plans';
+      const plansDir = join(dir, plansDirRel);
+      const plans = opts.files[0]
+        ? [readPlan(opts.files[0])]
+        : opts.all || opts.merged || opts.fleet
+          ? allPlans(dir, plansDirRel)
+          : [resolveActivePlan()];
+
+      for (const plan of plans) {
+        const status = (plan.meta.status || '').toLowerCase();
+        const { items } = findCheckboxes(plan.body);
+        const allClosed =
+          items.length > 0 &&
+          items.every(
+            (item) => item.isChecked || /\sdeferred:\s*\S/i.test(item.text),
+          );
+
+        if (opts.merged) {
+          const isMergedDone =
+            status === 'done' ||
+            status === 'completed' ||
+            localPlanStatusForDir(plan, dir, repoCfg) === 'done' ||
+            (status === 'shipped' && allClosed);
+          if (!isMergedDone) continue;
+        } else {
+          const isDone =
+            status === 'done' ||
+            status === 'completed' ||
+            status === 'shipped' ||
+            problems(plan, { requireTicket: false, ignoreReview: true, dir })
+              .length === 0;
+          if (!isDone && !opts.force) {
+            console.warn(
+              `Skipping ${plan.rel}: plan has open items or is not marked done/shipped (use --force to archive anyway).`,
+            );
+            continue;
+          }
+        }
+
+        const month = plan.meta.completedAt?.slice(0, 7) || today().slice(0, 7);
+        const archiveDir = join(plansDir, 'archive', month);
+        const destFile = join(archiveDir, basename(plan.full));
+        const relDest = relative(dir, destFile).replace(/\\/g, '/');
+        const prefix = opts.fleet ? `[${basename(dir)}] ` : '';
+
+        if (opts.dryRun) {
+          console.log(`[dry-run] Would archive: ${prefix}${plan.rel} -> ${relDest}`);
+          count++;
+          continue;
+        }
+
+        mkdirSync(archiveDir, { recursive: true });
+        let moved = false;
+        try {
+          git(['mv', plan.rel, relDest], { cwd: dir });
+          moved = true;
+        } catch {
+          try {
+            renameSync(plan.full, destFile);
+            moved = true;
+          } catch (e) {
+            console.error(`Failed to move ${prefix}${plan.rel}: ${e.message}`);
+          }
+        }
+
+        if (moved) {
+          console.log(`Archived: ${prefix}${plan.rel} -> ${relDest}`);
+          count++;
+        }
+      }
+    }
+    console.log(`Archived ${count} plan(s).`);
+  },
+
+  async doctor() {
+    const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
+    console.log(
+      `=== AI-Dev-Workflow Doctor (${dirs.length} repo${dirs.length === 1 ? '' : 's'}) ===${opts.compact ? '' : '\n'}`,
+    );
+    const compactRows = [];
+
+    for (const dir of dirs) {
+      const name = basename(dir);
+      const isGit = existsSync(join(dir, '.git'));
+      if (!isGit) {
+        if (opts.compact) {
+          compactRows.push({ repo: name, branch: '-', sync: 'no-git', inv: '-', warn: 'not a git repo' });
+        } else {
+          console.log(`[${name}] NOT A GIT REPOSITORY\n`);
+        }
+        continue;
+      }
+
+      const cfgPath = join(dir, 'scripts', 'ticket.config.json');
+      const hasCfg = existsSync(cfgPath);
+      let repoCfg = {};
+      if (hasCfg) {
+        try {
+          repoCfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+        } catch {}
+      }
+
+      let branch = '(unknown)';
+      try {
+        branch = execFileSync(
+          'git',
+          ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'],
+          {
+            encoding: 'utf8',
+            stdio: ['pipe', 'pipe', 'ignore'],
+          },
+        ).trim();
+      } catch {}
+
+      let statusShort = '';
+      try {
+        statusShort = execFileSync('git', ['-C', dir, 'status', '--short'], {
+          encoding: 'utf8',
+          stdio: ['pipe', 'pipe', 'ignore'],
+        }).trim();
+      } catch {}
+      const dirty = statusShort.split('\n').filter(Boolean).length;
+
+      let wtCount = 1;
+      try {
+        const wtOut = execFileSync(
+          'git',
+          ['-C', dir, 'worktree', 'list', '--porcelain'],
+          {
+            encoding: 'utf8',
+            stdio: ['pipe', 'pipe', 'ignore'],
+          },
+        );
+        wtCount = (wtOut.match(/^worktree /gm) || []).length;
+      } catch {}
+
+      const hookPath = resolveHookPath(dir);
+      const hasHook = existsSync(hookPath);
+
+      const tracker = repoCfg.tracker || 'notion';
+      const hasToken = !(
+        !process.env.NOTION_TOKEN && !readEnvToken(join(dir, '.env'))
+      );
+
+      const isUniversalRepo = repoCfg.mode === 'universal';
+      let syncStatus = 0;
+      let syncDrift = 'synced to local bundle';
+      if (isUniversalRepo) {
+        const wfPath = join(dir, '.github', 'workflows', 'plan-check.yml');
+        const hasCaller =
+          existsSync(wfPath) && /reusable-plan-check\.yml/.test(readFileSync(wfPath, 'utf8'));
+        syncStatus = hasCaller ? 0 : 1;
+        syncDrift = hasCaller
+          ? 'universal (reusable CI caller)'
+          : 'missing reusable plan-check.yml caller';
+      } else {
+        const syncCheck = spawnSync(process.execPath, [
+          join(here, 'sync.mjs'), dir, '--check', '--bundle-only',
+        ], { cwd: repoRoot, encoding: 'utf8', timeout: 30_000 });
+        syncStatus = syncCheck.status;
+        syncDrift = syncCheck.status === 0 ? 'synced to local bundle' :
+          syncCheck.status === 1 ? 'drift detected' : 'incomplete (run sync --check)';
+      }
+
+      const inv = runInvariants(repoCfg, dir);
+      const protectedList = repoCfg.protectedBranches || ['main', 'master', 'develop'];
+      const dirtyProtected = protectedList.includes(branch) && dirty > 0;
+      if (opts.compact) {
+        const invShort = inv.total ? (inv.passed ? `${inv.total}/${inv.total}` : 'FAIL') : 'none';
+        const warns = [
+          dirtyProtected ? `dirty ${branch}(${dirty})` : dirty > 0 ? `dirty(${dirty})` : '',
+          !inv.passed ? inv.failures[0] : '',
+        ]
+          .filter(Boolean)
+          .join('; ') || 'ok';
+        compactRows.push({
+          repo: name,
+          branch,
+          sync: isUniversalRepo
+            ? syncStatus === 0 ? 'universal' : 'DRIFT'
+            : syncStatus === 0 ? 'synced' : syncStatus === 1 ? 'DRIFT' : 'ERR',
+          inv: invShort,
+          warn: warns.slice(0, 48),
+        });
+        continue;
+      }
+      console.log(`Repo:      ${name} (${dir})`);
+      console.log(
+        `Branch:    ${branch} (${dirty === 0 ? 'clean' : `${dirty} uncommitted file(s)`})`,
+      );
+      if (dirtyProtected) {
+        console.log(
+          `Warning:   Protected branch "${branch}" has ${dirty} uncommitted file(s)`,
+        );
+      }
+      console.log(`Worktrees: ${wtCount}`);
+      console.log(
+        `Tracker:   ${tracker}${tracker === 'notion' ? ` (Token: ${hasToken ? 'present' : 'MISSING'})` : ' (offline mode)'}`,
+      );
+      const prePushTier = resolvePrePushVerifyTier(repoCfg);
+      console.log(
+        `Pre-push:  ${hasHook ? `installed${prePushTier ? ` (prePushVerify: ${prePushTier})` : ''}` : 'not installed'}`,
+      );
+      console.log(`Workflow:  ${syncDrift}`);
+      console.log(
+        `Review:    ${isRequireReview(repoCfg) ? (isAllowSelfReview(repoCfg) ? 'required (self-review override allowed)' : 'required (independent sub-agent / second model; self-review blocked)') : 'DISABLED (requireReview: false)'}`,
+      );
+      console.log(
+        `Invariants:${inv.total ? (inv.passed ? ` ${inv.total}/${inv.total} passed` : ` FAILED (${inv.failures[0]})`) : ' none configured'}`,
+      );
+      if (repoCfg.versioning?.enabled) {
+        const vCfg = repoCfg.versioning;
+        const rmPath = join(dir, vCfg.roadmapPath || 'docs/ROADMAP.md');
+        const clPath = join(dir, vCfg.changelogPath || 'CHANGELOG.md');
+        console.log(
+          `Version:   current=${vCfg.currentVersion || 'unset'}, train=${vCfg.activeTrain || 'unset'} (roadmap: ${existsSync(rmPath) ? 'present' : 'missing'}, changelog: ${existsSync(clPath) ? 'present' : 'missing'})`,
+        );
+      }
+      const tiers = getVerifyTiers(repoCfg);
+      const tierEntries = Object.entries(tiers);
+      if (tierEntries.length > 1) {
+        console.log(
+          `Verify:    ${tierEntries.map(([t, c]) => `${t}: "${c}"`).join(' | ')}`,
+        );
+      } else if (tierEntries.length === 1) {
+        console.log(`Verify:    ${tierEntries[0][1]}`);
+      }
+      console.log('---');
+    }
+    if (opts.compact) {
+      printTable(
+        [
+          { key: 'repo', label: 'Repo' },
+          { key: 'branch', label: 'Branch' },
+          { key: 'sync', label: 'Sync' },
+          { key: 'inv', label: 'Inv' },
+          { key: 'warn', label: 'Status' },
+        ],
+        compactRows,
+      );
+    }
+  },
+
+  async verify() {
+    let pushSnapshot;
+    if (opts.prePush) {
+      if (process.env.GIT_SKIP_PREPUSH_VERIFY === '1') {
+        console.log('Pre-push verify skipped (GIT_SKIP_PREPUSH_VERIFY=1).');
+        return;
+      }
+      const prePushTier = resolvePrePushVerifyTier(config);
+      if (!prePushTier) return;
+      opts.tier = opts.tier || prePushTier;
+      if (opts.pushedHead) {
+        if (!/^(?:[\da-f]{40}|[\da-f]{64})$/i.test(opts.pushedHead))
+          fail('pre-push verification requires a single pushed commit. Push different revisions separately.');
+        const pushedCommit = git(['rev-parse', '--verify', `${opts.pushedHead}^{commit}`], { allowFail: true });
+        const head = git(['rev-parse', 'HEAD']);
+        if (!pushedCommit || pushedCommit !== head)
+          fail('pre-push verification must run from the commit being pushed. Check it out and retry.');
+        const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']);
+        assertPrSnapshot(branch, head, 'pre-push verification');
+        pushSnapshot = { branch, head };
+      }
+    }
+
+    const tiers = getVerifyTiers();
+    const tierKeys = Object.keys(tiers);
+    if (tierKeys.length === 0) {
+      if (opts.prePush) {
+        console.log('Pre-push verify skipped: no verification commands configured in ticket.config.json.');
+        return;
+      }
+      fail(
+        'no verification commands configured in ticket.config.json (set "verify" or "verifyCommand")',
+      );
+    }
+
+    if (opts.all) {
+      if (!opts.quiet) console.log(`Running all verification tiers: ${tierKeys.join(' -> ')}\n`);
+      for (const t of tierKeys) {
+        const t0 = Date.now();
+        if (opts.quiet) {
+          const res = runVerifyCmd(tiers[t], { captureOutput: true, silent: true });
+          const elapsed = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+          if (!res.ok) {
+            const tail = tailLines(res.output, 20);
+            if (tail) console.error(tail);
+            fail(`verification tier "${t}" failed (exit ${res.status})`);
+          }
+          console.log(`✓ Verification (${t}) passed (${elapsed})`);
+          continue;
+        }
+        console.log(`=== Tier: ${t} (${tiers[t]}) ===`);
+        try {
+          execSync(tiers[t], {
+            cwd: repoRoot,
+            encoding: 'utf8',
+            stdio: 'inherit',
+            env: verifyExecEnv(),
+          });
+          console.log(`✓ Tier "${t}" passed.\n`);
+        } catch (err) {
+          fail(`verification tier "${t}" failed: ${err.message}`);
+        }
+      }
+      if (pushSnapshot) assertPrSnapshot(pushSnapshot.branch, pushSnapshot.head, 'pre-push verification');
+      if (!opts.quiet) console.log('All verification tiers passed.');
+      return;
+    }
+
+    const requestedTier = opts.tier || 'test';
+    const resolved = resolveVerifyCommand(config, requestedTier);
+    if (!resolved) {
+      fail(
+        `unknown verification tier "${requestedTier}". Available tiers: ${tierKeys.join(', ')}`,
+      );
+    }
+
+    if (opts.quiet) {
+      const t0 = Date.now();
+      const res = runVerifyCmd(resolved.cmd, { captureOutput: true, silent: true });
+      const elapsed = `${((Date.now() - t0) / 1000).toFixed(1)}s`;
+      if (!res.ok) {
+        const tail = tailLines(res.output, 20);
+        if (tail) console.error(tail);
+        fail(`verification (${resolved.tier}) failed (exit ${res.status})`);
+      }
+      if (pushSnapshot) assertPrSnapshot(pushSnapshot.branch, pushSnapshot.head, 'pre-push verification');
+      console.log(`✓ Verification (${resolved.tier}) passed (${elapsed})`);
+      return;
+    }
+
+    console.log(`Running verification (${resolved.tier}): ${resolved.cmd}...`);
+    try {
+      execSync(resolved.cmd, {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        stdio: 'inherit',
+        env: verifyExecEnv(),
+      });
+      if (pushSnapshot) assertPrSnapshot(pushSnapshot.branch, pushSnapshot.head, 'pre-push verification');
+      console.log(`✓ Verification (${resolved.tier}) passed.`);
+    } catch (err) {
+      fail(`verification (${resolved.tier}) failed: ${err.message}`);
+    }
+  },
+
+  async hygiene() {
+    console.log('=== Working-Tree Hygiene Check ===\n');
+    const res = checkHygiene();
+    if (res.issues.length > 0) {
+      console.log('Issues found:');
+      for (const iss of res.issues) {
+        console.log(`  ✗ ${iss}`);
+      }
+    }
+    if (res.warnings.length > 0) {
+      console.log('Warnings:');
+      for (const warn of res.warnings) {
+        console.log(`  ⚠ ${warn}`);
+      }
+    }
+    if (res.clean && res.warnings.length === 0) {
+      console.log('✓ Working tree hygiene clean.');
+    } else if (res.clean) {
+      console.log('\n✓ No critical hygiene issues (see warnings above).');
+    } else {
+      fail('working tree hygiene check failed');
+    }
+  },
+
+  async switch() {
+    const entries = registeredWorktrees();
+    const [main] = entries;
+    const rawArg = opts.files[0] || opts.branch || opts.plan || '';
+    const catalog = worktreeCatalog(entries);
+    const explicit = rawArg.endsWith('.plan.md');
+    const full = explicit ? resolve(rawArg) : null;
+    const owner = explicit && entries.find((entry) => containsPath(join(entry.path, config.plansDir), full));
+    if (explicit && !owner) fail(`plan is outside the registered checkouts: ${full}`);
+    const targetPlan = explicit
+      ? worktreePlan(full, owner.path)
+      : rawArg
+        ? catalog.find(({ plan }) => planWorktreeBranch(plan) === rawArg ||
+          basename(plan.rel, '.plan.md').toLowerCase().includes(rawArg.toLowerCase()))?.plan
+        : resolveActivePlan();
+    const branch = targetPlan ? planWorktreeBranch(targetPlan) : rawArg;
+    if (['main', 'master'].includes(rawArg) || !branch || ['main', 'master'].includes(branch)) {
+      if (opts.path) return console.log(main.path);
+      if (comparablePath(process.cwd()) === comparablePath(main.path))
+        return console.log(`Already on main repository checkout: ${main.path}`);
+      console.log(`Main repository checkout: ${main.path}`);
+      return console.log(`Run: cd "${main.path}"`);
+    }
+
+    const worktree = ensurePlanWorktree(entries, branch, targetPlan, { noCreate: opts.noCreate });
+    if (opts.path) return console.log(worktree.path);
+    const action = opts.dryRun ? '[dry-run] Worktree target:' :
+      worktree.created ? 'Created worktree at:' : 'Worktree exists at:';
+    console.log(`${action} ${worktree.path} (branch: ${branch})`);
+    console.log(`Run: cd "${worktree.path}"`);
+  },
+
+  async split() {
+    const planArg = opts.files.find((f) => f.endsWith('.plan.md')) || opts.plan;
+    let plan = null;
+    try {
+      plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    } catch {
+      fail(
+        'usage: node scripts/ticket.mjs split [<plan>] --after <#|query> [--title "<Part 2 Title>"]',
+      );
+    }
+
+    const after = opts.after || opts.at;
+    if (!after) {
+      fail(
+        'split requires --after <#|query> specifying the last item of Part 1. Example: node scripts/ticket.mjs split --after 3',
+      );
+    }
+
+    const { lines, items } = findCheckboxes(plan.body);
+    const criteriaItems = items.filter(
+      (it) => it.section.toLowerCase() === 'acceptance criteria',
+    );
+    const stepItems = items.filter(
+      (it) => it.section.toLowerCase() === 'steps',
+    );
+
+    let splitCriteriaIndex = -1;
+    let splitStepIndex = -1;
+
+    const isNum = /^\d+$/.test(String(after).trim());
+    if (isNum) {
+      const idx = parseInt(String(after).trim(), 10);
+      if (idx >= 1 && idx <= criteriaItems.length) {
+        splitCriteriaIndex = idx - 1;
+        splitStepIndex = Math.min(idx - 1, stepItems.length - 1);
+      } else {
+        const match = items.find((it) => it.openIndex === idx);
+        if (match) {
+          if (match.section.toLowerCase() === 'acceptance criteria') {
+            splitCriteriaIndex = criteriaItems.indexOf(match);
+            splitStepIndex = Math.floor(stepItems.length / 2);
+          } else {
+            splitStepIndex = stepItems.indexOf(match);
+            splitCriteriaIndex = Math.floor(criteriaItems.length / 2);
+          }
+        } else {
+          splitCriteriaIndex = Math.min(idx - 1, criteriaItems.length - 1);
+          splitStepIndex = Math.floor(stepItems.length / 2);
+        }
+      }
+    } else {
+      const query = String(after).toLowerCase();
+      const match = items.find((it) => it.text.toLowerCase().includes(query));
+      if (!match) {
+        fail(`split target "${after}" not found in ${plan.rel}`);
+      }
+      if (match.section.toLowerCase() === 'acceptance criteria') {
+        splitCriteriaIndex = criteriaItems.indexOf(match);
+        splitStepIndex = Math.floor(stepItems.length / 2);
+      } else {
+        splitStepIndex = stepItems.indexOf(match);
+        splitCriteriaIndex = Math.floor(criteriaItems.length / 2);
+      }
+    }
+
+    if (splitCriteriaIndex < 0 && criteriaItems.length > 1) {
+      splitCriteriaIndex = Math.floor(criteriaItems.length / 2) - 1;
+    }
+    if (splitStepIndex < 0 && stepItems.length > 1) {
+      splitStepIndex = Math.floor(stepItems.length / 2) - 1;
+    }
+
+    const part1Criteria = criteriaItems.slice(0, splitCriteriaIndex + 1);
+    const part2Criteria = criteriaItems.slice(splitCriteriaIndex + 1);
+    const part1Steps = stepItems.slice(0, splitStepIndex + 1);
+    const part2Steps = stepItems.slice(splitStepIndex + 1);
+
+    if (part2Criteria.length === 0 && part2Steps.length === 0) {
+      fail(
+        'cannot split plan: no items remain for Part 2 after the split point.',
+      );
+    }
+
+    const baseName = basename(plan.rel, '.plan.md');
+    const month = today().slice(0, 7);
+    let part2File = '';
+    if (/-Part-\d+/.test(baseName)) {
+      part2File =
+        baseName.replace(
+          /-Part-(\d+)/,
+          (_, n) => `-Part-${parseInt(n, 10) + 1}`,
+        ) + '.plan.md';
+    } else if (new RegExp(`-${month}$`).test(baseName)) {
+      part2File = baseName.replace(
+        new RegExp(`-${month}$`),
+        `-Part-2-${month}.plan.md`,
+      );
+    } else {
+      part2File = `${baseName}-Part-2.plan.md`;
+    }
+    const part2Rel = join(config.plansDir, part2File).replace(/\\/g, '/');
+    const part2Full = join(repoRoot, part2Rel);
+
+    if (existsSync(part2Full)) {
+      fail(`target Part 2 plan already exists: ${part2Rel}`);
+    }
+
+    const part1Title = plan.meta.title || baseName;
+    let part2Title = opts.title || '';
+    if (!part2Title) {
+      if (/\(Part \d+\)/.test(part1Title)) {
+        part2Title = part1Title.replace(
+          /\(Part (\d+)\)/,
+          (_, n) => `(Part ${parseInt(n, 10) + 1})`,
+        );
+      } else {
+        part2Title = `${part1Title} (Part 2)`;
+      }
+    }
+
+    if (!/\(Part \d+\)/.test(plan.meta.title)) {
+      plan.meta.title = `${plan.meta.title} (Part 1)`;
+    }
+
+    const movedSet = new Set([
+      ...part2Criteria.map((it) => it.lineIndex),
+      ...part2Steps.map((it) => it.lineIndex),
+    ]);
+
+    for (const lineIdx of movedSet) {
+      const it = items.find((item) => item.lineIndex === lineIdx);
+      if (it && !it.isDeferred) {
+        lines[lineIdx] =
+          `${it.prefix} ${it.delim}${it.text} deferred: moved to Part 2 (${part2Rel})`;
+      }
+    }
+
+    plan.body = lines.join('\n');
+    plan.body = appendToSection(
+      plan.body,
+      'Notes',
+      `Split into Part 2: [Part 2](${part2Rel})`,
+    );
+    writePlan(plan);
+
+    const part2CriteriaText = part2Criteria.length
+      ? part2Criteria
+          .map((it) => `- [ ] ${it.text.replace(/\s*deferred:.*$/i, '')}`)
+          .join('\n')
+      : '- [ ] <Checkable outcome>';
+
+    const part2StepsText = part2Steps.length
+      ? part2Steps
+          .map((it) => `- [ ] ${it.text.replace(/\s*deferred:.*$/i, '')}`)
+          .join('\n')
+      : '- [ ] <Step>';
+
+    const part2Summary = `Part 2 continuation of ${plan.rel}.\nCovers subsequent milestones and remaining acceptance criteria.`;
+
+    const part2Content = [
+      '---',
+      `title: ${part2Title}`,
+      'ticket:',
+      'status: draft',
+      `priority: ${plan.meta.priority || 'medium'}`,
+      `state: ${plan.meta.state || 'flow'}`,
+      `due: ${plan.meta.due || ''}`,
+      `appetite: ${plan.meta.appetite || ''}`,
+      `version: ${plan.meta.version || ''}`,
+      `impact: ${plan.meta.impact || ''}`,
+      '---',
+      `# ${part2Title.replace(/^[^:]+:\s*/, '')}`,
+      '',
+      '## Summary',
+      '',
+      part2Summary,
+      '',
+      '## Acceptance criteria',
+      '',
+      part2CriteriaText,
+      '',
+      '## Steps',
+      '',
+      part2StepsText,
+      '',
+      '## Risks',
+      '',
+      'Inherited risks from Part 1; consult parent plan for architectural context.',
+      '',
+      '## Out of scope',
+      '',
+      `Scope completed in Part 1 (${plan.rel}).`,
+      '',
+      '## Notes',
+      '',
+      `Part 1 plan: [Part 1](${plan.rel})`,
+      '',
+      '## Progress log',
+      '',
+      '<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->',
+      '',
+    ].join('\n');
+
+    writeFileSync(part2Full, part2Content);
+
+    console.log(`Plan split successfully.`);
+    console.log(
+      `Part 1: ${plan.rel} (${part1Criteria.length} criteria, ${part1Steps.length} steps remaining; ${movedSet.size} deferred to Part 2)`,
+    );
+    console.log(
+      `Part 2: ${part2Rel} (${part2Criteria.length} criteria, ${part2Steps.length} steps)`,
+    );
+    console.log(
+      `To ticket Part 2: node scripts/ticket.mjs create ${part2Rel} --agent <client>`,
+    );
+  },
+
+  async fleet() {
+    const sub = (opts.files[0] || '').toLowerCase();
+
+    // 1. Fleet Verification Matrix Runner
+    if (sub === 'verify' || opts.verify) {
+      const dirs = getKnownRepoDirs();
+      const requestedTier = opts.tier || 'test';
+      console.log(
+        `=== Fleet Verification (${opts.all ? 'all tiers' : `tier: ${requestedTier}`}) ===\n`,
+      );
+
+      const results = [];
+      const startTime = Date.now();
+
+      for (const dir of dirs) {
+        const repoName = basename(dir);
+        let repoCfg = {};
+        const cfgPath = join(dir, 'scripts/ticket.config.json');
+        if (existsSync(cfgPath)) {
+          try {
+            repoCfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+          } catch {}
+        }
+
+        const tiers = getVerifyTiers(repoCfg);
+        const tierKeys = Object.keys(tiers);
+
+        if (!tierKeys.length) {
+          console.log(`- ${repoName}: SKIPPED (no verification configured)`);
+          results.push({
+            repo: repoName,
+            status: 'skipped',
+            reason: 'no verify command',
+          });
+          continue;
+        }
+
+        const runTiers = opts.all ? tierKeys : [requestedTier];
+        for (const t of runTiers) {
+          const resolved = resolveVerifyCommand(repoCfg, t);
+          if (!resolved) {
+            console.log(`- ${repoName} (${t}): SKIPPED (tier not defined)`);
+            results.push({
+              repo: repoName,
+              tier: t,
+              status: 'skipped',
+              reason: 'tier not defined',
+            });
+            continue;
+          }
+
+          process.stdout.write(`• ${repoName} (${resolved.tier}): running... `);
+          const t0 = Date.now();
+          try {
+            execSync(resolved.cmd, {
+              cwd: dir,
+              encoding: 'utf8',
+              stdio: ['pipe', 'pipe', 'pipe'],
+              env: verifyExecEnv(),
+            });
+            const dur = ((Date.now() - t0) / 1000).toFixed(1);
+            process.stdout.write(
+              `\r✓ ${repoName} (${resolved.tier}): PASS (${dur}s)\n`,
+            );
+            results.push({
+              repo: repoName,
+              tier: resolved.tier,
+              status: 'pass',
+              duration: dur,
+            });
+          } catch (err) {
+            const dur = ((Date.now() - t0) / 1000).toFixed(1);
+            process.stdout.write(
+              `\r✗ ${repoName} (${resolved.tier}): FAIL (${dur}s)\n`,
+            );
+            results.push({
+              repo: repoName,
+              tier: resolved.tier,
+              status: 'fail',
+              duration: dur,
+              error: err.message,
+            });
+          }
+        }
+      }
+
+      const totalDur = ((Date.now() - startTime) / 1000).toFixed(1);
+      const passed = results.filter((r) => r.status === 'pass').length;
+      const failed = results.filter((r) => r.status === 'fail').length;
+      const skipped = results.filter((r) => r.status === 'skipped').length;
+
+      console.log(
+        `\nFleet Verification: ${passed} passed, ${failed} failed, ${skipped} skipped (${totalDur}s total).`,
+      );
+
+      if (failed > 0) {
+        fail(`${failed} repository verification(s) failed across the fleet.`);
+      }
+      return;
+    }
+
+    // 2. Fleet PRs
+    if (sub === 'pr' || opts.pr) {
+      const dirs = getKnownRepoDirs();
+      console.log('=== Fleet Open Pull Requests ===\n');
+      const prs = [];
+
+      for (const dir of dirs) {
+        const repoName = basename(dir);
+        let out = '';
+        try {
+          out = execFileSync(
+            'gh',
+            [
+              'pr',
+              'list',
+              '--state',
+              'open',
+              '--json',
+              'number,title,author,headRefName,url',
+            ],
+            { cwd: dir, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
+          );
+        } catch {
+          continue;
+        }
+
+        if (out) {
+          try {
+            const list = JSON.parse(out);
+            for (const item of list) {
+              prs.push({
+                repo: repoName,
+                number: `#${item.number}`,
+                title: item.title,
+                branch: item.headRefName || '',
+                author: item.author?.login || 'unknown',
+                url: item.url,
+              });
+            }
+          } catch {}
+        }
+      }
+
+      if (!prs.length) {
+        console.log('No open pull requests found across the fleet.');
+        return;
+      }
+
+      const colWidths = {
+        repo: Math.max(4, ...prs.map((p) => p.repo.length)),
+        number: Math.max(4, ...prs.map((p) => p.number.length)),
+        branch: Math.max(6, ...prs.map((p) => p.branch.length)),
+        author: Math.max(6, ...prs.map((p) => p.author.length)),
+        title: Math.max(5, ...prs.map((p) => p.title.slice(0, 40).length)),
+      };
+
+      const header = [
+        'Repo'.padEnd(colWidths.repo),
+        'PR'.padEnd(colWidths.number),
+        'Branch'.padEnd(colWidths.branch),
+        'Author'.padEnd(colWidths.author),
+        'Title'.padEnd(colWidths.title),
+      ].join('  ');
+      console.log(header);
+      console.log('-'.repeat(header.length));
+      for (const p of prs) {
+        console.log(
+          [
+            p.repo.padEnd(colWidths.repo),
+            p.number.padEnd(colWidths.number),
+            p.branch.padEnd(colWidths.branch),
+            p.author.padEnd(colWidths.author),
+            p.title.slice(0, 40).padEnd(colWidths.title),
+          ].join('  '),
+        );
+      }
+      return;
+    }
+
+    // 3. Fleet Worktrees
+    if (sub === 'worktrees' || sub === 'wt' || opts.worktrees) {
+      opts.fleet = true;
+      opts.files = ['list'];
+      return commands.wt();
+    }
+
+    // 4. Default Fleet Dashboard Table
+    const dirs = getKnownRepoDirs();
+    const rows = [];
+
+    for (const dir of dirs) {
+      const repoName = basename(dir);
+      const isGit = existsSync(join(dir, '.git'));
+      if (!isGit) continue;
+
+      let branch = '(unknown)';
+      try {
+        branch = execFileSync(
+          'git',
+          ['-C', dir, 'rev-parse', '--abbrev-ref', 'HEAD'],
+          { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
+        ).trim();
+      } catch {}
+
+      let statusShort = '';
+      try {
+        statusShort = execFileSync('git', ['-C', dir, 'status', '--short'], {
+          encoding: 'utf8',
+          stdio: ['pipe', 'pipe', 'ignore'],
+        }).trim();
+      } catch {}
+
+      const dirtyCount = statusShort
+        ? statusShort.split('\n').filter(Boolean).length
+        : 0;
+      const treeDisplay = dirtyCount === 0 ? 'clean' : `${dirtyCount} dirty`;
+
+      let wtCount = 1;
+      try {
+        const wtOut = execFileSync(
+          'git',
+          ['-C', dir, 'worktree', 'list', '--porcelain'],
+          { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] },
+        );
+        wtCount = (wtOut.match(/^worktree /gm) || []).length || 1;
+      } catch {}
+
+      const repoCfg = readRepoConfig(dir);
+      const activePlan = resolveRepoActivePlan(dir, branch, repoCfg);
+      let activePlanName = '-';
+      let reviewStatus = '-';
+
+      if (activePlan) {
+        activePlanName = activePlan.file.replace(/\.plan\.md$/, '').slice(0, 32);
+        reviewStatus =
+          activePlan.meta.reviewVerdict ||
+          (activePlan.meta.reviewedBy ? 'reviewed' : 'unreviewed');
+      }
+
+      rows.push({
+        repo: repoName,
+        branch: branch.slice(0, 28),
+        tree: treeDisplay,
+        worktrees: String(wtCount),
+        plan: activePlanName,
+        review: reviewStatus,
+      });
+    }
+
+    const colWidths = {
+      repo: Math.max(4, ...rows.map((r) => r.repo.length)),
+      branch: Math.max(6, ...rows.map((r) => r.branch.length)),
+      tree: Math.max(4, ...rows.map((r) => r.tree.length)),
+      worktrees: Math.max(2, ...rows.map((r) => r.worktrees.length)),
+      plan: Math.max(4, ...rows.map((r) => r.plan.length)),
+      review: Math.max(6, ...rows.map((r) => r.review.length)),
+    };
+
+    console.log(
+      `=== Fleet Status Dashboard (${rows.length} repositories) ===\n`,
+    );
+    const header = [
+      'Repo'.padEnd(colWidths.repo),
+      'Branch'.padEnd(colWidths.branch),
+      'Tree'.padEnd(colWidths.tree),
+      'WT'.padStart(colWidths.worktrees),
+      'Active Plan'.padEnd(colWidths.plan),
+      'Review'.padEnd(colWidths.review),
+    ].join('  ');
+
+    console.log(header);
+    console.log('-'.repeat(header.length));
+    for (const r of rows) {
+      console.log(
+        [
+          r.repo.padEnd(colWidths.repo),
+          r.branch.padEnd(colWidths.branch),
+          r.tree.padEnd(colWidths.tree),
+          r.worktrees.padStart(colWidths.worktrees),
+          r.plan.padEnd(colWidths.plan),
+          r.review.padEnd(colWidths.review),
+        ].join('  '),
+      );
+    }
+    console.log('\nTips:');
+    console.log('  node scripts/ticket.mjs fleet verify [--tier <name>|--all]');
+    console.log('  node scripts/ticket.mjs fleet --pr');
+    console.log('  node scripts/ticket.mjs fleet --worktrees');
+  },
+
+  async wave() {
+    const entries = registeredWorktrees();
+    const [main] = entries;
+    const catalog = worktreeCatalog(entries);
+    const specifiedPlans = opts.files.filter((f) => f.endsWith('.plan.md'));
+    const active = ({ plan }) => ['in-progress', 'planned'].includes(plan.meta.status)
+      && !worktreePlanClosed(plan);
+    const dashboardActive = (item) =>
+      active(item) || (item.entry !== main && item.plan.meta.status === 'in-progress');
+
+    if (opts.spawn || opts.files[0] === 'spawn') {
+      const targetPlans = specifiedPlans.length
+        ? specifiedPlans.map((path) => {
+          const full = resolve(path);
+          const owner = entries.find((entry) => containsPath(join(entry.path, config.plansDir), full));
+          if (!owner) fail(`plan is outside the registered checkouts: ${full}`);
+          const requested = worktreePlan(full, owner.path);
+          return catalog.find(({ plan }) => plan.rel === requested.rel)?.plan || requested;
+        })
+        : catalog.filter(active).map(({ plan }) => plan);
+      if (!targetPlans.length) fail('no active or planned plans found to spawn in wave.');
+      const allKnown = scanPlansIncludingArchive(main.path);
+      const spawnablePlans = [];
+      for (const plan of targetPlans) {
+        if (!opts.force && parseDependsOn(plan).length > 0) {
+          const depState = resolveDependencyState(plan, allKnown, main.path);
+          if (!depState.ready) {
+            const blockers = [...depState.missing, ...depState.unclosed];
+            console.log(
+              `Skipping ${plan.rel}: [blocked by: ${blockers.join(', ') || 'circular dependency'}]`,
+            );
+            continue;
+          }
+        }
+        spawnablePlans.push(plan);
+      }
+      if (!spawnablePlans.length) {
+        console.log('No unblocked plans ready to spawn in wave.');
+        return;
+      }
+      console.log(`=== Wave Orchestration: Spawning ${spawnablePlans.length} Worktree(s) ===\n`);
+      const claimed = new Set();
+      for (const plan of spawnablePlans) {
+        if (worktreePlanClosed(plan)) fail(`cannot spawn a closed plan: ${plan.rel}`);
+        const branch = planWorktreeBranch(plan);
+        if (claimed.has(branch)) fail(`multiple plans claim worktree branch: ${branch}`);
+        claimed.add(branch);
+      }
+      const allocations = [...entries];
+      for (const plan of spawnablePlans) {
+        const branch = planWorktreeBranch(plan);
+        const worktree = ensurePlanWorktree(allocations, branch, plan);
+        if (!allocations.some((entry) => entry.branch === branch))
+          allocations.push({ branch, path: worktree.path });
+        const path = relative(main.path, worktree.path).replace(/\\/g, '/');
+        console.log(`• Plan: ${plan.rel}`);
+        console.log(`  Branch: ${branch} | Worktree: ${path || '(main)'}`);
+        if (!opts.dryRun)
+          console.log(`  Builder brief: cd "${worktree.path}" && node scripts/ticket.mjs step --role builder\n`);
+      }
+      if (opts.dryRun) return console.log(`[dry-run] ${spawnablePlans.length} worktree target(s).`);
+      return console.log(`Wave spawn complete: ${spawnablePlans.length} worktree(s) active.`);
+    }
+
+    if (opts.prune || opts.files[0] === 'prune') {
+      console.log('=== Wave Lifecycle: Pruning Closed Wave Worktrees ===\n');
+      pruneLinkedWorktrees({
+        dirs: [main.path],
+        dryRun: Boolean(opts.dryRun),
+        filter: ({ main: mainEntry, entry }) => {
+          if (!entry.branch) return false;
+          const matching = allPlans(entry.path).filter(
+            (p) => planWorktreeBranch(p) === entry.branch,
+          );
+          if (!matching.length || !matching.every((p) => worktreePlanClosed(p))) {
+            return false;
+          }
+          return Boolean(opts.all || worktreeIsMerged(mainEntry.path, entry.head));
+        },
+      });
+      return;
+    }
+
+    if (opts.check || opts.files[0] === 'check') {
+      console.log('=== Wave Lifecycle Check ===\n');
+      const targetItems = specifiedPlans.length
+        ? specifiedPlans.map((path) => {
+            const full = resolve(path);
+            const owner = entries.find((entry) =>
+              containsPath(join(entry.path, config.plansDir), full),
+            );
+            if (!owner) fail(`plan is outside the registered checkouts: ${full}`);
+            const requested = worktreePlan(full, owner.path);
+            return (
+              catalog.find(({ plan }) => plan.rel === requested.rel) || {
+                plan: requested,
+                entry: owner,
+              }
+            );
+          })
+        : catalog.filter((item) => opts.all || dashboardActive(item));
+      if (!targetItems.length) {
+        return console.log('No active plans or wave worktrees found.');
+      }
+
+      const verifyTier = opts.tier || config.agentic?.verifyTier || 'test';
+      const resolvedVerify = opts.test
+        ? resolveVerifyCommand(config, verifyTier) || resolveVerifyCommand(config, 'test')
+        : null;
+      if (opts.test && !resolvedVerify) {
+        fail(`wave --check --test requires a configured verification command for tier "${verifyTier}"`);
+      }
+
+      const details = [];
+      let anyFailed = false;
+      const rows = targetItems.map(({ plan, entry }) => {
+        const workerPath = relative(main.path, entry.path).replace(/\\/g, '/');
+        const planIssues = problems(plan, { dir: entry.path });
+        const hyg = checkHygiene(config, entry.path);
+        const hygieneProblems = [
+          ...hyg.issues,
+          ...((opts.strict || config.hygiene?.strict) ? hyg.warnings : []),
+        ];
+        let testStatus = 'skipped';
+        let testFailed = false;
+        if (opts.test && resolvedVerify) {
+          const vRes = runVerifyCmd(resolvedVerify.cmd, {
+            cwd: entry.path,
+            captureOutput: true,
+          });
+          testFailed = !vRes.ok;
+          testStatus = vRes.ok ? 'PASS' : 'FAIL';
+        }
+        const ok = !planIssues.length && !hygieneProblems.length && !testFailed;
+        if (!ok) {
+          anyFailed = true;
+          details.push({
+            plan: plan.rel,
+            worktree: workerPath || '(main)',
+            planIssues,
+            hygieneProblems,
+            testFailed,
+          });
+        }
+        return {
+          plan: plan.rel.replace(/^docs\/plans\/|\.plan\.md$/g, '').slice(0, 36),
+          worktree: (workerPath || '(main)').slice(0, 30),
+          problems: planIssues.length ? `${planIssues.length} issue(s)` : '0',
+          hygiene: hygieneProblems.length ? `${hygieneProblems.length} fail` : 'clean',
+          ...(opts.test ? { test: testStatus } : {}),
+          status: ok ? 'PASS' : 'FAIL',
+        };
+      });
+
+      const columns = [
+        { key: 'plan', label: 'Plan' },
+        { key: 'worktree', label: 'Worktree' },
+        { key: 'problems', label: 'Problems' },
+        { key: 'hygiene', label: 'Hygiene' },
+        ...(opts.test ? [{ key: 'test', label: 'Test' }] : []),
+        { key: 'status', label: 'Status' },
+      ];
+      printTable(columns, rows);
+
+      if (anyFailed) {
+        console.log('\nFailures:');
+        for (const d of details) {
+          console.log(`• ${d.plan} (${d.worktree}):`);
+          for (const iss of d.planIssues) console.log(`  - [plan] ${iss}`);
+          for (const h of d.hygieneProblems) console.log(`  - [hygiene] ${h}`);
+          if (d.testFailed) console.log(`  - [test] ${resolvedVerify.cmd} failed`);
+        }
+        fail('wave --check detected failing worktree(s).');
+      }
+      return console.log(`\nWave check passed: ${rows.length} worktree(s) clean.`);
+    }
+
+    console.log('=== Wave Orchestration Dashboard ===\n');
+    const activePlans = catalog.filter((item) => opts.all || dashboardActive(item));
+    if (!activePlans.length) return console.log('No active plans or wave worktrees found.');
+
+    const rows = activePlans.map(({ plan, entry }) => {
+      const { items } = findCheckboxes(plan.body);
+      const closed = items.filter((item) => item.openIndex === null).length;
+      const workerPath = relative(main.path, entry.path).replace(/\\/g, '/');
+      const review = plan.meta.reviewVerdict || (plan.meta.reviewedBy ? 'reviewed' : 'unreviewed');
+      const ownCheckout = comparablePath(entry.path) === comparablePath(repoRoot);
+      const issues = problems(plan, { ignoreReview: !ownCheckout, dir: entry.path });
+      const ready = issues.length || review === 'block' ? 'no' : ownCheckout ? 'YES' : 'check there';
+      return {
+        plan: plan.rel.replace(/^docs\/plans\/|\.plan\.md$/g, '').slice(0, 36),
+        branch: (plan.meta.branch || entry.branch || '-').slice(0, 24),
+        worktree: (workerPath || '(main)').slice(0, 30),
+        progress: `${closed}/${items.length}`,
+        review,
+        ready,
+      };
+    });
+
+    printTable(
+      [
+        { key: 'plan', label: 'Plan' },
+        { key: 'branch', label: 'Branch' },
+        { key: 'worktree', label: 'Worktree' },
+        { key: 'progress', label: 'Progress', align: 'right' },
+        { key: 'review', label: 'Review' },
+        { key: 'ready', label: 'Ready' },
+      ],
+      rows,
+    );
+
+    console.log('\nCommands:');
+    console.log('  node scripts/ticket.mjs wave --spawn');
+    console.log('  node scripts/ticket.mjs wave --status');
+    console.log('  node scripts/ticket.mjs wave --check [--test]');
+    console.log('  node scripts/ticket.mjs wave --prune [--dry-run]');
+    console.log('  node scripts/ticket.mjs step --role builder');
+  },
+
+  async lesson() {
+    const textVal = (opts.files.join(' ') || opts.text || '').trim();
+    if (!textVal) {
+      fail('usage: node scripts/ticket.mjs lesson "<takeaway>" [--tags <a,b>] [--plan <path>]');
+    }
+    const tags = (opts.tags || '')
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const planRel = opts.plan ? relative(repoRoot, resolve(repoRoot, opts.plan)).replace(/\\/g, '/') : '';
+    const res = appendLesson({ text: textVal, tags, planRel });
+    console.log(`Lesson recorded in docs/lessons.md: ${res.line}`);
+  },
+
+  async stats() { return statsCommand(ctx); },
+  async release() { return releaseCommand(ctx); },
+  async roadmap() {
+    const subcommand = opts.files[0] || 'status';
+    const roadmapPath = join(repoRoot, 'docs/ROADMAP.md');
+    if (subcommand === 'status') {
+      if (!existsSync(roadmapPath)) return console.log('Roadmap: docs/ROADMAP.md not found.');
+      const roadmapText = readFileSync(roadmapPath, 'utf8');
+      const { milestone, phases } = parseActiveMilestonePhases(roadmapText);
+      if (!milestone) return console.log('Roadmap: no ## Active Milestone section.');
+      console.log(`Active Milestone: ${milestone}`);
+      for (const phase of phases) {
+        const done = phase.items.filter((item) => item.checked && !item.inProgress).length;
+        console.log(`#### Phase: ${phase.name} [${done}/${phase.items.length}]`);
+        for (const item of phase.items) {
+          const inProgress = item.inProgress ? ' *(in progress)*' : '';
+          console.log(`- [${item.checked ? 'x' : ' '}] ${item.text}${inProgress}`);
+        }
+      }
+      return;
+    }
+    if (subcommand === 'loop') {
+      if (!existsSync(roadmapPath)) fail('roadmap loop requires docs/ROADMAP.md');
+      const hasUntil = Object.hasOwn(opts, 'until');
+      const until = hasUntil ? opts.until : 'phase-done';
+      const allowedUntil = ['phase-done', 'milestone-done', 'codex-quota'];
+      if (!allowedUntil.includes(until)) fail(`unknown --until value: ${until} (expected ${allowedUntil.join('|')})`);
+      const hasMax = Object.hasOwn(opts, 'max');
+      const max = hasMax ? Number(opts.max) : null;
+      if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
+
+      const selectQueue = () => selectRoadmapLoopQueue(repoRoot, {
+          roadmapText: readFileSync(roadmapPath, 'utf8'),
+          catalog: scanPlansIncludingArchive(repoRoot),
+          config,
+          isPlanCompletedOrArchived,
+          resolveDependencyState,
+          max: opts.run && !opts.dryRun ? null : max,
+          until,
+        });
+      let queue;
+      try {
+        queue = selectQueue();
+      } catch (err) {
+        fail(err.message);
+      }
+      const loopResult = await runRoadmapLoop(repoRoot, {
+        run: Boolean(opts.run),
+        dryRun: Boolean(opts.dryRun),
+        selectQueue,
+        max,
+        executeOptions: {
+          runAdw: async (stage, context) => {
+            const args = [join(context.worktree, 'scripts/ticket.mjs'), stage, context.plan];
+            if (stage === 'run') args.push('--no-review');
+            if (stage === 'review') args[1] = 'run';
+            try {
+              const output = execFileSync(process.execPath, args, { cwd: context.worktree, encoding: 'utf8' });
+              process.stdout.write(output);
+              return output;
+            } catch (error) {
+              if (error.stdout) process.stdout.write(error.stdout);
+              if (error.stderr) process.stderr.write(error.stderr);
+              throw error;
+            }
+          },
+        },
+      });
+      queue = loopResult.queue;
+      const { milestone, phase, blocked } = queue;
+      const limitedReady = queue.ready;
+      const payload = {
+        activeMilestone: milestone,
+        activePhase: { name: phase.name, index: phase.index },
+        stop: queue.stopCondition,
+        ready: limitedReady,
+        blocked,
+        ...(opts.run ? {
+          loopProgress: {
+            attempted: loopResult.executions.length,
+            merged: loopResult.executions.filter((execution) => execution?.ok && execution.merged !== false).length,
+            failed: loopResult.executions.filter((execution) => !execution?.ok || execution.merged === false).length,
+            stoppedReason: loopResult.stoppedReason,
+          },
+          executions: loopResult.executions,
+        } : {}),
+      };
+      const failedExecution = loopResult.executions.find((execution) => !execution?.ok || execution.merged === false);
+      if (failedExecution) {
+        if (opts.json) console.log(JSON.stringify(payload, null, 2));
+        else console.error(`Roadmap Loop failed at ${failedExecution.stage}: ${failedExecution.error?.message || failedExecution.error}`);
+        process.exitCode = 1;
+        return;
+      }
+      if (opts.run && !opts.json) {
+        console.log(`Roadmap Loop progress: ${loopResult.executions.length} plan(s), ${payload.loopProgress.merged} merged, stopped: ${loopResult.stoppedReason || 'ready'}`);
+        return;
+      }
+      if (opts.json) return console.log(JSON.stringify(payload, null, 2));
+      console.log(`Roadmap Loop Preview — ${milestone} / Phase ${phase.index}: ${phase.name}`);
+      console.log(`Stop condition: ${max === null ? 'no --max' : `max ${max}`} | until ${until}`);
+      console.log(`Ready (${limitedReady.length}${queue.readyCount > limitedReady.length ? ` of ${queue.readyCount}` : ''}):`);
+      for (const item of payload.ready) console.log(`  ${item.plan} — ${item.title}`);
+      if (blocked.length) {
+        console.log('Blocked:');
+        for (const item of blocked) console.log(`  ${item.plan || item.title} — ${item.reason.join(', ')}`);
+      }
+      if (!payload.ready.length && !blocked.length) console.log('No unchecked plans in the active phase.');
+      return;
+    }
+    if (subcommand !== 'sync') fail('usage: adw roadmap [status|sync [<plan>] [--in-progress|--done]]');
+    if (opts.inProgress === opts.done) fail('roadmap sync requires exactly one of --in-progress or --done');
+    const planArg = opts.files[1];
+    const plan = planArg ? readPlan(planArg) : resolveActivePlan();
+    const state = opts.done ? 'done' : 'in-progress';
+    const title = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
+    const result = syncRoadmapPlan(repoRoot, plan.rel, title, state);
+    console.log(result.changed
+      ? `Roadmap synced (${state}): ${plan.rel}`
+      : `Roadmap already synced (${state}): ${plan.rel}`);
+  },
+  async ready() {
+    if (opts.release) {
+      const plan = opts.files[0] ? readPlan(opts.files[0]) : resolveActivePlan();
+      delete plan.meta.claimedBy;
+      delete plan.meta.claimedAt;
+      writePlan(plan);
+      if (opts.json) {
+        console.log(JSON.stringify({ released: plan.rel }, null, 2));
+      } else {
+        console.log(`Released claim on ${plan.rel}`);
+      }
+      return;
+    }
+
+    const catalog = scanPlansIncludingArchive(repoRoot);
+    const activePlans = allPlans(repoRoot).filter(
+      (p) => !isPlanCompletedOrArchived(p, repoRoot, config),
+    );
+    const bpFilter = (opts.blueprint || '').replace(/\\/g, '/').trim();
+    const filtered = bpFilter
+      ? activePlans.filter((p) => {
+          const ref = (p.meta.blueprint || '').replace(/\\/g, '/').trim();
+          return ref && (ref === bpFilter || basename(ref) === basename(bpFilter));
+        })
+      : activePlans;
+
+    const prioRank = {
+      emergency: 5,
+      critical: 4,
+      high: 3,
+      medium: 2,
+      low: 1,
+    };
+    filtered.sort((a, b) => {
+      const pa = prioRank[(a.meta.priority || '').toLowerCase()] || 0;
+      const pb = prioRank[(b.meta.priority || '').toLowerCase()] || 0;
+      if (pb !== pa) return pb - pa;
+      return a.rel.localeCompare(b.rel);
+    });
+
+    const reqAgent = (opts.agent || process.env.AI_CLIENT || '').trim();
+    const readyList = [];
+    const blockedList = [];
+    const claimedList = [];
+
+    for (const p of filtered) {
+      const depState = resolveDependencyState(p, catalog, repoRoot);
+      const claimedBy = (p.meta.claimedBy || '').trim();
+      const item = {
+        plan: p.rel,
+        title: p.meta.title || basename(p.rel),
+        status: p.meta.status || 'draft',
+        priority: p.meta.priority || null,
+        blueprint: p.meta.blueprint || null,
+        dependsOn: parseDependsOn(p),
+        blockedBy: [...depState.missing, ...depState.unclosed],
+        cycle: depState.cycle,
+        claimedBy: claimedBy || null,
+        claimedAt: p.meta.claimedAt || null,
+      };
+      if (!depState.ready) {
+        blockedList.push(item);
+      } else if (
+        claimedBy &&
+        (!reqAgent || claimedBy.toLowerCase() !== reqAgent.toLowerCase())
+      ) {
+        claimedList.push(item);
+      } else {
+        readyList.push({ item, planObj: p });
+      }
+    }
+
+    if (opts.claim) {
+      if (!readyList.length) {
+        fail('no unblocked, unclaimed plans ready to claim');
+      }
+      const agent = reqAgent || 'Other';
+      const target = readyList[0].planObj;
+      const nowIso = new Date().toISOString();
+      target.meta.claimedBy = agent;
+      target.meta.claimedAt = nowIso;
+      writePlan(target);
+      if (opts.json) {
+        console.log(
+          JSON.stringify(
+            {
+              claimed: target.rel,
+              claimedBy: agent,
+              claimedAt: nowIso,
+            },
+            null,
+            2,
+          ),
+        );
+      } else {
+        console.log(`Claimed ${target.rel} for ${agent} (${nowIso})`);
+      }
+      return;
+    }
+
+    const payload = {
+      ready: readyList.map((r) => r.item),
+      blocked: blockedList,
+      claimed: claimedList,
+    };
+
+    if (opts.json) {
+      console.log(JSON.stringify(payload, null, 2));
+      return;
+    }
+
+    console.log(
+      `=== Ready Plan Queue (${payload.ready.length} ready, ${payload.blocked.length} blocked, ${payload.claimed.length} claimed) ===`,
+    );
+    if (payload.ready.length) {
+      console.log('\nReady:');
+      for (const r of payload.ready) {
+        const deps = r.dependsOn.length ? ` [deps: ${r.dependsOn.join(', ')}]` : '';
+        console.log(`  • ${r.plan} (${r.status}) — ${r.title}${deps}`);
+      }
+    }
+    if (payload.claimed.length) {
+      console.log('\nClaimed:');
+      for (const c of payload.claimed) {
+        console.log(`  • ${c.plan} [claimed by ${c.claimedBy}] — ${c.title}`);
+      }
+    }
+    if (payload.blocked.length) {
+      console.log('\nBlocked:');
+      for (const b of payload.blocked) {
+        const reason = b.cycle
+          ? 'circular dependency'
+          : b.blockedBy.join(', ');
+        console.log(`  • ${b.plan} [blocked by: ${reason}] — ${b.title}`);
+      }
+    }
+    if (!payload.ready.length && !payload.claimed.length && !payload.blocked.length) {
+      console.log('No open plans in queue.');
+    }
+  },
+
+  async map() {
+    const filter = (opts.files[0] || opts.filter || '').trim();
+    const maxFiles =
+      opts.max !== undefined ? Math.max(1, parseInt(opts.max, 10) || 40) : 40;
+    const mapData = collectRepoSymbolMap(repoRoot, { filter, maxFiles });
+
+    if (opts.json) {
+      console.log(JSON.stringify(mapData, null, 2));
+      return;
+    }
+
+    console.log(
+      `=== Repository Symbol Map: ${mapData.repo} (${mapData.shownFiles}/${mapData.totalMatchedFiles} files${filter ? `, filter: "${filter}"` : ''}) ===`,
+    );
+    if (!mapData.files.length) {
+      console.log('No matching source files found.');
+      return;
+    }
+    for (const f of mapData.files) {
+      console.log(`\n${f.file} (${f.lines} lines):`);
+      if (!f.symbols.length) {
+        console.log('  (no top-level symbols extracted)');
+        continue;
+      }
+      for (const sym of f.symbols) {
+        console.log(`  L${sym.line}: [${sym.kind}] ${sym.name}`);
+      }
+    }
+  },
+};
+  return commands;
+}
