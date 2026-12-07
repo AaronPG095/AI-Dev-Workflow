@@ -23,6 +23,7 @@ const WORKFLOW_SKILLS = [
   'fleet-rollout',
   'milestone-planner',
   'recursive-improve',
+  'era-architect',
 ];
 const home = homedir();
 const SKILL_ROOTS = [

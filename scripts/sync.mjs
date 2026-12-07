@@ -375,6 +375,7 @@ async function sync() {
         '.agents/skills/fleet-rollout',
         '.agents/skills/milestone-planner',
         '.agents/skills/recursive-improve',
+        '.agents/skills/era-architect',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -383,6 +384,7 @@ async function sync() {
         '.claude/skills/fleet-rollout',
         '.claude/skills/milestone-planner',
         '.claude/skills/recursive-improve',
+        '.claude/skills/era-architect',
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
