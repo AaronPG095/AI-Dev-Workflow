@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 1.4.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-1-4-0-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Release-Closeout-1-4-0-2026-12
 agent: Codex
+branch: release/1.4.0
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Release Closeout 1.4.0
 
@@ -28,14 +31,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/ROADMAP.md` marks `1.4.0` Shipped and promotes `1.5.0` to Active Milestone.
-- [ ] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.4.0` shipped and `1.5.0` activeTrain.
-- [ ] AC3: `node scripts/sync.mjs --check --bundle-only .` and `check` pass.
+- [x] AC1: `docs/ROADMAP.md` marks `1.4.0` Shipped and promotes `1.5.0` to Active Milestone. verified: docs/ROADMAP.md marks 1.4.0 Shipped and promotes 1.5.0 to Active Milestone
+- [x] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.4.0` shipped and `1.5.0` activeTrain. verified: CHANGELOG.md and scripts/ticket.config.json updated to 1.4.0 / 1.5.0
+- [x] AC3: `node scripts/sync.mjs --check --bundle-only .` and `check` pass. verified: sync.mjs --check --bundle-only . and check pass
 
 ## Steps
 
-- [ ] Update `docs/ROADMAP.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (AC1, AC2)
-- [ ] Verify `node scripts/sync.mjs --check --bundle-only .`, stamp `review`, and `check` (AC3)
+- [x] Update `docs/ROADMAP.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (AC1, AC2) verified: completed
+- [x] Verify `node scripts/sync.mjs --check --bundle-only .`, stamp `review`, and `check` (AC3) verified: completed
 
 ## Risks
 
