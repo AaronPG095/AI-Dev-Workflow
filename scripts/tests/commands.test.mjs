@@ -20,7 +20,7 @@ test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () 
   assert.equal(result.ok, true);
   assert.equal(result.merged, true);
   assert.match(result.branch, /^feat\/roadmap-fo-plan-test-[a-f\d]{8}$/);
-  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'merge']);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'pr', 'merge']);
   assert.deepEqual(calls.filter(([kind]) => kind === 'git').map((call) => call[2]), [
     ['worktree', 'add', '-b', result.branch, '--', worktreePath, 'HEAD'],
     ['worktree', 'remove', '--force', '--', worktreePath],
