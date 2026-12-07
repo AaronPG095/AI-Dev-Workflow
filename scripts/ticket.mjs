@@ -7653,15 +7653,20 @@ const commands = {
       const max = hasMax ? Number(opts.max) : null;
       if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
 
-      const queue = selectRoadmapLoopQueue(repoRoot, {
-        roadmapText: readFileSync(roadmapPath, 'utf8'),
-        catalog: scanPlansIncludingArchive(repoRoot),
-        config,
-        isPlanCompletedOrArchived,
-        resolveDependencyState,
-        max,
-        until,
-      });
+      let queue;
+      try {
+        queue = selectRoadmapLoopQueue(repoRoot, {
+          roadmapText: readFileSync(roadmapPath, 'utf8'),
+          catalog: scanPlansIncludingArchive(repoRoot),
+          config,
+          isPlanCompletedOrArchived,
+          resolveDependencyState,
+          max,
+          until,
+        });
+      } catch (err) {
+        fail(err.message);
+      }
       const { milestone, phase, blocked } = queue;
       const limitedReady = queue.ready;
       const payload = {
