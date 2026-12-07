@@ -114,7 +114,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [ ] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
 - [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
 - [x] MCP Parity — `docs/plans/ADW-Plan-MCP-Parity-2026-12.plan.md`
-- [x] Fleet-Wide Loop — `docs/plans/ADW-Plan-Fleet-Wide-Loop-2026-12.plan.md`
+- [x] Live Telemetry Dashboard — `docs/plans/ADW-Plan-Live-Telemetry-Dashboard-2026-12.plan.md`
 
 ---
 
