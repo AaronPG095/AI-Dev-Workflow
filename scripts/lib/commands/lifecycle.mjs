@@ -7,6 +7,7 @@ import {
 } from '../roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
+import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
 import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
@@ -3095,6 +3096,25 @@ export function createCommands(deps) {
     fail(
       'usage: node scripts/ticket.mjs wt [list|new|prune] [--fleet] [--all]',
     );
+  },
+
+  async eval() {
+    const args = process.argv.slice(2);
+    const skillFlagIdx = args.indexOf('--skill');
+    const skillName = skillFlagIdx !== -1 && args[skillFlagIdx + 1] && !args[skillFlagIdx + 1].startsWith('--')
+      ? args[skillFlagIdx + 1]
+      : undefined;
+    const strict = args.includes('--strict');
+    const json = args.includes('--json') || opts.json;
+    const report = evaluateSkills({ rootDir: repoRoot, skillName });
+    if (json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatEvalReport(report));
+    }
+    if (report.failed > 0 || (strict && report.warned > 0)) {
+      process.exitCode = 1;
+    }
   },
 
   async recall() {
