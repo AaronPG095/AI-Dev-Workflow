@@ -7,6 +7,48 @@ import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
+import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
+
+test('verifyRecallEntryJit classifies referenced paths', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'recall-jit-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  writeFileSync(join(root, 'scripts/example.mjs'), '');
+  assert.deepEqual(verifyRecallEntryJit(root, { text: 'See `scripts/example.mjs`' }), {
+    status: 'verified', missingRefs: [],
+  });
+  assert.deepEqual(verifyRecallEntryJit(root, { snippet: 'See `docs/missing.md`' }), {
+    status: 'stale', missingRefs: ['docs/missing.md'],
+  });
+  assert.deepEqual(verifyRecallEntryJit(root, { title: 'No path here' }), {
+    status: 'unscoped', missingRefs: [],
+  });
+});
+
+test('adw recall --verify-jit annotates JSON and text results', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
+  mkdirSync(join(f.root, 'scripts'), { recursive: true });
+  writeFileSync(join(f.root, 'scripts/present.mjs'), '');
+  mkdirSync(join(f.root, 'docs'), { recursive: true });
+  writeFileSync(join(f.root, 'docs/lessons.md'), [
+    '- 2026-01-01 | test | Found `scripts/present.mjs` for recall-marker',
+    '- 2026-01-02 | test | Found `docs/missing.md` for recall-marker',
+    '- 2026-01-03 | test | General recall-marker lesson',
+  ].join('\n'));
+
+  const json = f.run('recall', ['recall-marker', '--verify-jit', '--json'], [], { omitPlan: true });
+  assert.equal(json.status, 0, json.stderr);
+  const hits = JSON.parse(json.stdout);
+  const lessonHits = hits.flatMap((hit) => hit.matches);
+  assert.deepEqual(lessonHits.map((hit) => hit.jit.status), ['verified', 'stale', 'unscoped']);
+  assert.deepEqual(lessonHits[1].jit.missingRefs, ['docs/missing.md']);
+
+  const text = f.run('recall', ['recall-marker', '--verify-jit'], [], { omitPlan: true });
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /\[verified\]/);
+  assert.match(text.stdout, /\[stale: docs\/missing\.md\]/);
+  assert.match(text.stdout, /\[unscoped\]/);
+});
 
 test('ratchet gate accepts stable tests and rejects test or bundle regressions', () => {
   assert.deepEqual(evaluateRatchetGate({ passCount: 8, bundleOk: true }, { passCount: 8, bundleOk: true }), { ok: true });

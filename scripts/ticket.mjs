@@ -64,6 +64,7 @@ import {
 } from './lib/invariants-lint.mjs';
 import {
   loadLessons as loadLessonsBase,
+  verifyRecallEntryJit,
   parsePlanTypeFromMeta,
   parseIsoDayOrMs,
   isNoiseFileForDefects as isNoiseFileForDefectsBase,
@@ -277,6 +278,7 @@ const BOOLEAN_FLAGS = new Set([
   '--in-progress',
   '--done',
   '--no-roadmap',
+  '--verify-jit',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
@@ -6406,6 +6408,7 @@ const commands = {
             file: 'docs/lessons.md',
             title: 'Workflow Lessons',
             matches: matchedLessons.slice(0, 12),
+            _jitRoot: dir,
           });
         }
       }
@@ -6470,6 +6473,7 @@ const commands = {
             file: relPath,
             title,
             matches,
+            _jitRoot: dir,
           });
         } catch {}
       }
@@ -6483,6 +6487,19 @@ const commands = {
       );
     }
 
+    if (opts.verifyJit) {
+      for (const result of results) {
+        for (const match of result.matches) {
+          match.jit = verifyRecallEntryJit(result._jitRoot, { title: result.title, text: match.text });
+        }
+        delete result._jitRoot;
+      }
+    } else {
+      for (const result of results) delete result._jitRoot;
+    }
+
+    if (opts.json) return console.log(JSON.stringify(results, null, 2));
+
     console.log(
       `=== Recall${query ? `: "${query}"` : ' (lessons)'} (${results.length} match${results.length === 1 ? '' : 'es'}${opts.fleet ? ' across fleet' : ''}) ===\n`,
     );
@@ -6491,7 +6508,10 @@ const commands = {
         `[${r.type}] ${opts.fleet ? `${r.repo} / ` : ''}${r.file} — ${r.title}`,
       );
       for (const m of r.matches) {
-        console.log(`  L${m.line}: ${m.text.slice(0, 100)}`);
+        const jit = m.jit
+          ? ` [${m.jit.status === 'stale' ? `stale: ${m.jit.missingRefs.join(', ')}` : m.jit.status}]`
+          : '';
+        console.log(`  L${m.line}: ${m.text.slice(0, 100)}${jit}`);
       }
       console.log('');
     }
