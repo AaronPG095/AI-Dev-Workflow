@@ -75,6 +75,7 @@ import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
+import { selectRoadmapLoopQueue } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
   collectRepoSymbolMap as collectRepoSymbolMapBase,
@@ -7644,11 +7645,6 @@ const commands = {
     }
     if (subcommand === 'loop') {
       if (!existsSync(roadmapPath)) fail('roadmap loop requires docs/ROADMAP.md');
-      const { milestone, phases } = parseActiveMilestonePhases(readFileSync(roadmapPath, 'utf8'));
-      if (!milestone || !phases.length) fail('roadmap loop requires an active milestone with a phase');
-      const phaseIndex = phases.findIndex((phase) => phase.items.some((item) => !item.checked));
-      const currentIndex = phaseIndex < 0 ? phases.length - 1 : phaseIndex;
-      const phase = phases[currentIndex];
       const hasUntil = Object.hasOwn(opts, 'until');
       const until = hasUntil ? opts.until : 'phase-done';
       const allowedUntil = ['phase-done', 'milestone-done', 'codex-quota'];
@@ -7657,65 +7653,33 @@ const commands = {
       const max = hasMax ? Number(opts.max) : null;
       if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
 
-      const roadmapItems = phase.items.filter((item) => !item.checked);
-      const catalog = scanPlansIncludingArchive(repoRoot);
-      const blocked = [];
-      const candidatePlans = [];
-      for (const item of roadmapItems) {
-        if (!item.planPath) {
-          blocked.push({ plan: null, title: item.text, reason: ['roadmap item has no plan path'] });
-          continue;
-        }
-        const plan = catalog.find((p) => p.rel === item.planPath);
-        if (!plan) {
-          blocked.push({ plan: item.planPath, title: item.text, reason: ['plan file not found'] });
-          continue;
-        }
-        if (isPlanCompletedOrArchived(plan, repoRoot, config)) {
-          blocked.push({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), reason: ['plan is already complete or archived'] });
-          continue;
-        }
-        candidatePlans.push({ item, plan });
-      }
-      const candidateByRel = new Map(candidatePlans.map(({ plan }) => [plan.rel, plan]));
-      const pending = new Set(candidateByRel.keys());
-      const ordered = [];
-      const reasonByRel = new Map();
-      for (const { plan } of candidatePlans) {
-        const state = resolveDependencyState(plan, catalog, repoRoot);
-        const internalDeps = state.deps.filter((dep) => dep.rel && candidateByRel.has(dep.rel)).map((dep) => dep.rel);
-        const externalBlockers = state.deps.filter((dep) => !dep.found || (!dep.done && !candidateByRel.has(dep.rel)));
-        reasonByRel.set(plan.rel, { state, internalDeps, externalBlockers });
-      }
-      // Repeatedly schedule candidates whose dependencies are already complete or earlier in this preview.
-      while (pending.size) {
-        const next = [...pending].find((rel) => {
-          const entry = reasonByRel.get(rel);
-          return !entry.externalBlockers.length && !entry.state.cycle && entry.internalDeps.every((dep) => !pending.has(dep));
+      let queue;
+      try {
+        queue = selectRoadmapLoopQueue(repoRoot, {
+          roadmapText: readFileSync(roadmapPath, 'utf8'),
+          catalog: scanPlansIncludingArchive(repoRoot),
+          config,
+          isPlanCompletedOrArchived,
+          resolveDependencyState,
+          max,
+          until,
         });
-        if (!next) break;
-        pending.delete(next);
-        ordered.push(candidateByRel.get(next));
+      } catch (err) {
+        fail(err.message);
       }
-      for (const rel of pending) {
-        const entry = reasonByRel.get(rel);
-        const reasons = entry.state.cycle
-          ? ['circular dependency']
-          : [...entry.externalBlockers.map((dep) => dep.found ? dep.rel : dep.token), ...entry.internalDeps.filter((dep) => pending.has(dep)).map((dep) => `${dep} (also blocked or ordered later)`)];
-        blocked.push({ plan: rel, title: candidateByRel.get(rel).meta.title || basename(rel), reason: reasons.length ? reasons : ['dependency cycle'] });
-      }
-      const limitedReady = max === null ? ordered : ordered.slice(0, max);
+      const { milestone, phase, blocked } = queue;
+      const limitedReady = queue.ready;
       const payload = {
         activeMilestone: milestone,
         activePhase: { name: phase.name, index: phase.index },
-        stop: { max, until },
-        ready: limitedReady.map((plan) => ({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), status: plan.meta.status || 'draft' })),
+        stop: queue.stopCondition,
+        ready: limitedReady,
         blocked,
       };
       if (opts.json) return console.log(JSON.stringify(payload, null, 2));
       console.log(`Roadmap Loop Preview — ${milestone} / Phase ${phase.index}: ${phase.name}`);
       console.log(`Stop condition: ${max === null ? 'no --max' : `max ${max}`} | until ${until}`);
-      console.log(`Ready (${limitedReady.length}${ordered.length > limitedReady.length ? ` of ${ordered.length}` : ''}):`);
+      console.log(`Ready (${limitedReady.length}${queue.readyCount > limitedReady.length ? ` of ${queue.readyCount}` : ''}):`);
       for (const item of payload.ready) console.log(`  ${item.plan} — ${item.title}`);
       if (blocked.length) {
         console.log('Blocked:');

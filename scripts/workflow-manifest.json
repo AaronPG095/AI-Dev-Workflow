@@ -9,6 +9,7 @@
     "scripts/lib/stats-lessons.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",
+    "scripts/lib/roadmap-loop.mjs",
     "scripts/lib/codex-support-routing.mjs",
     "scripts/lib/commands/codex-audit.mjs",
     "scripts/lib/commands/init.mjs",

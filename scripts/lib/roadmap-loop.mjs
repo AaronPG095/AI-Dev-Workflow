@@ -1,0 +1,81 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join, basename } from 'node:path';
+import { parseActiveMilestonePhases } from './roadmap-sync.mjs';
+
+/**
+ * Selects the dependency-ordered queue for the first unfinished roadmap phase.
+ * Plan catalog and dependency behavior are supplied by the CLI so this module
+ * stays independent of ticket command internals.
+ */
+export function selectRoadmapLoopQueue(root, opts = {}) {
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  const roadmapText = opts.roadmapText ?? (existsSync(roadmapPath) ? readFileSync(roadmapPath, 'utf8') : '');
+  const { milestone, phases } = parseActiveMilestonePhases(roadmapText);
+  if (!milestone || !phases.length) throw new Error('roadmap loop requires an active milestone with a phase');
+
+  const phaseIndex = phases.findIndex((phase) => phase.items.some((item) => !item.checked));
+  const phase = phases[phaseIndex < 0 ? phases.length - 1 : phaseIndex];
+  const catalog = opts.catalog || opts.scanPlansIncludingArchive?.(root) || [];
+  const isComplete = opts.isPlanCompletedOrArchived || (() => false);
+  const resolveDependencies = opts.resolveDependencyState || (() => ({ deps: [], cycle: false }));
+  const blocked = [];
+  const candidates = [];
+
+  for (const item of phase.items.filter((entry) => !entry.checked)) {
+    if (!item.planPath) {
+      blocked.push({ plan: null, title: item.text, reason: ['roadmap item has no plan path'] });
+      continue;
+    }
+    const plan = catalog.find((entry) => entry.rel === item.planPath);
+    if (!plan) {
+      blocked.push({ plan: item.planPath, title: item.text, reason: ['plan file not found'] });
+      continue;
+    }
+    if (isComplete(plan, root, opts.config)) {
+      blocked.push({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), reason: ['plan is already complete or archived'] });
+      continue;
+    }
+    candidates.push({ item, plan });
+  }
+
+  const byRel = new Map(candidates.map(({ plan }) => [plan.rel, plan]));
+  const pending = new Set(byRel.keys());
+  const ordered = [];
+  const reasonByRel = new Map();
+  for (const { plan } of candidates) {
+    const state = resolveDependencies(plan, catalog, root);
+    const internalDeps = state.deps.filter((dep) => dep.rel && byRel.has(dep.rel)).map((dep) => dep.rel);
+    const externalBlockers = state.deps.filter((dep) => !dep.found || (!dep.done && !byRel.has(dep.rel)));
+    reasonByRel.set(plan.rel, { state, internalDeps, externalBlockers });
+  }
+  while (pending.size) {
+    const next = [...pending].find((rel) => {
+      const entry = reasonByRel.get(rel);
+      return !entry.externalBlockers.length && !entry.state.cycle && entry.internalDeps.every((dep) => !pending.has(dep));
+    });
+    if (!next) break;
+    pending.delete(next);
+    ordered.push(byRel.get(next));
+  }
+  for (const rel of pending) {
+    const entry = reasonByRel.get(rel);
+    const reasons = entry.state.cycle
+      ? ['circular dependency']
+      : [...entry.externalBlockers.map((dep) => dep.found ? dep.rel : dep.token), ...entry.internalDeps.filter((dep) => pending.has(dep)).map((dep) => `${dep} (also blocked or ordered later)`)];
+    blocked.push({ plan: rel, title: byRel.get(rel).meta.title || basename(rel), reason: reasons.length ? reasons : ['dependency cycle'] });
+  }
+  const max = opts.max == null ? null : Number(opts.max);
+  if (max !== null && (!Number.isInteger(max) || max < 1)) throw new Error('--max must be a positive integer');
+  const ready = max === null ? ordered : ordered.slice(0, max);
+  const state = ready.length ? 'ready' : blocked.length ? 'blocked' : 'complete';
+  return {
+    state,
+    milestone,
+    phase: { name: phase.name, index: phase.index },
+    nextPlan: ready[0] || null,
+    ready: ready.map((plan) => ({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), status: plan.meta.status || 'draft' })),
+    readyCount: ordered.length,
+    blocked,
+    stopCondition: { max, until: opts.until || 'phase-done' },
+  };
+}
