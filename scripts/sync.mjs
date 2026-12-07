@@ -178,7 +178,7 @@ export function renderDevProcessSection({ prefix, noNewFilesUnder = ['src'], max
     '1. **Plan.** Investigate read-only. Propose a plan (`blueprint` for multiple PRs), wait for approval, and quote it under Notes. Before requesting plan approval on every new project, offer `grill-me`, `grill-me-list`, or continue. Offer again at consequential decisions and name the decision.',
     `2. **Plan doc.** Use \`${cli} new "<Topic>"\` for \`docs/plans/${prefix}-Plan-<Topic>-<YYYY-MM>.plan.md\` (one PR per plan).`,
     `3. **Ticket.** Run \`${cli} create <plan> --agent <Claude|Codex|Gemini|Other>\` (To Do or \`local://\`). Keep \`devTicketKey\` on rename; no concurrent creates.`,
-    `4. **Implement.** Branch, commit plan, \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\` and \`context-gatekeeper\` (\`run_compact\`/\`fetch_chunk\`; \`repo_map\`→\`symbol_outline\`→\`read_symbol\`). Use \`tick\`/\`defer\`; \`handoff\` before stopping.`,
+    `4. **Implement.** Branch, commit plan, \`${cli} start [<plan>]\`. Use \`prime\`/\`resume\` and [ContextPlane](https://github.com/AaronPG095/ContextPlane) (\`run_compact\`/\`fetch_chunk\`; \`repo_map\`→\`symbol_outline\`→\`read_symbol\`). Use \`tick\`/\`defer\`; \`handoff\` before stopping.`,
     `5. **Review.** Run \`${cli} pack [<plan>] [--test]\`, independent \`quick-review\` (\`allowSelfReview: false\`), and \`review --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "..."\`.`,
     `6. **Finish.** Run \`${cli} check [<plan>]\`, open/link PR (\`pr\` or \`ship --pr <url>\`), and \`merge\` (never mark Task Done pre-merge).`,
     '',

@@ -279,7 +279,7 @@ function codexInspectionBlockReason(toolName, input, policy) {
   if (isSkillRead && skillFileCount >= 3) return 'This command reads multiple SKILL.md files. Read one targeted skill at a time.';
   if (isSkillRead && skillFileCount === 1) return null;
   if (!isRecognizedBulkyInspection(command)) return null;
-  return 'This broad inspection has no verifiable output cap. Use Context Gatekeeper: repo_map → symbol_outline → read_symbol, or run_compact → fetch_chunk.';
+  return 'This broad inspection has no verifiable output cap. Use ContextPlane with repo_map → symbol_outline → read_symbol or run_compact → fetch_chunk.';
 }
 
 function extractApplyPatchChanges(patchText) {
@@ -528,7 +528,7 @@ function handleSessionStart(root, cfg) {
     if (!/^[ \t]*## Development process\b/im.test(agents)) {
       console.log(
         '[adw] ADW Bootstrap Notice: run `adw init` to set up this repository. ' +
-        'Ask the user which adjacent tools to wire in (Context-Gatekeeper-MCP, Local-LLM-Router-Proxy, ' +
+        'Ask the user which adjacent tools to wire in (ContextPlane, Local-LLM-Router-Proxy, ' +
         'MCP-Audit, Durable-Workflow-Engine, adw-mcp).',
       );
     }
@@ -554,7 +554,7 @@ function handleSessionStart(root, cfg) {
   const tokenPolicy = codexTokenPolicy(cfg);
   if (tokenPolicy.enabled && isCodexRuntimeHook()) {
     console.log(
-      `[adw] Codex context: compact broad reads with Context Gatekeeper (repo_map → symbol_outline → read_symbol; run_compact → fetch_chunk). For functions.exec, set max_output_tokens <= ${tokenPolicy.maxOutputTokens} and yield_time_ms to 15000+; for functions.wait, wait only on active work with yield_time_ms >= ${tokenPolicy.minEmptyPollMs}. This hook observes canonical Bash commands; desktop functions.exec/functions.wait interception is unverified.`,
+      `[adw] Codex context: compact broad reads with ContextPlane (repo_map → symbol_outline → read_symbol; run_compact → fetch_chunk). For functions.exec, set max_output_tokens <= ${tokenPolicy.maxOutputTokens} and yield_time_ms to 15000+; for functions.wait, wait only on active work with yield_time_ms >= ${tokenPolicy.minEmptyPollMs}. This hook observes canonical Bash commands; desktop functions.exec/functions.wait interception is unverified.`,
     );
   }
   if (
