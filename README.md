@@ -132,7 +132,7 @@ Run `node scripts/ticket.mjs hook install` to install git `pre-commit` (blocks p
 
 Pre-tool and stop blocks (exit 2) append a best-effort JSONL record to `adw-telemetry.jsonl` in the current worktree's Git directory. Each record includes the timestamp, mode, client, branch, and reason. Client detection uses `ADW_CLIENT`, then `CODEX_THREAD_ID` for Codex, then `CLAUDE_CODE` for Claude, and otherwise records `Unknown`. When the file is present, `stats` shows all recorded blocks by client for the current worktree, including with `--compact`. With `--json`, the counts appear under `hookBlocksByClient`.
 
-Codex PreToolUse redirects recognized direct canonical `Bash` inspections such as full `git diff`, `git show`, and full-file reads with `cat` or `Get-Content` to Context Gatekeeper. A `--client codex` marker is added to Codex registrations; the same Bash rule does not run for Claude. Legacy hook commands without a marker use runtime client identifiers when available and otherwise keep the previous behavior. Rerun `node scripts/ticket.mjs hook install --agent-hooks` to refresh repository registrations or `node scripts/install-global.mjs` to refresh the global Codex registration.
+Codex PreToolUse redirects recognized direct canonical `Bash` inspections such as full `git diff`, `git show`, and full-file reads with `cat` or `Get-Content` to ContextPlane. A `--client codex` marker is added to Codex registrations; the same Bash rule does not run for Claude. Legacy hook commands without a marker use runtime client identifiers when available and otherwise keep the previous behavior. Rerun `node scripts/ticket.mjs hook install --agent-hooks` to refresh repository registrations or `node scripts/install-global.mjs` to refresh the global Codex registration. [ContextPlane](https://github.com/AaronPG095/ContextPlane)
 
 Compact summaries such as `git diff --stat` remain available only when no patch flag is present; `git diff --stat --patch` is redirected. Commands with `--output` are left alone because they write a file. Mixed commands, pipelines, shell redirections, background operators, backticks, and `$()` substitutions are also left alone because the handler does not parse or reroute compound or side-effecting shell commands. Quoted PowerShell file paths and `git.exe` forms are recognized. Line-limited reads such as `Get-Content -TotalCount 20` are caller-bounded, but a line count is not a guaranteed token cap. The documented canonical Bash payload guarantees `command` only, so this hook cannot verify an output cap and does not infer one from shell syntax or JavaScript passed to `functions.exec`.
 
@@ -154,7 +154,8 @@ Set `enabled` to `false` to disable the inspection redirect and its SessionStart
 
 ```js
 // @exec: {"yield_time_ms":15000,"max_output_tokens":2000}
-const result = await tools.mcp__context_gatekeeper__run_compact({
+const runCompact = tools.mcp__contextplane__run_compact ?? tools.mcp__context_gatekeeper__run_compact;
+const result = await runCompact({
   command: "git diff",
 });
 text(result);
@@ -238,6 +239,8 @@ adw init [--prefix <PREFIX>] [--tools <csv|all|none>] [--non-interactive]
 ```
 
 `init` derives an uppercase ticket prefix from the repository folder on first setup. `--prefix` sets or updates the prefix. Reruns preserve the existing roadmap and Git hooks. `--tools` accepts a comma-separated list of tool slugs or names, `all`, or `none` and records the selection as `adjacentTools` in `scripts/ticket.config.json`. The interactive prompt shows detected tools. With `--non-interactive` or piped input, omitting `--tools` prints a picker with commands to run later.
+
+Select ContextPlane with `adw init --tools contextplane`. The previous `context-gatekeeper` slug still works and remains recognized as an MCP server key.
 
 Requires **Node.js 22+**. When `<plan>` is omitted on a feature branch, `ticket.mjs` automatically resolves the active plan for the current branch.
 
@@ -510,7 +513,7 @@ node scripts/sync.mjs --remote
 ```
 
 ### Local Multi-Repo Batch Sync
-When developing locally with sibling repositories in the same parent folder, list them under `knownRepos` in a gitignored `scripts/ticket.config.local.json` (checked before `scripts/ticket.config.json`):
+When developing locally with sibling repositories in the same parent folder, list them under `knownRepos` in a gitignored `scripts/ticket.config.local.json` (checked before `scripts/ticket.config.json`). Use `ContextPlane` for the ContextPlane checkout.
 
 ```powershell
 # Check drift across all configured repositories
