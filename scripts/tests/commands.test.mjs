@@ -9,6 +9,14 @@ import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } f
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 
+test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
+  const mcpSource = readFileSync(join(scripts, 'mcp/adw-mcp.mjs'), 'utf8');
+  assert.ok(mcpSource.includes("'roadmap_status'"));
+  assert.ok(mcpSource.includes("'loop'"));
+  assert.ok(mcpSource.includes("'codex_audit'"));
+  assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'recall-jit-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
