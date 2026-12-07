@@ -16,6 +16,7 @@
     "scripts/lib/commands/takeover.mjs",
     "scripts/lib/commands/stats.mjs",
     "scripts/lib/commands/release.mjs",
+    "scripts/lib/commands/lifecycle.mjs",
     "scripts/ticket.test.mjs",
     "scripts/tests/commands.test.mjs",
     "scripts/tests/distribution-sync.test.mjs",

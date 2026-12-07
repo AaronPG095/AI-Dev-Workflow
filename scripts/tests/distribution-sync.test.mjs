@@ -1071,7 +1071,7 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
   t.after(() => rmSync(symbolRoot, { recursive: true, force: true }));
   cpSync(join(scripts, 'lib'), join(symbolRoot, 'scripts/lib'), { recursive: true });
   const libMap = symLib.collectRepoSymbolMap(symbolRoot, { filter: 'scripts/lib/' });
-  assert.equal(libMap.shownFiles, 12);
+  assert.equal(libMap.shownFiles, 13);
 
   // 5. workflow-manifest.json and sync.mjs --check --bundle-only .
   const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
