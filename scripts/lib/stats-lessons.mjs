@@ -33,6 +33,25 @@ export function loadLessons(dir) {
   return entries;
 }
 
+const RECALL_FILE_REF = /`([^`]+)`/g;
+const RECALL_FILE_EXT = /\.(?:mjs|js|ts|tsx|md|json|ps1|sh|yml|yaml)$/i;
+
+export function verifyRecallEntryJit(root, entry) {
+  const source = [entry?.text, entry?.title, entry?.snippet]
+    .filter((value) => typeof value === 'string')
+    .join('\n');
+  const refs = new Set();
+  for (const match of source.matchAll(RECALL_FILE_REF)) {
+    const ref = match[1].trim().replace(/\\/g, '/');
+    if (ref.includes('/') && RECALL_FILE_EXT.test(ref)) refs.add(ref);
+  }
+  const missingRefs = [...refs].filter((ref) => !existsSync(join(root, ref)));
+  return {
+    status: refs.size === 0 ? 'unscoped' : missingRefs.length ? 'stale' : 'verified',
+    missingRefs,
+  };
+}
+
 export function parsePlanTypeFromMeta(meta) {
   const title = (meta?.title || '').trim();
   const m = title.match(/^(?:Plan|Debug|Ask)\s*-\s*([^:]+):/i);

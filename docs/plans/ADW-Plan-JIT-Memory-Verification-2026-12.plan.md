@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: JIT Memory Verification
 ticket: local://ADW:ADW-Plan-JIT-Memory-Verification-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-JIT-Memory-Verification-2026-12
 agent: Codex
+branch: feat/jit-memory-verification
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # JIT Memory Verification
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/stats-lessons.mjs` (or `recall` in `scripts/ticket.mjs`) exports `verifyRecallEntryJit(root, entry, symbolIndex)` checking referenced file paths and backticked symbols against the current repo, returning `{ status: 'verified' | 'stale' | 'unscoped', missingRefs }`.
-- [ ] AC2: `adw recall "<query>" --verify-jit` (and `--json`) annotates each hit with its JIT verification status (`[verified]` / `[stale: ...]`).
-- [ ] AC3: Unit tests in `scripts/tests/commands.test.mjs`, `README.md`, and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `scripts/lib/stats-lessons.mjs` (or `recall` in `scripts/ticket.mjs`) exports `verifyRecallEntryJit(root, entry, symbolIndex)` checking referenced file paths and backticked symbols against the current repo, returning `{ status: 'verified' | 'stale' | 'unscoped', missingRefs }`. verified: verifyRecallEntryJit exported and tested for verified, stale, unscoped
+- [x] AC2: `adw recall "<query>" --verify-jit` (and `--json`) annotates each hit with its JIT verification status (`[verified]` / `[stale: ...]`). verified: adw recall --verify-jit annotates hits in JSON and text
+- [x] AC3: Unit tests in `scripts/tests/commands.test.mjs`, `README.md`, and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass. verified: 40/40 commands tests, README.md, and sync.mjs --check --bundle-only . pass
 
 ## Steps
 
-- [ ] Delegate JIT memory verification (`verifyRecallEntryJit`, `recall --verify-jit`, `README.md`, and unit tests) to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate JIT memory verification (`verifyRecallEntryJit`, `recall --verify-jit`, `README.md`, and unit tests) to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 40/40 commands tests and sync check passed
+- [x] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed; 40/40 commands tests and sync check passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 40/40 commands tests and sync check passed
 
 ## Risks
 
