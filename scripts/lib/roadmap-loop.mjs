@@ -1,6 +1,69 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { parseActiveMilestonePhases } from './roadmap-sync.mjs';
+
+const defaultExecCmd = (command, args, options = {}) => execFileSync(command, args, {
+  encoding: 'utf8',
+  stdio: 'pipe',
+  ...options,
+});
+
+/** Execute one ready roadmap plan in a disposable feature worktree. */
+export async function executeRoadmapPlan(root, planItem, opts = {}) {
+  const plan = typeof planItem === 'string' ? planItem : planItem?.rel;
+  if (!plan) return { ok: false, stage: 'prepare', error: new Error('plan item must include rel'), plan };
+  const slug = basename(plan).replace(/\.plan\.md$/i, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '');
+  const runId = randomUUID().slice(0, 8);
+  const branch = opts.branch || `feat/roadmap-${slug}-${runId}`;
+  const worktree = opts.worktreePath || join(root, '.worktrees', `roadmap-${slug}-${runId}`);
+  const execCmd = opts.execCmd || defaultExecCmd;
+  const runAdw = opts.runAdw || ((stage, context) => execCmd(
+    process.execPath,
+    [join(context.worktree, 'scripts/ticket.mjs'), stage, plan],
+    { cwd: context.worktree },
+  ));
+  let created = false;
+  let failed;
+  const context = { root, worktree, plan, branch, planItem };
+  try {
+    mkdirSync(dirname(worktree), { recursive: true });
+    await execCmd('git', ['worktree', 'add', '-b', branch, '--', worktree, 'HEAD'], { cwd: root });
+    created = true;
+    for (const stage of ['start', 'run', 'review', 'check', 'pr', 'merge']) {
+      try {
+        const result = await runAdw(stage, context);
+        if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
+          throw new Error(result?.stderr || `${stage} exited with status ${result.status}`);
+        }
+      } catch (error) {
+        failed = { ok: false, stage, error, plan };
+        break;
+      }
+    }
+  } catch (error) {
+    failed = { ok: false, stage: 'worktree', error, plan };
+  } finally {
+    if (created) {
+      try {
+        await execCmd('git', ['worktree', 'remove', '--force', '--', worktree], { cwd: root });
+      } catch (error) {
+        if (!failed) failed = { ok: false, stage: 'cleanup', error, plan };
+      }
+    }
+  }
+  return failed || { ok: true, plan, branch, merged: true };
+}
+
+/** Shared CLI decision point, kept injectable so --run behavior is testable without git writes. */
+export async function runRoadmapLoop(root, opts = {}) {
+  const queue = opts.selectQueue();
+  if (!opts.run || opts.dryRun || queue.state !== 'ready') return { queue, execution: null };
+  const execution = await (opts.execute || executeRoadmapPlan)(root, queue.nextPlan, opts.executeOptions || {});
+  return { queue, execution };
+}
 
 /**
  * Selects the dependency-ordered queue for the first unfinished roadmap phase.

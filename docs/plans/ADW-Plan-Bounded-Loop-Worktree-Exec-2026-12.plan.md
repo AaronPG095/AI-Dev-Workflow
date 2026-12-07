@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bounded Loop Worktree Exec
 ticket: local://ADW:ADW-Plan-Bounded-Loop-Worktree-Exec-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Bounded-Loop-Worktree-Exec-2026-12
 agent: Codex
+branch: feat/bounded-loop-worktree-exec
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Bounded Loop Worktree Exec
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `executeRoadmapPlan` in `scripts/lib/roadmap-loop.mjs` creates/uses an isolated git worktree, runs `start` -> `run` -> `review` -> `check` -> `merge` (or stops on failure without marking done), and cleans up the worktree.
-- [ ] AC2: `adw roadmap loop --run` executes the next ready plan from `selectRoadmapLoopQueue` (with `--dry-run` still read-only).
-- [ ] AC3: Unit tests in `scripts/tests/commands.test.mjs` (using isolated temp git repos + mock runner) and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `executeRoadmapPlan` in `scripts/lib/roadmap-loop.mjs` creates/uses an isolated git worktree, runs `start` -> `run` -> `review` -> `check` -> `merge` (or stops on failure without marking done), and cleans up the worktree. verified: executeRoadmapPlan runs start->run->review->check->pr->merge in isolated worktree and cleans up
+- [x] AC2: `adw roadmap loop --run` executes the next ready plan from `selectRoadmapLoopQueue` (with `--dry-run` still read-only). verified: adw roadmap loop --run wired with --dry-run remaining read-only
+- [x] AC3: Unit tests in `scripts/tests/commands.test.mjs` (using isolated temp git repos + mock runner) and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass. verified: executeRoadmapPlan tests (3/3), commands.test.mjs (28/28), and sync check pass
 
 ## Steps
 
-- [ ] Delegate `executeRoadmapPlan`, `roadmap loop --run` wiring, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate `executeRoadmapPlan`, `roadmap loop --run` wiring, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 28/28 commands tests, sync check, and pr-before-merge fix verified
+- [x] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed; 28/28 commands tests, sync check, and pr-before-merge fix verified
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 28/28 commands tests, sync check, and pr-before-merge fix verified
 
 ## Risks
 

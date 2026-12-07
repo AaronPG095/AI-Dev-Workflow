@@ -6,7 +6,94 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue } from '../lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop } from '../lib/roadmap-loop.mjs';
+
+test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-success-'));
+  const worktreePath = join(root, '.worktrees', 'test');
+  const calls = [];
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath,
+    execCmd: async (...args) => calls.push(['git', ...args]),
+    runAdw: async (stage) => calls.push(['adw', stage]),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.merged, true);
+  assert.match(result.branch, /^feat\/roadmap-fo-plan-test-[a-f\d]{8}$/);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'merge']);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'git').map((call) => call[2]), [
+    ['worktree', 'add', '-b', result.branch, '--', worktreePath, 'HEAD'],
+    ['worktree', 'remove', '--force', '--', worktreePath],
+  ]);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('executeRoadmapPlan stops on failure, does not call merge, and cleans worktree', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-failure-'));
+  const worktreePath = join(root, '.worktrees', 'test');
+  const calls = [];
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath,
+    execCmd: async (...args) => calls.push(['git', ...args]),
+    runAdw: async (stage) => {
+      calls.push(['adw', stage]);
+      if (stage === 'review') throw new Error('review failed');
+    },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.stage, 'review');
+  assert.equal(result.plan, 'docs/plans/FO-Plan-Test.plan.md');
+  assert.match(result.error.message, /review failed/);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review']);
+  const branch = calls.find(([kind]) => kind === 'git')[2][3];
+  assert.deepEqual(calls.filter(([kind]) => kind === 'git').map((call) => call[2]), [
+    ['worktree', 'add', '-b', branch, '--', worktreePath, 'HEAD'],
+    ['worktree', 'remove', '--force', '--', worktreePath],
+  ]);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('executeRoadmapPlan does not remove a target when worktree creation fails', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-add-failure-'));
+  const worktreePath = join(root, '.worktrees', 'occupied');
+  const calls = [];
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath,
+    execCmd: async (_command, args) => {
+      calls.push(args);
+      throw new Error('target already exists');
+    },
+    runAdw: async () => assert.fail('stages must not run when worktree creation fails'),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.stage, 'worktree');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].slice(0, 3), ['worktree', 'add', '-b']);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test('roadmap loop runs only when --run is active and the queue is ready', async () => {
+  let executions = 0;
+  const roadmapText = [
+    '## Active Milestone', '### 1.3.0', '#### Phase 2: Run Dispatch',
+    '- [ ] Next â€” `docs/plans/Next.plan.md`',
+  ].join('\n');
+  const queue = selectRoadmapLoopQueue('.', {
+    roadmapText,
+    catalog: [{ rel: 'docs/plans/Next.plan.md', meta: { title: 'Next', status: 'planned' } }],
+    resolveDependencyState: () => ({ deps: [], cycle: false }),
+  });
+  const opts = {
+    selectQueue: () => queue,
+    execute: async (_root, plan) => { executions++; return { ok: true, plan: plan.rel }; },
+  };
+  assert.equal((await runRoadmapLoop('.', { ...opts, run: false })).execution, null);
+  assert.equal((await runRoadmapLoop('.', { ...opts, run: true, dryRun: true })).execution, null);
+  const result = await runRoadmapLoop('.', { ...opts, run: true });
+  assert.equal(result.execution.ok, true);
+  assert.equal(result.execution.plan, 'docs/plans/Next.plan.md');
+  assert.equal(executions, 1);
+});
 
 test('roadmap loop queue selector returns ready, blocked, and complete states', () => {
   const roadmapText = [
@@ -253,6 +340,20 @@ test('roadmap loop dry-run previews dependency order, max, stop condition, and b
   const missingUntil = f.run('roadmap', ['loop', '--until'], [], { omitPlan: true });
   assert.equal(missingUntil.status, 1);
   assert.match(missingUntil.stderr, /unknown --until value/);
+});
+
+test('roadmap loop --run is accepted and remains idle when no plan is ready', (t) => {
+  const f = fixture(t);
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), [
+    '## Active Milestone', '### 1.3.0', '#### Phase 2: Run Flag',
+    '- [ ] Missing â€” `docs/plans/Missing.plan.md`', '## Backlog',
+  ].join('\n'));
+  const result = f.run('roadmap', ['loop', '--run', '--json'], [], { omitPlan: true });
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.deepEqual(payload.ready, []);
+  assert.equal(payload.blocked[0].reason[0], 'plan file not found');
+  assert.equal(Object.hasOwn(payload, 'execution'), false);
 });
 
 test('roadmap check distinguishes an absent roadmap from one removed at candidate head', (t) => {

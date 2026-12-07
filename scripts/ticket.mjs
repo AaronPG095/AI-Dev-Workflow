@@ -75,7 +75,7 @@ import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue } from './lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
   collectRepoSymbolMap as collectRepoSymbolMapBase,
@@ -212,6 +212,7 @@ const today = () =>
 const opts = { files: [] };
 const BOOLEAN_FLAGS = new Set([
   '--dry-run',
+  '--run',
   '--test',
   '--branch',
   '--draft',
@@ -7667,6 +7668,20 @@ const commands = {
       } catch (err) {
         fail(err.message);
       }
+      const loopResult = await runRoadmapLoop(repoRoot, {
+        run: Boolean(opts.run),
+        dryRun: Boolean(opts.dryRun),
+        selectQueue: () => queue,
+        executeOptions: {
+          runAdw: async (stage, context) => {
+            const args = [join(context.worktree, 'scripts/ticket.mjs'), stage, context.plan];
+            if (stage === 'run') args.push('--no-review');
+            if (stage === 'review') args[1] = 'run';
+            return execFileSync(process.execPath, args, { cwd: context.worktree, encoding: 'utf8', stdio: 'inherit' });
+          },
+        },
+      });
+      queue = loopResult.queue;
       const { milestone, phase, blocked } = queue;
       const limitedReady = queue.ready;
       const payload = {
@@ -7675,7 +7690,18 @@ const commands = {
         stop: queue.stopCondition,
         ready: limitedReady,
         blocked,
+        ...(loopResult.execution ? { execution: loopResult.execution } : {}),
       };
+      if (loopResult.execution && !loopResult.execution.ok) {
+        if (opts.json) console.log(JSON.stringify(payload, null, 2));
+        else console.error(`Roadmap Loop failed at ${loopResult.execution.stage}: ${loopResult.execution.error?.message || loopResult.execution.error}`);
+        process.exitCode = 1;
+        return;
+      }
+      if (loopResult.execution?.ok && !opts.json) {
+        console.log(`Roadmap Loop completed: ${loopResult.execution.plan} (branch ${loopResult.execution.branch})`);
+        return;
+      }
       if (opts.json) return console.log(JSON.stringify(payload, null, 2));
       console.log(`Roadmap Loop Preview — ${milestone} / Phase ${phase.index}: ${phase.name}`);
       console.log(`Stop condition: ${max === null ? 'no --max' : `max ${max}`} | until ${until}`);
