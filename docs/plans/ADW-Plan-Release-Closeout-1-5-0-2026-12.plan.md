@@ -18,7 +18,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 reviewSession: codex-sol
 baseBranch: main
-reviewFingerprint: fb2d8119e2f3e4a57189ce1536afe6f4e3d8365be5a96f65f37b504339ee451a
+reviewFingerprint: 14607df70c416c00c0c67b48ac6a34b39456f2f90bd872a5e7fae8e03f38c9fc
 ---
 # Release Closeout 1.5.0
 
@@ -60,3 +60,4 @@ None
 - 2026-12-07 18:47 UTC, Codex (review: pass): Verified and closed out in release/1.5.0. [reviewer: codex-sol]
 - 2026-12-07 18:49 UTC, Codex (review: pass): Release 1.5.0 closeout with all 7 phases integrated and verified. [reviewer: codex-sol]
 - 2026-12-07 18:53 UTC, Codex (review: pass): Moved eval to lifecycle.mjs; all 150 tests pass. [reviewer: codex-sol]
+- 2026-12-07 18:54 UTC, Codex (review: pass): Added eval to T1.5 fixture README; all 150 tests pass. [reviewer: codex-sol]
