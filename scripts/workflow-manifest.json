@@ -7,6 +7,8 @@
     "scripts/lib/markdown-plan.mjs",
     "scripts/lib/invariants-lint.mjs",
     "scripts/lib/stats-lessons.mjs",
+    "scripts/lib/eval-harness.mjs",
+    "scripts/lib/offload-router.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",
     "scripts/lib/roadmap-loop.mjs",

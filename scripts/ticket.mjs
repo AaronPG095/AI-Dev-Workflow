@@ -77,6 +77,7 @@ import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
+import { evaluateSkills, formatEvalReport } from './lib/eval-harness.mjs';
 import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
@@ -184,6 +185,7 @@ const WORKFLOW_FILES = new Set([
   'scripts/lib/markdown-plan.mjs',
   'scripts/lib/invariants-lint.mjs',
   'scripts/lib/stats-lessons.mjs',
+  'scripts/lib/eval-harness.mjs',
   'scripts/lib/symbols-map.mjs',
   'scripts/lib/commands/codex-audit.mjs',
   'scripts/lib/commands/init.mjs',

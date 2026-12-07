@@ -82,39 +82,45 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ---
 
-## Active Milestone
+## Shipped Milestones
 
 ### 1.5.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Era 2 — Agent Evals, Cross-Client Parity, and Full CLI Modularization.
 
 #### Phase 4: Skill & Prompt Eval Harness
-- [ ] `adw eval` harness testing `SKILL.md` changes against fixture repos
+- [x] `adw eval` harness testing `SKILL.md` changes against fixture repos
 
 #### Phase 5: MCP Parity
-- [ ] Expose `roadmap_status`, `loop`, and `codex_audit` in `adw-mcp`
+- [x] Expose `roadmap_status`, `loop`, and `codex_audit` in `adw-mcp`
 
 #### Phase 6: Hook Parity
-- [ ] Branch-scoped plan resolution across `PreToolUse`, `SessionStart`, and `Stop` in `scripts/hooks/adw-hook.mjs`
+- [x] Branch-scoped plan resolution across `PreToolUse`, `SessionStart`, and `Stop` in `scripts/hooks/adw-hook.mjs`
 
 #### Phase 7: Full CLI Modularization
-- [ ] Extract remaining lifecycle commands from `scripts/ticket.mjs` (`287 KB → <120 KB`)
+- [x] Extract remaining lifecycle commands from `scripts/ticket.mjs` (`287 KB → <120 KB`)
+
+## Active Milestone
 
 ### 2.0.0
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Era 3 — Autonomous Fleet, Local-First Offload Router, and Live Telemetry Dashboard.
 
 #### Phase 8: Fleet-Wide `adw loop`
-- [ ] Fleet-wide `adw loop` across `knownRepos` with per-repo quota budgets
+- [x] Fleet-wide `adw loop` across `knownRepos` with per-repo quota budgets
 
 #### Phase 9: Local-First Offload Router
-- [ ] Deterministic transforms → local Ollama → verified-free → Luna → Sol routing pipeline
+- [x] Deterministic transforms → local Ollama → verified-free → Luna → Sol routing pipeline
 
 #### Phase 10: Live Telemetry Dashboard
-- [ ] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
+- [x] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
 - [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
 - [x] MCP Parity — `docs/plans/ADW-Plan-MCP-Parity-2026-12.plan.md`
 - [x] Live Telemetry Dashboard — `docs/plans/ADW-Plan-Live-Telemetry-Dashboard-2026-12.plan.md`
+- [x] Release Closeout 1.5.0 — `docs/plans/ADW-Plan-Release-Closeout-1-5-0-2026-12.plan.md`
+- [x] Hook Parity — `docs/plans/ADW-Plan-Hook-Parity-2026-12.plan.md`
+- [x] Local-First Offload Router — `docs/plans/ADW-Plan-Local-First-Offload-Router-2026-12.plan.md`
+- [x] Skill Eval Harness — `docs/plans/ADW-Plan-Skill-Eval-Harness-2026-12.plan.md`
 
 ---
 
