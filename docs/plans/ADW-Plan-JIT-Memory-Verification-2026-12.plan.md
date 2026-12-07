@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: JIT Memory Verification
 ticket: local://ADW:ADW-Plan-JIT-Memory-Verification-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-jit-recall
 baseBranch: main
 reviewFingerprint: e3ec77ab2d4690783bfe53fabeea021345fc6e01057e81b691f2936aaac58171
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/107
 ---
 # JIT Memory Verification
 
