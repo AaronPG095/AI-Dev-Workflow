@@ -18,7 +18,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 reviewSession: codex-sol
 baseBranch: main
-reviewFingerprint: 410d7a6337fb443a42e570e713429afa706d94aceb9b241e35cc85cbc4e37ace
+reviewFingerprint: 977d0e8629cb1a9274686f0f7fd6b1ea5874876fc8f4f4ff31a01be8f6d75bfa
 ---
 # Skill Eval Harness
 
@@ -61,3 +61,4 @@ None
 - 2026-12-07 16:56 UTC, Codex (review: pass): Implemented adw eval harness with frontmatter, link, and CLI checks; 41/41 tests pass. [reviewer: codex-sol]
 - 2026-12-07 16:56 UTC, Codex (review: pass): Implemented adw eval harness with frontmatter, link, and CLI checks; 41/41 tests pass. [reviewer: codex-sol]
 - 2026-12-07 18:43 UTC, Codex (review: pass): Merged main cleanly; 41/41 tests pass. [reviewer: codex-sol]
+- 2026-12-07 18:47 UTC, Codex (review: pass): Verified and closed out in release/1.5.0. [reviewer: codex-sol]

@@ -118,6 +118,9 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] MCP Parity — `docs/plans/ADW-Plan-MCP-Parity-2026-12.plan.md`
 - [x] Live Telemetry Dashboard — `docs/plans/ADW-Plan-Live-Telemetry-Dashboard-2026-12.plan.md`
 - [x] Release Closeout 1.5.0 — `docs/plans/ADW-Plan-Release-Closeout-1-5-0-2026-12.plan.md`
+- [x] Hook Parity — `docs/plans/ADW-Plan-Hook-Parity-2026-12.plan.md`
+- [x] Local-First Offload Router — `docs/plans/ADW-Plan-Local-First-Offload-Router-2026-12.plan.md`
+- [x] Skill Eval Harness — `docs/plans/ADW-Plan-Skill-Eval-Harness-2026-12.plan.md`
 
 ---
 

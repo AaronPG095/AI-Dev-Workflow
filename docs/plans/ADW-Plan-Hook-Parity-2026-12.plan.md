@@ -18,7 +18,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 reviewSession: codex-sol
 baseBranch: main
-reviewFingerprint: 0d06f81fea4026e7753da25dc3674af9a4851b7d0aaacfd167f1114874b628ce
+reviewFingerprint: 8bb314eda390f904d47a13554e7ecf030baa5befc022c8597dd9a88ef224e676
 ---
 # Hook Parity
 
@@ -57,3 +57,4 @@ None
 
 - 2026-12-07 17:01 UTC, Codex (review: pass): Unified branch-scoped plan resolution across PreToolUse, SessionStart, and Stop in adw-hook.mjs. [reviewer: codex-sol]
 - 2026-12-07 18:43 UTC, Codex (review: pass): Merged main cleanly; 41/41 tests pass. [reviewer: codex-sol]
+- 2026-12-07 18:47 UTC, Codex (review: pass): Verified and closed out in release/1.5.0. [reviewer: codex-sol]
