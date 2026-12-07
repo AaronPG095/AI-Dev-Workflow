@@ -18,7 +18,7 @@ reviewedBy: Codex
 reviewVerdict: pass
 reviewSession: codex-sol
 baseBranch: main
-reviewFingerprint: 897f9f9b2d569308acb549b4380e71bea0d623294425601a25a510208defcc21
+reviewFingerprint: 5d9bf55407b40142f8e6c0b43a4be91a644216684a0b98d3c9f9e40982d65b85
 ---
 # Local-First Offload Router
 
@@ -58,3 +58,4 @@ None
 
 - 2026-12-07 17:14 UTC, Codex (review: pass): Added 5-tier local-first offload-router.mjs with privacy gating and unit tests. [reviewer: codex-sol]
 - 2026-12-07 18:42 UTC, Codex (review: pass): Merged main cleanly; 42/42 tests pass. [reviewer: codex-sol]
+- 2026-12-07 18:44 UTC, Codex (review: pass): Updated libMap.shownFiles to 14 for offload-router.mjs. [reviewer: codex-sol]
