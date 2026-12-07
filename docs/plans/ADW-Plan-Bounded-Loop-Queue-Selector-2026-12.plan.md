@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bounded Loop Queue Selector
 ticket: local://ADW:ADW-Plan-Bounded-Loop-Queue-Selector-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: 01a24f50-575e-7183-bf29-3d20272c04ff
 baseBranch: main
 reviewFingerprint: 78259a60673e6edb53899e06401c50461756f5645fe35b64e0f68fe182affb29
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/100
 ---
 # Bounded Loop Queue Selector
 
