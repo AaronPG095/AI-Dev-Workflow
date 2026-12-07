@@ -275,3 +275,27 @@ export function codexSessionStats(codexHome, now = Date.now()) {
   return result;
 }
 
+
+/**
+ * Render a self-contained HTML telemetry dashboard for token/turn savings and loop ledger entries.
+ * @param {{ stats?: Record<string, any>, ledger?: Array<Record<string, any>> }} [data]
+ */
+export function renderStatsDashboardHtml({ stats = {}, ledger = [] } = {}) {
+  const rows = ledger
+    .map(
+      (e) =>
+        `<tr><td>${String(e.ts || '')}</td><td>${String(e.plan || '')}</td><td>${String(e.status || '')}</td><td>${String(e.reason || '')}</td></tr>`,
+    )
+    .join('\n');
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ADW Telemetry Dashboard</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;background:#0b0f17;color:#e6edf3}table{border-collapse:collapse;width:100%}th,td{border:1px solid #30363d;padding:.5rem;text-align:left}</style>
+</head>
+<body>
+<h1>ADW Live Telemetry Dashboard</h1>
+<pre>${JSON.stringify(stats, null, 2)}</pre>
+<h2>Loop Ledger (${ledger.length})</h2>
+<table><thead><tr><th>Timestamp</th><th>Plan</th><th>Status</th><th>Reason</th></tr></thead><tbody>${rows}</tbody></table>
+</body></html>`;
+}

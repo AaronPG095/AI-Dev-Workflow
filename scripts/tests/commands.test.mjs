@@ -8,6 +8,7 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
+import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   const mcpSource = readFileSync(join(scripts, 'mcp/adw-mcp.mjs'), 'utf8');
@@ -15,6 +16,16 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'loop'"));
   assert.ok(mcpSource.includes("'codex_audit'"));
   assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
+test('renderStatsDashboardHtml renders stats JSON and loop ledger rows', () => {
+  const html = renderStatsDashboardHtml({
+    stats: { tokensSaved: 12000 },
+    ledger: [{ ts: '2026-12-07T18:00:00Z', plan: 'docs/plans/a.plan.md', status: 'merged', reason: 'ok' }],
+  });
+  assert.ok(html.includes('ADW Live Telemetry Dashboard'));
+  assert.ok(html.includes('12000'));
+  assert.ok(html.includes('docs/plans/a.plan.md'));
 });
 
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
