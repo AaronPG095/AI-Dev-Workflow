@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-07
+
+### Added
+- **Roadmap Phases, Modular CLI, Mechanical Roadmap Enforcement & Bounded Loops**: Added optional `#### Phase N` roadmap groupings and multi-scope/loop `recursive-improve` ([#96](https://github.com/AaronPG095/AI-Dev-Workflow/pull/96)), extracted 5 command modules into `scripts/lib/commands/` ([#95](https://github.com/AaronPG095/AI-Dev-Workflow/pull/95)), added mechanical roadmap enforcement (`adw roadmap sync`, `start` auto-in-progress, `check`/`merge` sync) ([#97](https://github.com/AaronPG095/AI-Dev-Workflow/pull/97)), phase-scoped state resolution ([#98](https://github.com/AaronPG095/AI-Dev-Workflow/pull/98)), dry-run loop preview ([#99](https://github.com/AaronPG095/AI-Dev-Workflow/pull/99)), shared queue selector ([#100](https://github.com/AaronPG095/AI-Dev-Workflow/pull/100)), isolated worktree execution ([#101](https://github.com/AaronPG095/AI-Dev-Workflow/pull/101)), and resumable `.git/adw-loop-ledger.jsonl` with multi-plan `--max` execution ([#102](https://github.com/AaronPG095/AI-Dev-Workflow/pull/102)).
+
 ## [1.2.0] - 2026-12-06
 
 ### Added

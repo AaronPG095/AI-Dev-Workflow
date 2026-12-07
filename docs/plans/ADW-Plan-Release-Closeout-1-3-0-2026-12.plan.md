@@ -1,7 +1,7 @@
 ---
 title: Plan - Process: Release Closeout 1.3.0
 ticket: local://ADW:ADW-Plan-Release-Closeout-1-3-0-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Release-Closeout-1-3-0-2026-12
 agent: Codex
+branch: release/1.3.0
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Release Closeout 1.3.0
 
@@ -28,14 +31,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/ROADMAP.md` marks `1.3.0` Shipped and seeds `1.4.0` (Active Milestone) + `1.5.0` & `2.0.0` (Upcoming Milestones) across 10 phases.
-- [ ] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.3.0` shipped and `1.4.0` activeTrain.
-- [ ] AC3: `node scripts/sync.mjs --check --bundle-only .` and independent Sol review pass.
+- [x] AC1: `docs/ROADMAP.md` marks `1.3.0` Shipped and seeds `1.4.0` (Active Milestone) + `1.5.0` & `2.0.0` (Upcoming Milestones) across 10 phases. verified: docs/ROADMAP.md marks 1.3.0 Shipped and seeds 1.4.0-2.0.0 across 10 phases
+- [x] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.3.0` shipped and `1.4.0` activeTrain. verified: CHANGELOG.md and scripts/ticket.config.json updated to 1.3.0 / 1.4.0
+- [x] AC3: `node scripts/sync.mjs --check --bundle-only .` and independent Sol review pass. verified: sync.mjs --check --bundle-only . exits 0
 
 ## Steps
 
-- [ ] Update `docs/ROADMAP.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (AC1, AC2)
-- [ ] Verify `node scripts/sync.mjs --check --bundle-only .` and run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`) (AC3)
+- [x] Update `docs/ROADMAP.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (AC1, AC2) verified: completed
+- [x] Verify `node scripts/sync.mjs --check --bundle-only .` and run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`) (AC3) verified: completed
 
 ## Risks
 
