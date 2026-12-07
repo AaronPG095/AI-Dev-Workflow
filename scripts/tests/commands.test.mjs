@@ -9,6 +9,13 @@ import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } f
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 
+test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
+  const hookSource = readFileSync(join(scripts, 'hooks/adw-hook.mjs'), 'utf8');
+  assert.ok(hookSource.includes('function resolveBranchScopedPlans('));
+  const matches = hookSource.match(/resolveBranchScopedPlans\(/g) || [];
+  assert.ok(matches.length >= 4, 'expected definition plus PreToolUse, Stop, and SessionStart calls');
+});
+
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'recall-jit-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
