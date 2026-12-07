@@ -6,7 +6,7 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
@@ -15,6 +15,24 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'loop'"));
   assert.ok(mcpSource.includes("'codex_audit'"));
   assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
+test('runFleetRoadmapLoop iterates across knownRepos with per-repo quota budgets', async () => {
+  const seen = [];
+  const res = await runFleetRoadmapLoop({
+    repoDirs: ['/repo/a', '/repo/b'],
+    maxPerRepo: 3,
+    run: false,
+    loopFn: async (opts) => {
+      seen.push(opts);
+      return { status: 'preview', max: opts.max };
+    },
+  });
+  assert.equal(res.totalRepos, 2);
+  assert.equal(res.maxPerRepo, 3);
+  assert.equal(seen[0].repoRoot, '/repo/a');
+  assert.equal(seen[0].max, 3);
+  assert.equal(seen[1].repoRoot, '/repo/b');
 });
 
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
