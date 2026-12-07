@@ -1,0 +1,55 @@
+---
+title: Plan - Feature: Ratchet Gate
+ticket: local://ADW:ADW-Plan-Ratchet-Gate-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Ratchet-Gate-2026-12
+agent: Codex
+---
+# Ratchet Gate
+
+## Summary
+
+Add a deterministic **Ratchet Gate** (`captureRatchetBaseline`, `evaluateRatchetGate`) in `scripts/lib/roadmap-loop.mjs` and wire it into `executeRoadmapPlan` (between `check` and `pr`/`merge`, or via `--ratchet` / default in `runRoadmapLoop`) so any iteration that regresses passing test count or bundle sync is rejected before merge and recorded as `ratchet-rejected` in `.git/adw-loop-ledger.jsonl`.
+
+## Context
+
+`1.4.0` Phase 2. `roadmap-loop.mjs` currently runs `start -> run -> review -> check -> pr -> merge` without comparing post-run test count / bundle sync against a pre-run baseline.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/lib/roadmap-loop.mjs` exports `captureRatchetBaseline(root, opts)` and `evaluateRatchetGate(baseline, candidate)` checking passing test count (`candidate.passCount >= baseline.passCount`) and bundle sync (`candidate.bundleOk !== false`).
+- [ ] AC2: `executeRoadmapPlan` runs the ratchet gate before `pr`/`merge` when `opts.ratchet !== false` (or `opts.captureBaseline` is provided), rejecting regressions with `{ ok: false, stage: 'ratchet', ... }` and recording `ratchet-rejected` in `.git/adw-loop-ledger.jsonl`.
+- [ ] AC3: Unit tests in `scripts/tests/commands.test.mjs` and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass.
+
+## Steps
+
+- [ ] Delegate `captureRatchetBaseline`, `evaluateRatchetGate`, `executeRoadmapPlan` wiring, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
+- [ ] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
+- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3)
+
+## Risks
+
+Running full test suite twice per loop iteration slowing down execution. Mitigated by allowing `baseline` to be captured once at loop start (`runRoadmapLoop`) and reused across iterations, with injectable `measureRatchet` for fast tests.
+
+## Out of scope
+
+Auto-reverting external GitHub PRs already opened.
+
+## Notes
+
+Aaron's approval: "adw loop codex To end of 1.4"
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
