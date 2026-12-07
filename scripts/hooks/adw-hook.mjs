@@ -153,6 +153,19 @@ function listActivePlans(root, plansDir = 'docs/plans') {
   return active;
 }
 
+/**
+ * Resolve active plans scoped to the current branch:
+ * 1. Exact `p.branch === curBranch` matches if any exist.
+ * 2. Otherwise unbranched (`!p.branch`) plans.
+ * Never returns plans pinned to a different branch.
+ */
+function resolveBranchScopedPlans(active, curBranch) {
+  if (!curBranch || curBranch === 'unknown') return active.filter((p) => !p.branch);
+  const exact = active.filter((p) => p.branch === curBranch);
+  if (exact.length > 0) return exact;
+  return active.filter((p) => !p.branch);
+}
+
 function extractCheckboxLines(text) {
   return String(text || '')
     .split(/\r?\n/)
@@ -361,9 +374,7 @@ function handlePreTool(root, cfg, payload) {
   const plansDir = cfg.plansDir || 'docs/plans';
   const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
   const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
-  const active = listActivePlans(root, plansDir).filter(
-    (p) => !p.branch || !curBranch || p.branch === curBranch,
-  );
+  const active = resolveBranchScopedPlans(listActivePlans(root, plansDir), curBranch);
   const onProtected = Boolean(curBranch && protectedBranches.includes(curBranch));
 
   const touched = [];
@@ -471,11 +482,10 @@ function handleStop(root, cfg) {
   const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
   if (protectedBranches.includes(curBranch)) return 0;
 
-  const active = listActivePlans(root, plansDir);
+  const active = resolveBranchScopedPlans(listActivePlans(root, plansDir), curBranch);
   if (!active.length) return 0;
 
-  const matching =
-    active.find((p) => !p.branch || p.branch === curBranch) || active[0];
+  const matching = active[0];
 
   const localTicket = join(root, 'scripts', 'ticket.mjs');
   const ticketScript = existsSync(localTicket)
@@ -537,9 +547,7 @@ function handleSessionStart(root, cfg) {
   const plansDir = cfg.plansDir || 'docs/plans';
   const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
   const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
-  const active = listActivePlans(root, plansDir).filter(
-    (p) => !p.branch || !curBranch || p.branch === curBranch,
-  );
+  const active = resolveBranchScopedPlans(listActivePlans(root, plansDir), curBranch);
   const planLine = active.length
     ? `Active plan: ${active[0].rel}`
     : 'Active plan: NONE — MUST investigate read-only, propose plan + offer grill-me/grill-me-list/continue, and get approval before editing code.';
@@ -589,9 +597,7 @@ function handlePromptGuard(root, cfg) {
   const plansDir = cfg.plansDir || 'docs/plans';
   const curBranch = gitOut(root, ['rev-parse', '--abbrev-ref', 'HEAD']) || 'unknown';
   const protectedBranches = cfg.protectedBranches || ['main', 'master', 'develop'];
-  const active = listActivePlans(root, plansDir).filter(
-    (p) => !p.branch || !curBranch || p.branch === curBranch,
-  );
+  const active = resolveBranchScopedPlans(listActivePlans(root, plansDir), curBranch);
   if (protectedBranches.includes(curBranch) || !active.length) {
     console.log(
       `[adw] No active in-progress plan on "${curBranch}" — do NOT edit code until a plan is approved (offer grill-me / grill-me-list / continue first).\n` +

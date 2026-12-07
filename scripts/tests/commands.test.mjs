@@ -8,6 +8,8 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
+import { evaluateSkills } from '../lib/eval-harness.mjs';
+import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
@@ -26,6 +28,38 @@ test('renderStatsDashboardHtml renders stats JSON and loop ledger rows', () => {
   assert.ok(html.includes('ADW Live Telemetry Dashboard'));
   assert.ok(html.includes('12000'));
   assert.ok(html.includes('docs/plans/a.plan.md'));
+});
+
+test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'eval-harness-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const okDir = join(root, '.agents', 'skills', 'ok-skill');
+  const badDir = join(root, '.agents', 'skills', 'bad-skill');
+  mkdirSync(okDir, { recursive: true });
+  mkdirSync(badDir, { recursive: true });
+  writeFileSync(join(okDir, 'ref.md'), '# Ref\n');
+  writeFileSync(join(okDir, 'SKILL.md'), '---\nname: ok-skill\ndescription: Good skill\n---\nSee [ref](ref.md) and `adw eval`.\n');
+  writeFileSync(join(badDir, 'SKILL.md'), '---\nname: bad-skill\n---\nSee [missing](missing.md) and `adw nonexistent-cmd`.\n');
+  const report = evaluateSkills({ rootDir: root });
+  assert.equal(report.total, 2);
+  assert.equal(report.passed, 1);
+  assert.equal(report.failed, 1);
+});
+
+test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
+  const hookSource = readFileSync(join(scripts, 'hooks/adw-hook.mjs'), 'utf8');
+  assert.ok(hookSource.includes('function resolveBranchScopedPlans('));
+  const matches = hookSource.match(/resolveBranchScopedPlans\(/g) || [];
+  assert.ok(matches.length >= 4);
+});
+
+test('resolveOffloadTier routes deterministic -> ollama -> verified-free -> luna -> sol with privacy gate', () => {
+  assert.equal(resolveOffloadTier({ task: 'log_trim' }).tier, 'deterministic');
+  assert.equal(resolveOffloadTier({ task: 'summarize', privacy: 'local' }).tier, 'ollama');
+  assert.equal(resolveOffloadTier({ task: 'summarize', privacy: 'local', available: { ollama: false } }).tier, 'blocked');
+  assert.equal(resolveOffloadTier({ task: 'summarize', available: { ollama: false } }).tier, 'verified-free');
+  assert.equal(resolveOffloadTier({ task: 'refactor', complexity: 'medium' }).tier, 'luna');
+  assert.equal(resolveOffloadTier({ task: 'architecture', complexity: 'high' }).tier, 'sol');
 });
 
 test('verifyRecallEntryJit classifies referenced paths', (t) => {

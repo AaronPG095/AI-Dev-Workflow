@@ -77,6 +77,7 @@ import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
+import { evaluateSkills, formatEvalReport } from './lib/eval-harness.mjs';
 import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
@@ -184,6 +185,7 @@ const WORKFLOW_FILES = new Set([
   'scripts/lib/markdown-plan.mjs',
   'scripts/lib/invariants-lint.mjs',
   'scripts/lib/stats-lessons.mjs',
+  'scripts/lib/eval-harness.mjs',
   'scripts/lib/symbols-map.mjs',
   'scripts/lib/commands/codex-audit.mjs',
   'scripts/lib/commands/init.mjs',
@@ -3306,6 +3308,24 @@ const commands = {
   ...lifecycleCommands,
   async ready() { return lifecycleCommands.ready(); },
   async map() { return lifecycleCommands.map(); },
+  async eval() {
+    const args = process.argv.slice(2);
+    const skillFlagIdx = args.indexOf('--skill');
+    const skillName = skillFlagIdx !== -1 && args[skillFlagIdx + 1] && !args[skillFlagIdx + 1].startsWith('--')
+      ? args[skillFlagIdx + 1]
+      : undefined;
+    const strict = args.includes('--strict');
+    const json = args.includes('--json') || opts.json;
+    const report = evaluateSkills({ rootDir: repoRoot, skillName });
+    if (json) {
+      console.log(JSON.stringify(report, null, 2));
+    } else {
+      console.log(formatEvalReport(report));
+    }
+    if (report.failed > 0 || (strict && report.warned > 0)) {
+      process.exitCode = 1;
+    }
+  },
 };
 
 if (!commands[command])
