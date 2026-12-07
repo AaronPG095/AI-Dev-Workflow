@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Ratchet Gate
 ticket: local://ADW:ADW-Plan-Ratchet-Gate-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Ratchet-Gate-2026-12
 agent: Codex
+branch: feat/ratchet-gate
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Ratchet Gate
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/roadmap-loop.mjs` exports `captureRatchetBaseline(root, opts)` and `evaluateRatchetGate(baseline, candidate)` checking passing test count (`candidate.passCount >= baseline.passCount`) and bundle sync (`candidate.bundleOk !== false`).
-- [ ] AC2: `executeRoadmapPlan` runs the ratchet gate before `pr`/`merge` when `opts.ratchet !== false` (or `opts.captureBaseline` is provided), rejecting regressions with `{ ok: false, stage: 'ratchet', ... }` and recording `ratchet-rejected` in `.git/adw-loop-ledger.jsonl`.
-- [ ] AC3: Unit tests in `scripts/tests/commands.test.mjs` and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `scripts/lib/roadmap-loop.mjs` exports `captureRatchetBaseline(root, opts)` and `evaluateRatchetGate(baseline, candidate)` checking passing test count (`candidate.passCount >= baseline.passCount`) and bundle sync (`candidate.bundleOk !== false`). verified: captureRatchetBaseline and evaluateRatchetGate exported and tested
+- [x] AC2: `executeRoadmapPlan` runs the ratchet gate before `pr`/`merge` when `opts.ratchet !== false` (or `opts.captureBaseline` is provided), rejecting regressions with `{ ok: false, stage: 'ratchet', ... }` and recording `ratchet-rejected` in `.git/adw-loop-ledger.jsonl`. verified: executeRoadmapPlan runs ratchet before pr/merge and records ratchet-rejected in ledger
+- [x] AC3: Unit tests in `scripts/tests/commands.test.mjs` and `node --test scripts/tests/commands.test.mjs` + `node scripts/sync.mjs --check --bundle-only .` pass. verified: 38/38 commands tests and sync.mjs --check --bundle-only . pass
 
 ## Steps
 
-- [ ] Delegate `captureRatchetBaseline`, `evaluateRatchetGate`, `executeRoadmapPlan` wiring, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate `captureRatchetBaseline`, `evaluateRatchetGate`, `executeRoadmapPlan` wiring, `README.md`, and unit tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 38/38 commands tests and sync check passed
+- [x] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed; 38/38 commands tests and sync check passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 38/38 commands tests and sync check passed
 
 ## Risks
 
