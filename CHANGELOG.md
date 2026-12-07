@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.4.0] - 2026-12-07
+
+### Added
+- **Era 1 (`era-architect`, Succinct CLI, Ratchet Gate & JIT Memory)**: Added `era-architect` portable skill and succinct CLI aliases (`adw loop [N|quota codex]`, `adw audit`, `adw improve`) ([#104](https://github.com/AaronPG095/AI-Dev-Workflow/pull/104), [#105](https://github.com/AaronPG095/AI-Dev-Workflow/pull/105)), deterministic Ratchet Gate in `roadmap-loop.mjs` ([#106](https://github.com/AaronPG095/AI-Dev-Workflow/pull/106)), and JIT Memory Verification (`adw recall --verify-jit`) ([#107](https://github.com/AaronPG095/AI-Dev-Workflow/pull/107)).
+
 ## [1.3.0] - 2026-12-07
 
 ### Added

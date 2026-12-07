@@ -65,30 +65,27 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ---
 
-## Active Milestone
-
 ### 1.4.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Era 1 — Ergonomics, Next-Era Architecture Planning, Ratchet Gates, and JIT Memory.
 
 #### Phase 1: Succinct CLI & Era Architect
-- [ ] `era-architect` skill & succinct CLI aliases (`adw loop [N|quota]`, `adw audit`, `adw improve`)
+- [x] `era-architect` skill & succinct CLI aliases (`adw loop [N|quota]`, `adw audit`, `adw improve`) — `docs/plans/ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12.plan.md` (#104)
 
 #### Phase 2: Ratchet Gates
-- [ ] Ratchet Gate in `roadmap-loop.mjs` (auto-revert/reject if test count, runtime, or bundle size regresses)
+- [x] Ratchet Gate in `roadmap-loop.mjs` (auto-revert/reject if test count, runtime, or bundle size regresses) — `docs/plans/ADW-Plan-Ratchet-Gate-2026-12.plan.md` (#106)
 
 #### Phase 3: JIT Memory Verification
-- [ ] Just-in-Time Memory Verification (`adw recall` verifies `docs/lessons.md` & ADRs against current `main` symbols before injecting)
+- [x] Just-in-Time Memory Verification (`adw recall` verifies `docs/lessons.md` & ADRs against current `main` symbols before injecting) — `docs/plans/ADW-Plan-JIT-Memory-Verification-2026-12.plan.md` (#107)
 - [x] Release Closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
-- [x] Ratchet Gate — `docs/plans/ADW-Plan-Ratchet-Gate-2026-12.plan.md`
-- [x] JIT Memory Verification — `docs/plans/ADW-Plan-JIT-Memory-Verification-2026-12.plan.md`
+- [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
 
 ---
 
-## Upcoming Milestones
+## Active Milestone
 
 ### 1.5.0
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Era 2 — Agent Evals, Cross-Client Parity, and Full CLI Modularization.
 
 #### Phase 4: Skill & Prompt Eval Harness
@@ -115,6 +112,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 10: Live Telemetry Dashboard
 - [ ] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
+- [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
 
 ---
 
