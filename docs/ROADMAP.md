@@ -79,7 +79,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 3: JIT Memory Verification
 - [ ] Just-in-Time Memory Verification (`adw recall` verifies `docs/lessons.md` & ADRs against current `main` symbols before injecting)
-- [ ] Release Closeout 1.3.0 *(in progress)* — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
+- [x] Release Closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
 
 ---
 
