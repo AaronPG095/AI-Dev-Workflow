@@ -6,7 +6,7 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
 

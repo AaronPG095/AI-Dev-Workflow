@@ -268,3 +268,21 @@ export function selectRoadmapLoopQueue(root, opts = {}) {
     stopCondition: { max, until: opts.until || 'phase-done' },
   };
 }
+
+/**
+ * Run `runRoadmapLoop` across a fleet of repositories with per-repo quota budgets.
+ * @param {{ repoDirs: string[], maxPerRepo?: number, run?: boolean, loopFn?: Function }} opts
+ */
+export async function runFleetRoadmapLoop({ repoDirs = [], maxPerRepo = 2, run = false, loopFn = runRoadmapLoop, ...rest } = {}) {
+  const results = [];
+  for (const dir of repoDirs) {
+    const res = await loopFn({ repoRoot: dir, max: maxPerRepo, run, ...rest });
+    results.push({ repoRoot: dir, max: maxPerRepo, result: res });
+  }
+  return {
+    totalRepos: results.length,
+    maxPerRepo,
+    run,
+    results,
+  };
+}
