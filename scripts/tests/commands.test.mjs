@@ -8,6 +8,7 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
+import { resolveOffloadTier } from '../lib/offload-router.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   const mcpSource = readFileSync(join(scripts, 'mcp/adw-mcp.mjs'), 'utf8');
@@ -15,6 +16,15 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'loop'"));
   assert.ok(mcpSource.includes("'codex_audit'"));
   assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
+test('resolveOffloadTier routes deterministic -> ollama -> verified-free -> luna -> sol with privacy gate', () => {
+  assert.equal(resolveOffloadTier({ task: 'log_trim' }).tier, 'deterministic');
+  assert.equal(resolveOffloadTier({ task: 'summarize', privacy: 'local' }).tier, 'ollama');
+  assert.equal(resolveOffloadTier({ task: 'summarize', privacy: 'local', available: { ollama: false } }).tier, 'blocked');
+  assert.equal(resolveOffloadTier({ task: 'summarize', available: { ollama: false } }).tier, 'verified-free');
+  assert.equal(resolveOffloadTier({ task: 'refactor', complexity: 'medium' }).tier, 'luna');
+  assert.equal(resolveOffloadTier({ task: 'architecture', complexity: 'high' }).tier, 'sol');
 });
 
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
