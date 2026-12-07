@@ -3098,6 +3098,38 @@ export function createCommands(deps) {
     );
   },
 
+  async help() {
+    const groups = {
+      Lifecycle: ['new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'handoff', 'takeover', 'status'],
+      'Review & Ship': ['pack', 'review', 'quick-review', 'check', 'lint', 'pr', 'ship', 'merge', 'done'],
+      'Roadmap & Loop': ['roadmap', 'loop', 'improve', 'blueprint', 'ready', 'release', 'fleet', 'wave'],
+      'Diagnostics & Telemetry': ['help', 'eval', 'audit', 'codex-audit', 'stats', 'doctor', 'recall', 'map', 'hook', 'init'],
+    };
+    const slashCommands = [
+      '/adw-help — List all ADW CLI and slash commands',
+      '/adw-loop — Run roadmap/Codex loop (`adw loop`)',
+      '/adw-improve — Audit and assess next step (`adw improve`)',
+      '/adw-audit — Run Codex config/token audit (`adw audit`)',
+      '/adw-eval — Run skill/prompt eval harness (`adw eval`)',
+      '/adw-stats — Show telemetry & token savings (`adw stats`)',
+      '/adw-takeover — Get cold-start takeover brief (`adw takeover`)',
+      '/adw-quick-review — Run single-pass review (`quick-review`)',
+      '/adw-era — Blueprint next-era roadmap (`era-architect`)',
+    ];
+    if (opts.json) {
+      console.log(JSON.stringify({ groups, slashCommands }, null, 2));
+      return;
+    }
+    console.log('ADW CLI Commands:');
+    for (const [group, cmds] of Object.entries(groups)) {
+      console.log(`  ${group}: ${cmds.join(', ')}`);
+    }
+    console.log('\nADW Slash Commands:');
+    for (const s of slashCommands) {
+      console.log(`  ${s}`);
+    }
+  },
+
   async eval() {
     const args = process.argv.slice(2);
     const skillFlagIdx = args.indexOf('--skill');

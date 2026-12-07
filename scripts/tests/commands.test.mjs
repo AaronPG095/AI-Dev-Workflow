@@ -30,6 +30,13 @@ test('renderStatsDashboardHtml renders stats JSON and loop ledger rows', () => {
   assert.ok(html.includes('docs/plans/a.plan.md'));
 });
 
+test('adw help prints grouped CLI commands and /adw-* slash commands', () => {
+  const out = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'help'], { encoding: 'utf8' });
+  assert.ok(out.includes('ADW CLI Commands:'));
+  assert.ok(out.includes('ADW Slash Commands:'));
+  assert.ok(out.includes('/adw-help'));
+});
+
 test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'eval-harness-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));

@@ -121,6 +121,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Hook Parity — `docs/plans/ADW-Plan-Hook-Parity-2026-12.plan.md`
 - [x] Local-First Offload Router — `docs/plans/ADW-Plan-Local-First-Offload-Router-2026-12.plan.md`
 - [x] Skill Eval Harness — `docs/plans/ADW-Plan-Skill-Eval-Harness-2026-12.plan.md`
+- [x] ADW Slash Commands And Help — `docs/plans/ADW-Plan-ADW-Slash-Commands-And-Help-2026-12.plan.md`
 
 ---
 
