@@ -1,0 +1,54 @@
+---
+title: Plan - Process: Release Closeout 1.3.0
+ticket: local://ADW:ADW-Plan-Release-Closeout-1-3-0-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: S
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Release-Closeout-1-3-0-2026-12
+agent: Codex
+---
+# Release Closeout 1.3.0
+
+## Summary
+
+Close out milestone `1.3.0` (`8/8` items shipped: Roadmap Phases, Modularized CLI, Mechanical Roadmap Enforcement, Phase State, Loop Preview, Queue Selector, Worktree Exec, Resumable Ledger), update `CHANGELOG.md` and `scripts/ticket.config.json` (`1.3.0` / `1.4.0`), and seed the `1.4.0`–`2.0.0` Next-Era 10-phase roadmap in `docs/ROADMAP.md`.
+
+## Context
+
+All `1.3.0` deliverables are merged on `main` (`6bff1b3`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `docs/ROADMAP.md` marks `1.3.0` Shipped and seeds `1.4.0` (Active Milestone) + `1.5.0` & `2.0.0` (Upcoming Milestones) across 10 phases.
+- [ ] AC2: `CHANGELOG.md` and `scripts/ticket.config.json` reflect `1.3.0` shipped and `1.4.0` activeTrain.
+- [ ] AC3: `node scripts/sync.mjs --check --bundle-only .` and independent Sol review pass.
+
+## Steps
+
+- [ ] Update `docs/ROADMAP.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (AC1, AC2)
+- [ ] Verify `node scripts/sync.mjs --check --bundle-only .` and run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`) (AC3)
+
+## Risks
+
+Stale version metadata if `CHANGELOG.md` and `ticket.config.json` diverge. Mitigated by `sync.mjs --check --bundle-only .` and independent Sol review.
+
+## Out of scope
+
+Implementing `era-architect` skill and succinct CLI aliases (follows in PR 2).
+
+## Notes
+
+Aaron's approval: "Agreed. Update the roadmap"
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
