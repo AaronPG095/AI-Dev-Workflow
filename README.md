@@ -322,7 +322,7 @@ node scripts/ticket.mjs review --agent Gemini --reviewer-id subagent-61f13605 --
 node scripts/ticket.mjs roadmap [status|sync [<plan>] [--in-progress|--done]]
 # Preview the dependency-ordered queue (default / --dry-run); --run executes its next ready plan in a worktree
 node scripts/ticket.mjs roadmap loop [--dry-run|--run] [--max <N>] [--until <phase-done|milestone-done|codex-quota>] [--json]
-# `--run` executes start → run → independent review → check → merge for one ready plan. `--dry-run` always stays read-only.
+# `--run` executes start → run → independent review → check → merge for ready plans, up to `--max` (unbounded when omitted). It recomputes the queue after each merge and resumes from `.git/adw-loop-ledger.jsonl`, skipping plans already recorded as merged. `--dry-run` always stays read-only.
 # The merge stage requires an existing PR (linked on the plan or discoverable by branch); roadmap loop never creates or publishes a PR.
 # `start` and `merge` sync roadmap state automatically. `--no-roadmap` skips the check for one closeout;
 # set `"roadmap": { "enforce": false }` in scripts/ticket.config.json to disable check/CI enforcement.

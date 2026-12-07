@@ -1,7 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { parseActiveMilestonePhases } from './roadmap-sync.mjs';
 
@@ -10,6 +9,18 @@ const defaultExecCmd = (command, args, options = {}) => execFileSync(command, ar
   stdio: 'pipe',
   ...options,
 });
+
+/** Read the resumable roadmap-loop ledger. Missing ledgers are empty. */
+export function readLoopLedger(ledgerPath) {
+  if (!existsSync(ledgerPath)) return [];
+  return readFileSync(ledgerPath, 'utf8').split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line));
+}
+
+/** Append one JSONL entry to the resumable roadmap-loop ledger. */
+export function appendLoopLedger(ledgerPath, entry) {
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  appendFileSync(ledgerPath, `${JSON.stringify(entry)}\n`, 'utf8');
+}
 
 /** Execute one ready roadmap plan in a disposable feature worktree. */
 export async function executeRoadmapPlan(root, planItem, opts = {}) {
@@ -59,10 +70,75 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
 
 /** Shared CLI decision point, kept injectable so --run behavior is testable without git writes. */
 export async function runRoadmapLoop(root, opts = {}) {
-  const queue = opts.selectQueue();
-  if (!opts.run || opts.dryRun || queue.state !== 'ready') return { queue, execution: null };
-  const execution = await (opts.execute || executeRoadmapPlan)(root, queue.nextPlan, opts.executeOptions || {});
-  return { queue, execution };
+  const ledgerPath = opts.ledgerPath || join(root, '.git/adw-loop-ledger.jsonl');
+  const executions = [];
+  let queue = opts.selectQueue();
+  if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null };
+  const max = opts.max || Infinity;
+  const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
+  const attempted = new Set();
+  let stoppedReason = null;
+  while (executions.length < max) {
+    if (queue.state !== 'ready') {
+      stoppedReason = queue.state;
+      break;
+    }
+    const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
+    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel));
+    if (!selected) {
+      stoppedReason = 'no-unmerged-plan';
+      break;
+    }
+    const planItem = selected.rel ? selected : { ...selected, rel: selected.plan };
+    const plan = planItem.plan || planItem.rel;
+    if (attempted.has(plan)) {
+      stoppedReason = 'repeated-plan';
+      break;
+    }
+    attempted.add(plan);
+    let execution;
+    try {
+      execution = await (opts.execute || executeRoadmapPlan)(root, planItem, opts.executeOptions || {});
+    } catch (error) {
+      execution = { ok: false, plan, stage: 'execute', error };
+    }
+    executions.push(execution);
+    const error = execution?.error;
+    const errorText = [error?.message, error?.stderr, error?.stdout, error]
+      .filter(Boolean)
+      .map((part) => Buffer.isBuffer(part) ? part.toString('utf8') : String(part))
+      .join('\n');
+    const quota = /usage limit|quota/i.test(errorText);
+    const success = execution?.ok && execution.merged !== false;
+    const entry = {
+      timestamp: new Date().toISOString(),
+      plan,
+      status: success ? 'merged' : quota ? 'quota' : 'failed',
+      ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
+    };
+    appendLoopLedger(ledgerPath, entry);
+    if (success) merged.add(plan);
+    else {
+      stoppedReason = quota ? 'quota' : 'failed';
+      break;
+    }
+    queue = opts.selectQueue();
+    if (executions.length >= max) {
+      stoppedReason = 'max';
+      break;
+    }
+    const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
+    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel));
+    if (!next) {
+      stoppedReason = queue.state === 'ready' ? 'no-unmerged-plan' : queue.state;
+      break;
+    }
+    if (attempted.has(next.plan || next.rel)) {
+      stoppedReason = 'repeated-plan';
+      break;
+    }
+  }
+  return { queue, executions, stoppedReason };
 }
 
 /**
