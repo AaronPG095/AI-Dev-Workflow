@@ -219,11 +219,11 @@ AI-Dev-Workflow/
 ```sh
 adw codex-audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]
 adw audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]
-adw loop [N|quota]
+adw loop [N|quota codex]
 adw improve
 ```
 
-`audit` is a short alias for `codex-audit`. `loop` previews the active roadmap queue by default; `loop <N>` runs up to N roadmap items, and `loop quota` runs until Codex quota is exhausted. `improve` prints a takeover and roadmap/ready orientation, then points to the `recursive-improve` skill and its `slice`, `phase`, `milestone`, or `initiative` scopes.
+`audit` is a short alias for `codex-audit`. `loop` previews the active roadmap queue by default; `loop <N>` runs up to N roadmap items, and `loop quota codex` runs until Codex quota is exhausted. `improve` prints a takeover and roadmap/ready orientation, then points to the `recursive-improve` skill and its `slice`, `phase`, `milestone`, or `initiative` scopes.
 
 `codex-audit` reports the configured model and reasoning effort, plugin and MCP server counts, enabled plugin and MCP server names, global skills, and the size of Codex's `AGENTS.md`. It reads `CODEX_HOME` or defaults to `<home>/.codex`. The skill count includes both Codex's `skills/` and `<home>/.agents/skills/`. The audit flags more than eight enabled plugins or 30 global skills.
 
