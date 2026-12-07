@@ -6,6 +6,35 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
+import { selectRoadmapLoopQueue } from '../lib/roadmap-loop.mjs';
+
+test('roadmap loop queue selector returns ready, blocked, and complete states', () => {
+  const roadmapText = [
+    '## Active Milestone', '### 1.3.0', '#### Phase 2: Queue',
+    '- [ ] Ready work — `docs/plans/Ready.plan.md`',
+  ].join('\n');
+  const readyPlan = { rel: 'docs/plans/Ready.plan.md', meta: { title: 'Ready', status: 'planned' } };
+  const resolveDependencyState = () => ({ deps: [], cycle: false });
+  const ready = selectRoadmapLoopQueue('.', { roadmapText, catalog: [readyPlan], resolveDependencyState });
+  assert.equal(ready.state, 'ready');
+  assert.equal(ready.nextPlan.rel, ready.ready[0].plan);
+  assert.deepEqual(ready.phase, { name: 'Queue', index: 2 });
+
+  const blocked = selectRoadmapLoopQueue('.', { roadmapText, catalog: [], resolveDependencyState });
+  assert.equal(blocked.state, 'blocked');
+  assert.equal(blocked.ready.length, 0);
+  assert.equal(blocked.blocked[0].reason[0], 'plan file not found');
+
+  const complete = selectRoadmapLoopQueue('.', {
+    roadmapText: roadmapText.replace('- [ ]', '- [x]'),
+    catalog: [readyPlan],
+    resolveDependencyState,
+  });
+  assert.equal(complete.state, 'complete');
+  assert.equal(complete.nextPlan, null);
+  assert.deepEqual(complete.ready, []);
+  assert.deepEqual(complete.blocked, []);
+});
 
 
 test('roadmap sync tracks start, blocks closeout until done, then permits check', (t) => {

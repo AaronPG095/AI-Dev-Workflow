@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Bounded Loop Queue Selector
 ticket: local://ADW:ADW-Plan-Bounded-Loop-Queue-Selector-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Bounded-Loop-Queue-Selector-2026-12
 agent: Codex
+branch: feat/bounded-loop-queue-selector
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-07
 ---
 # Bounded Loop Queue Selector
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/roadmap-loop.mjs` exports `selectRoadmapLoopQueue(root, opts)` returning `{ state: 'ready' | 'blocked' | 'complete', milestone, phase, nextPlan, ready, blocked, stopCondition }`.
-- [ ] AC2: `scripts/ticket.mjs` `roadmap loop --dry-run` delegates to `selectRoadmapLoopQueue` with zero behavior regression, and `scripts/workflow-manifest.json` + `I1` (`12` ESM modules) are updated.
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `scripts/lib/roadmap-loop.mjs` exports `selectRoadmapLoopQueue(root, opts)` returning `{ state: 'ready' | 'blocked' | 'complete', milestone, phase, nextPlan, ready, blocked, stopCondition }`. verified: selectRoadmapLoopQueue exported and tested for ready, blocked, complete
+- [x] AC2: `scripts/ticket.mjs` `roadmap loop --dry-run` delegates to `selectRoadmapLoopQueue` with zero behavior regression, and `scripts/workflow-manifest.json` + `I1` (`12` ESM modules) are updated. verified: roadmap loop delegates to selectRoadmapLoopQueue; manifest and I1 updated to 12
+- [x] AC3: `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs` and `node scripts/sync.mjs --check --bundle-only .` pass. verified: 41/41 tests and sync.mjs --check --bundle-only . pass
 
 ## Steps
 
-- [ ] Delegate `scripts/lib/roadmap-loop.mjs`, `ticket.mjs` wiring, `workflow-manifest.json`, and tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3)
-- [ ] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3)
-- [ ] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3)
+- [x] Delegate `scripts/lib/roadmap-loop.mjs`, `ticket.mjs` wiring, `workflow-manifest.json`, and tests to `codex exec -m gpt-6-luna --sandbox workspace-write -` (AC1, AC2, AC3) verified: completed; 41/41 tests and sync check passed
+- [x] Verify tests and `node scripts/sync.mjs --check --bundle-only .` (AC3) verified: completed; 41/41 tests and sync check passed
+- [x] Run independent read-only Sol review (`codex exec -m gpt-6.2-sol --sandbox read-only -`), `roadmap sync --done`, stamp `review`, and `check` (AC1, AC2, AC3) verified: completed; 41/41 tests and sync check passed
 
 ## Risks
 
