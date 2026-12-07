@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era Architect And Succinct CLI
 ticket: local://ADW:ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -19,6 +19,7 @@ reviewVerdict: pass
 reviewSession: codex-sol-era-cli
 baseBranch: main
 reviewFingerprint: 06d080b3877b67574996226c41de2af03b2d783295fc6c6204c77ecb02ba507b
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/104
 ---
 # Era Architect And Succinct CLI
 
