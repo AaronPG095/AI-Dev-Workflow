@@ -7654,30 +7654,40 @@ const commands = {
       const max = hasMax ? Number(opts.max) : null;
       if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
 
-      let queue;
-      try {
-        queue = selectRoadmapLoopQueue(repoRoot, {
+      const selectQueue = () => selectRoadmapLoopQueue(repoRoot, {
           roadmapText: readFileSync(roadmapPath, 'utf8'),
           catalog: scanPlansIncludingArchive(repoRoot),
           config,
           isPlanCompletedOrArchived,
           resolveDependencyState,
-          max,
+          max: opts.run && !opts.dryRun ? null : max,
           until,
         });
+      let queue;
+      try {
+        queue = selectQueue();
       } catch (err) {
         fail(err.message);
       }
       const loopResult = await runRoadmapLoop(repoRoot, {
         run: Boolean(opts.run),
         dryRun: Boolean(opts.dryRun),
-        selectQueue: () => queue,
+        selectQueue,
+        max,
         executeOptions: {
           runAdw: async (stage, context) => {
             const args = [join(context.worktree, 'scripts/ticket.mjs'), stage, context.plan];
             if (stage === 'run') args.push('--no-review');
             if (stage === 'review') args[1] = 'run';
-            return execFileSync(process.execPath, args, { cwd: context.worktree, encoding: 'utf8', stdio: 'inherit' });
+            try {
+              const output = execFileSync(process.execPath, args, { cwd: context.worktree, encoding: 'utf8' });
+              process.stdout.write(output);
+              return output;
+            } catch (error) {
+              if (error.stdout) process.stdout.write(error.stdout);
+              if (error.stderr) process.stderr.write(error.stderr);
+              throw error;
+            }
           },
         },
       });
@@ -7690,16 +7700,25 @@ const commands = {
         stop: queue.stopCondition,
         ready: limitedReady,
         blocked,
-        ...(loopResult.execution ? { execution: loopResult.execution } : {}),
+        ...(opts.run ? {
+          loopProgress: {
+            attempted: loopResult.executions.length,
+            merged: loopResult.executions.filter((execution) => execution?.ok && execution.merged !== false).length,
+            failed: loopResult.executions.filter((execution) => !execution?.ok || execution.merged === false).length,
+            stoppedReason: loopResult.stoppedReason,
+          },
+          executions: loopResult.executions,
+        } : {}),
       };
-      if (loopResult.execution && !loopResult.execution.ok) {
+      const failedExecution = loopResult.executions.find((execution) => !execution?.ok || execution.merged === false);
+      if (failedExecution) {
         if (opts.json) console.log(JSON.stringify(payload, null, 2));
-        else console.error(`Roadmap Loop failed at ${loopResult.execution.stage}: ${loopResult.execution.error?.message || loopResult.execution.error}`);
+        else console.error(`Roadmap Loop failed at ${failedExecution.stage}: ${failedExecution.error?.message || failedExecution.error}`);
         process.exitCode = 1;
         return;
       }
-      if (loopResult.execution?.ok && !opts.json) {
-        console.log(`Roadmap Loop completed: ${loopResult.execution.plan} (branch ${loopResult.execution.branch})`);
+      if (opts.run && !opts.json) {
+        console.log(`Roadmap Loop progress: ${loopResult.executions.length} plan(s), ${payload.loopProgress.merged} merged, stopped: ${loopResult.stoppedReason || 'ready'}`);
         return;
       }
       if (opts.json) return console.log(JSON.stringify(payload, null, 2));

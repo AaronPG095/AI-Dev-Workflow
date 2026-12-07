@@ -6,7 +6,7 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop } from '../lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger } from '../lib/roadmap-loop.mjs';
 
 test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-success-'));
@@ -73,6 +73,7 @@ test('executeRoadmapPlan does not remove a target when worktree creation fails',
 });
 
 test('roadmap loop runs only when --run is active and the queue is ready', async () => {
+  const ledgerRoot = mkdtempSync(join(tmpdir(), 'roadmap-loop-ledger-'));
   let executions = 0;
   const roadmapText = [
     '## Active Milestone', '### 1.3.0', '#### Phase 2: Run Dispatch',
@@ -85,14 +86,88 @@ test('roadmap loop runs only when --run is active and the queue is ready', async
   });
   const opts = {
     selectQueue: () => queue,
+    ledgerPath: join(ledgerRoot, 'ledger.jsonl'),
     execute: async (_root, plan) => { executions++; return { ok: true, plan: plan.rel }; },
   };
-  assert.equal((await runRoadmapLoop('.', { ...opts, run: false })).execution, null);
-  assert.equal((await runRoadmapLoop('.', { ...opts, run: true, dryRun: true })).execution, null);
+  assert.equal((await runRoadmapLoop('.', { ...opts, run: false })).executions.length, 0);
+  assert.equal((await runRoadmapLoop('.', { ...opts, run: true, dryRun: true })).executions.length, 0);
   const result = await runRoadmapLoop('.', { ...opts, run: true });
-  assert.equal(result.execution.ok, true);
-  assert.equal(result.execution.plan, 'docs/plans/Next.plan.md');
+  assert.equal(result.executions[0].ok, true);
+  assert.equal(result.executions[0].plan, 'docs/plans/Next.plan.md');
   assert.equal(executions, 1);
+  rmSync(ledgerRoot, { recursive: true, force: true });
+});
+
+test('roadmap loop executes multiple plans up to max and records merged ledger entries', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-max-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ledgerPath = join(root, 'ledger.jsonl');
+  const plans = ['A', 'B', 'C'].map((name) => ({ rel: `docs/plans/${name}.plan.md` }));
+  let selections = 0;
+  const result = await runRoadmapLoop(root, {
+    run: true, max: 2, ledgerPath,
+    selectQueue: () => {
+      selections++;
+      const remaining = plans.slice(Math.min(selections - 1, 2));
+      return { state: remaining.length ? 'ready' : 'complete', nextPlan: remaining[0] || null, ready: remaining.map((plan) => ({ plan: plan.rel, rel: plan.rel })) };
+    },
+    execute: async (_root, plan) => ({ ok: true, merged: true, plan: plan.rel }),
+  });
+  assert.equal(result.executions.length, 2);
+  assert.equal(result.stoppedReason, 'max');
+  assert.equal(selections, 3);
+  assert.deepEqual(readLoopLedger(ledgerPath).map(({ plan, status }) => [plan, status]), [
+    ['docs/plans/A.plan.md', 'merged'], ['docs/plans/B.plan.md', 'merged'],
+  ]);
+});
+
+test('roadmap loop skips plans already merged in its ledger when resuming', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-resume-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ledgerPath = join(root, 'ledger.jsonl');
+  appendLoopLedger(ledgerPath, { timestamp: new Date().toISOString(), plan: 'docs/plans/A.plan.md', status: 'merged' });
+  let calls = 0;
+  const result = await runRoadmapLoop(root, {
+    run: true, max: 2, ledgerPath,
+    selectQueue: () => ({ state: 'ready', nextPlan: { rel: 'docs/plans/A.plan.md' }, ready: [
+      { plan: 'docs/plans/A.plan.md' }, { plan: 'docs/plans/B.plan.md' },
+    ] }),
+    execute: async (_root, plan) => { calls++; return { ok: true, merged: true, plan: plan.rel }; },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.executions[0].plan, 'docs/plans/B.plan.md');
+  assert.equal(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').length, 2);
+});
+
+test('roadmap loop stops and records quota exhaustion', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-quota-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ledgerPath = join(root, 'ledger.jsonl');
+  const result = await runRoadmapLoop(root, {
+    run: true, ledgerPath,
+    selectQueue: () => ({ state: 'ready', nextPlan: { rel: 'docs/plans/A.plan.md' }, ready: [{ plan: 'docs/plans/A.plan.md' }] }),
+    execute: async () => {
+      const error = new Error('Command failed');
+      error.stderr = 'usage limit reached';
+      return { ok: false, stage: 'run', error };
+    },
+  });
+  assert.equal(result.stoppedReason, 'quota');
+  assert.equal(readLoopLedger(ledgerPath)[0].status, 'quota');
+});
+
+test('roadmap loop stops on failure and does not mark the plan merged', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-failure-ledger-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ledgerPath = join(root, 'ledger.jsonl');
+  const result = await runRoadmapLoop(root, {
+    run: true, ledgerPath,
+    selectQueue: () => ({ state: 'ready', nextPlan: { rel: 'docs/plans/A.plan.md' }, ready: [{ plan: 'docs/plans/A.plan.md' }] }),
+    execute: async () => ({ ok: false, stage: 'review', error: new Error('review failed') }),
+  });
+  assert.equal(result.stoppedReason, 'failed');
+  assert.equal(readLoopLedger(ledgerPath)[0].status, 'failed');
+  assert.equal(readLoopLedger(ledgerPath).some((entry) => entry.status === 'merged'), false);
 });
 
 test('roadmap loop queue selector returns ready, blocked, and complete states', () => {
@@ -353,7 +428,10 @@ test('roadmap loop --run is accepted and remains idle when no plan is ready', (t
   const payload = JSON.parse(result.stdout);
   assert.deepEqual(payload.ready, []);
   assert.equal(payload.blocked[0].reason[0], 'plan file not found');
-  assert.equal(Object.hasOwn(payload, 'execution'), false);
+  assert.deepEqual(payload.loopProgress, { attempted: 0, merged: 0, failed: 0, stoppedReason: 'blocked' });
+  const text = f.run('roadmap', ['loop', '--run'], [], { omitPlan: true });
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Roadmap Loop progress: 0 plan\(s\), 0 merged, stopped: blocked/);
 });
 
 test('roadmap check distinguishes an absent roadmap from one removed at candidate head', (t) => {

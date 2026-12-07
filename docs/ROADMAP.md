@@ -61,6 +61,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Roadmap Loop Preview — `docs/plans/ADW-Plan-Roadmap-Loop-Preview-2026-12.plan.md`
 - [x] Bounded Loop Queue Selector — `docs/plans/ADW-Plan-Bounded-Loop-Queue-Selector-2026-12.plan.md`
 - [x] Bounded Loop Worktree Exec — `docs/plans/ADW-Plan-Bounded-Loop-Worktree-Exec-2026-12.plan.md`
+- [x] Bounded Loop Ledger And Max — `docs/plans/ADW-Plan-Bounded-Loop-Ledger-And-Max-2026-12.plan.md`
 
 ---
 
