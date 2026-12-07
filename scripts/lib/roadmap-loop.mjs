@@ -10,6 +10,28 @@ const defaultExecCmd = (command, args, options = {}) => execFileSync(command, ar
   ...options,
 });
 
+/** Capture the current passing-test count and bundled-file sync state. */
+export function captureRatchetBaseline(root, opts = {}) {
+  if (opts.measureRatchet) return opts.measureRatchet(root);
+  const testOutput = execFileSync(process.execPath, ['--test', 'scripts/tests'], {
+    cwd: root, encoding: 'utf8', stdio: 'pipe',
+  });
+  const pass = testOutput.match(/^ℹ pass (\d+)$/m) || testOutput.match(/^# pass (\d+)$/m);
+  const sync = execFileSync(process.execPath, ['scripts/sync.mjs', '--check', '--bundle-only', root], {
+    cwd: root, encoding: 'utf8', stdio: 'pipe',
+  });
+  return { passCount: pass ? Number(pass[1]) : 0, bundleOk: !/\b(?:DRIFT|FAIL)\b/i.test(sync) };
+}
+
+/** Compare a candidate's test and bundle health with its baseline. */
+export function evaluateRatchetGate(baseline, candidate) {
+  if (candidate.bundleOk === false) return { ok: false, reason: 'bundle sync regressed' };
+  if (!(candidate.passCount >= baseline.passCount)) {
+    return { ok: false, reason: `passing test count regressed (${candidate.passCount} < ${baseline.passCount})` };
+  }
+  return { ok: true };
+}
+
 /** Read the resumable roadmap-loop ledger. Missing ledgers are empty. */
 export function readLoopLedger(ledgerPath) {
   if (!existsSync(ledgerPath)) return [];
@@ -38,12 +60,33 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
   ));
   let created = false;
   let failed;
+  let ratchetBaseline = opts.ratchetBaseline;
   const context = { root, worktree, plan, branch, planItem };
   try {
     mkdirSync(dirname(worktree), { recursive: true });
+    if (opts.measureRatchet && !ratchetBaseline) {
+      ratchetBaseline = captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet });
+    }
     await execCmd('git', ['worktree', 'add', '-b', branch, '--', worktree, 'HEAD'], { cwd: root });
     created = true;
-    for (const stage of ['start', 'run', 'review', 'check', 'pr', 'merge']) {
+    for (const stage of ['start', 'run', 'review', 'check', 'ratchet', 'pr', 'merge']) {
+      if (stage === 'ratchet') {
+        if (!ratchetBaseline) continue;
+        try {
+          const candidate = await (opts.measureRatchet
+            ? opts.measureRatchet(worktree)
+            : captureRatchetBaseline(worktree));
+          const gate = evaluateRatchetGate(ratchetBaseline, candidate);
+          if (!gate.ok) {
+            failed = { ok: false, stage: 'ratchet', error: new Error(gate.reason), plan };
+            break;
+          }
+        } catch (error) {
+          failed = { ok: false, stage: 'ratchet', error, plan };
+          break;
+        }
+        continue;
+      }
       try {
         const result = await runAdw(stage, context);
         if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
@@ -76,6 +119,9 @@ export async function runRoadmapLoop(root, opts = {}) {
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null };
   const max = opts.max || Infinity;
   const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
+  const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
+    ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
+    : undefined);
   const attempted = new Set();
   let stoppedReason = null;
   while (executions.length < max) {
@@ -98,7 +144,11 @@ export async function runRoadmapLoop(root, opts = {}) {
     attempted.add(plan);
     let execution;
     try {
-      execution = await (opts.execute || executeRoadmapPlan)(root, planItem, opts.executeOptions || {});
+      execution = await (opts.execute || executeRoadmapPlan)(root, planItem, {
+        ...(opts.executeOptions || {}),
+        ...(ratchetBaseline ? { ratchetBaseline } : {}),
+        ...(opts.measureRatchet ? { measureRatchet: opts.measureRatchet } : {}),
+      });
     } catch (error) {
       execution = { ok: false, plan, stage: 'execute', error };
     }
@@ -113,13 +163,13 @@ export async function runRoadmapLoop(root, opts = {}) {
     const entry = {
       timestamp: new Date().toISOString(),
       plan,
-      status: success ? 'merged' : quota ? 'quota' : 'failed',
+      status: success ? 'merged' : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed',
       ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
     };
     appendLoopLedger(ledgerPath, entry);
     if (success) merged.add(plan);
     else {
-      stoppedReason = quota ? 'quota' : 'failed';
+      stoppedReason = execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
       break;
     }
     queue = opts.selectQueue();

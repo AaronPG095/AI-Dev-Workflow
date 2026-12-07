@@ -6,7 +6,20 @@ import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
-import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger } from '../lib/roadmap-loop.mjs';
+import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
+
+test('ratchet gate accepts stable tests and rejects test or bundle regressions', () => {
+  assert.deepEqual(evaluateRatchetGate({ passCount: 8, bundleOk: true }, { passCount: 8, bundleOk: true }), { ok: true });
+  assert.deepEqual(evaluateRatchetGate({ passCount: 8, bundleOk: true }, { passCount: 7, bundleOk: true }), {
+    ok: false, reason: 'passing test count regressed (7 < 8)',
+  });
+  assert.deepEqual(evaluateRatchetGate({ passCount: 8, bundleOk: true }, { passCount: 8, bundleOk: false }), {
+    ok: false, reason: 'bundle sync regressed',
+  });
+  assert.deepEqual(captureRatchetBaseline('.', { measureRatchet: () => ({ passCount: 8, bundleOk: true }) }), {
+    passCount: 8, bundleOk: true,
+  });
+});
 
 test('adw loop previews the roadmap queue by default', (t) => {
   const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
@@ -91,6 +104,51 @@ test('executeRoadmapPlan stops on failure, does not call merge, and cleans workt
     ['worktree', 'remove', '--force', '--', worktreePath],
   ]);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('executeRoadmapPlan rejects a ratchet regression before PR or merge and cleans worktree', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-ratchet-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  let measurements = 0;
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath: join(root, '.worktrees', 'test'),
+    execCmd: async (_command, args) => calls.push(['git', args]),
+    runAdw: async (stage) => calls.push(['adw', stage]),
+    measureRatchet: () => (++measurements === 1
+      ? { passCount: 10, bundleOk: true }
+      : { passCount: 9, bundleOk: true }),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.stage, 'ratchet');
+  assert.match(result.error.message, /regressed/);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check']);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'git').map(([, args]) => args[1]), ['add', 'remove']);
+});
+
+test('roadmap loop records ratchet rejection and stops before PR or merge', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-ratchet-ledger-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ledgerPath = join(root, 'ledger.jsonl');
+  const calls = [];
+  let measurements = 0;
+  const result = await runRoadmapLoop(root, {
+    run: true,
+    ledgerPath,
+    selectQueue: () => ({ state: 'ready', nextPlan: { rel: 'docs/plans/A.plan.md' }, ready: [{ plan: 'docs/plans/A.plan.md' }] }),
+    measureRatchet: () => (++measurements === 1
+      ? { passCount: 10, bundleOk: true }
+      : { passCount: 9, bundleOk: true }),
+    executeOptions: {
+      worktreePath: join(root, '.worktrees', 'test'),
+      execCmd: async (_command, args) => calls.push(['git', args]),
+      runAdw: async (stage) => calls.push(['adw', stage]),
+    },
+  });
+  assert.equal(result.stoppedReason, 'ratchet-rejected');
+  assert.equal(result.executions[0].stage, 'ratchet');
+  assert.equal(readLoopLedger(ledgerPath)[0].status, 'ratchet-rejected');
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check']);
 });
 
 test('executeRoadmapPlan does not remove a target when worktree creation fails', async () => {
