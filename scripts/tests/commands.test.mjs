@@ -8,6 +8,28 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
+import { evaluateSkills, evaluateSkillFile } from '../lib/eval-harness.mjs';
+
+test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'eval-harness-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const okDir = join(root, '.agents', 'skills', 'ok-skill');
+  const badDir = join(root, '.agents', 'skills', 'bad-skill');
+  mkdirSync(okDir, { recursive: true });
+  mkdirSync(badDir, { recursive: true });
+  writeFileSync(join(okDir, 'ref.md'), '# Ref\n');
+  writeFileSync(join(okDir, 'SKILL.md'), '---\nname: ok-skill\ndescription: Good skill\n---\nSee [ref](ref.md) and `adw eval`.\n');
+  writeFileSync(join(badDir, 'SKILL.md'), '---\nname: bad-skill\n---\nSee [missing](missing.md) and `adw nonexistent-cmd`.\n');
+
+  const report = evaluateSkills({ rootDir: root });
+  assert.equal(report.total, 2);
+  assert.equal(report.passed, 1);
+  assert.equal(report.failed, 1);
+  const bad = report.results.find((r) => r.skill === 'bad-skill');
+  assert.ok(bad.errors.some((e) => e.includes('description')));
+  assert.ok(bad.errors.some((e) => e.includes('missing.md')));
+  assert.ok(bad.warnings.some((w) => w.includes('nonexistent-cmd')));
+});
 
 test('verifyRecallEntryJit classifies referenced paths', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'recall-jit-'));

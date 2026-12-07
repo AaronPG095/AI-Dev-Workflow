@@ -113,6 +113,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 #### Phase 10: Live Telemetry Dashboard
 - [ ] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
 - [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
+- [x] Skill Eval Harness — `docs/plans/ADW-Plan-Skill-Eval-Harness-2026-12.plan.md`
 
 ---
 
