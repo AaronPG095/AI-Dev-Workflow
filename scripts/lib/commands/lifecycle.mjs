@@ -1741,7 +1741,7 @@ export function createCommands(deps) {
       const preFp = reviewFingerprint(plan);
       const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
-      const rawDiff = git(['diff', '--binary', base]);
+      const rawDiff = git(['diff', '--no-ext-diff', '--no-textconv', '--binary', base]);
       const diffText = rawDiff.trim() || '(no diff)';
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [

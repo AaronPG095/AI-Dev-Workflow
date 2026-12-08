@@ -67,3 +67,4 @@ None
 - 2026-12-08 11:43 UTC, Codex (review: block): The provenance gate can accept a session unrelated to the patch and record approval for changes omitted from the review prompt. (model: gpt-6.2-sol)
 - 2026-12-08 11:44 UTC, Codex (review: block): The provenance gate can accept an unrelated reviewer session or record approval for changes omitted from the review prompt. (model: gpt-6.2-sol)
 - 2026-12-08 11:45 UTC, Codex (review: block): The provenance gate can accept a review session unrelated to the current patch, and automated review can stamp approval over binary changes omitted from its prompt. (model: gpt-6.2-sol)
+- 2026-12-08 11:47 UTC, Codex (review: block): AC3 can record approval without establishing that an independent reviewer returned that verdict for the exact patch being certified. AC4 remains unverified. (model: gpt-6.2-sol)

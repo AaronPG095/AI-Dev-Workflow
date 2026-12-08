@@ -79,16 +79,16 @@ export function findLocalCodexSession(reviewerId, codexHome, { planRel } = {}) {
  * Parse `session id`, `VERDICT`, and `SUMMARY` from `codex exec` output.
  * @param {string} output
  */
-export function parseCodexReviewOutput(output) {
+export function parseCodexReviewOutput(output, { sessionSource = output } = {}) {
   const text = String(output || '');
-  const sessionMatch = text.match(/session id:\s*([0-9a-f-]{8,})/i);
+  const sessionMatch = String(sessionSource || text).match(/session id:\s*([0-9a-f-]{8,})/i);
   const sessionId = sessionMatch ? sessionMatch[1].trim() : null;
 
-  const verdictMatches = [...text.matchAll(/VERDICT:\s*(pass|warn|block)\b/gi)];
+  const verdictMatches = [...text.matchAll(/^VERDICT:\s*(pass|warn|block)\b/gim)];
   const lastVerdict = verdictMatches.length > 0 ? verdictMatches[verdictMatches.length - 1] : null;
   const verdict = lastVerdict ? lastVerdict[1].toLowerCase() : null;
 
-  const summaryMatches = [...text.matchAll(/SUMMARY:\s*(.+)/gi)];
+  const summaryMatches = [...text.matchAll(/^SUMMARY:\s*(.+)/gim)];
   let summary = summaryMatches.length > 0 ? summaryMatches[summaryMatches.length - 1][1].trim() : null;
   if (!summary && lastVerdict && lastVerdict.index !== undefined) {
     const afterVerdict = text.slice(lastVerdict.index + lastVerdict[0].length).split(/\r?\n/);
@@ -129,6 +129,6 @@ export function runCodexExecReview({
     stdout: res.stdout || '',
     stderr: res.stderr || '',
     error: res.error || null,
-    ...parseCodexReviewOutput(combined),
+    ...parseCodexReviewOutput(res.stdout || combined, { sessionSource: combined }),
   };
 }
