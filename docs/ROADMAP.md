@@ -145,7 +145,6 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 10: Meaningful Telemetry
 - [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
-- [ ] Review Provenance And Next Era Roadmap *(in progress)* — `docs/plans/ADW-Plan-Review-Provenance-And-Next-Era-Roadmap-2026-12.plan.md`
 
 ---
 
