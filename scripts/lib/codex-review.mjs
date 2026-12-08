@@ -63,7 +63,7 @@ export function findLocalCodexSession(reviewerId, codexHome, { planRel, verdict 
             const firstLine = raw.split(/\r?\n/, 1)[0];
             const parsed = JSON.parse(firstLine);
             if (parsed && typeof parsed === 'object' && (parsed.type || parsed.timestamp)) {
-              const verdictRe = verdict ? new RegExp(`VERDICT:\\s*${verdict}\\b`, 'i') : /VERDICT:\s*(pass|warn|block)\b/i;
+              const verdictRe = verdict ? new RegExp(`VERDICT:\\s*${verdict}(?!\\|)\\b`, 'i') : /VERDICT:\s*(pass|warn|block)(?!\|)\b/i;
               if (!planRel || (raw.includes(planRel) && verdictRe.test(raw))) {
                 return { checked: true, found: true, path: full };
               }
@@ -130,6 +130,6 @@ export function runCodexExecReview({
     stdout: res.stdout || '',
     stderr: res.stderr || '',
     error: res.error || null,
-    ...parseCodexReviewOutput(res.stdout || combined, { sessionSource: combined }),
+    ...parseCodexReviewOutput(res.stdout || '', { sessionSource: combined }),
   };
 }
