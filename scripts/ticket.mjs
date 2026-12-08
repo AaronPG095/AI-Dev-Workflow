@@ -592,7 +592,7 @@ function problems(plan, { requireTicket = true, ignoreReview = false, base, head
           `reviewSession "${plan.meta.reviewSession}" is a placeholder; use an independent session/sub-agent ID or run \`adw review --codex\``,
         );
       }
-      if (isRequireReviewProvenance(config) && !hasIndependentReviewSession(plan.meta)) {
+      if (isRequireReviewProvenance(config) && (!hasIndependentReviewSession(plan.meta) || !['codex-exec', 'session-id'].includes(plan.meta.reviewProvenance || ''))) {
         found.push(
           `review provenance required: record an independent --reviewer-id or run \`adw review --codex\``,
         );

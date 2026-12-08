@@ -1814,7 +1814,7 @@ export function createCommands(deps) {
         }
         if (String(agent || '').toLowerCase() === 'codex') {
           const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
-          const found = findLocalCodexSession(reviewerId, codexHome, { planRel: plan.rel });
+          const found = findLocalCodexSession(reviewerId, codexHome, { planRel: plan.rel, verdict });
           if (!found.found) {
             fail(
               `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
