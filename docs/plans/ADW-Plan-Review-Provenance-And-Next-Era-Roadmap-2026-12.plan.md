@@ -63,3 +63,4 @@ None
 - 2026-12-08 11:37 UTC, Codex (review: block): AC3 can record approval for changes outside the reviewed diff and accept an unverified Codex reviewer ID when the local session store is missing. (model: gpt-6.2-sol)
 - 2026-12-08 11:38 UTC, Codex (review: block): The provenance gate can accept an unverified reviewer ID and stamp approval for changes outside the reviewed diff. (model: gpt-6.2-sol)
 - 2026-12-08 11:41 UTC, Codex (review: block): The provenance gate can approve omitted changes and accept an empty file as reviewer evidence. (model: gpt-6.2-sol)
+- 2026-12-08 11:42 UTC, Codex (review: block): The provenance gate accepts unverified session evidence, and automated review can overwrite concurrent plan edits. (model: gpt-6.2-sol)

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
@@ -58,7 +58,13 @@ export function findLocalCodexSession(reviewerId, codexHome) {
       } else if (entry.isFile()) {
         const lower = entry.name.toLowerCase();
         if ((lower === `${needle}.jsonl` || lower.endsWith(`-${needle}.jsonl`)) && statSync(full).size > 0) {
-          return { checked: true, found: true, path: full };
+          try {
+            const firstLine = readFileSync(full, 'utf8').split(/\r?\n/, 1)[0];
+            const parsed = JSON.parse(firstLine);
+            if (parsed && typeof parsed === 'object' && (parsed.type || parsed.timestamp)) {
+              return { checked: true, found: true, path: full };
+            }
+          } catch {}
         }
       }
     }

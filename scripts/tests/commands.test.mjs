@@ -46,7 +46,7 @@ test('codex-review helpers parse output, reject placeholders, and locate local s
   t.after(() => rmSync(codexHome, { recursive: true, force: true }));
   const sessDir = join(codexHome, 'sessions', '2026', '12', '08');
   mkdirSync(sessDir, { recursive: true });
-  writeFileSync(join(sessDir, 'rollout-01a25164-149f-483d-9acb-5a5ebb86b2ea.jsonl'), '{}\n');
+  writeFileSync(join(sessDir, 'rollout-01a25164-149f-483d-9acb-5a5ebb86b2ea.jsonl'), '{"type":"session_meta","timestamp":"2026-12-08T11:00:00Z"}\n');
   assert.equal(findLocalCodexSession('01a25164-149f-483d-9acb-5a5ebb86b2ea', codexHome).found, true);
   assert.equal(findLocalCodexSession('2026', codexHome).found, false);
   assert.equal(findLocalCodexSession('rollout', codexHome).found, false);
@@ -94,7 +94,7 @@ test('review CLI rejects placeholder --reviewer-id and CODEX_THREAD_ID self-revi
   t.after(() => rmSync(codexHome, { recursive: true, force: true }));
   const sessDir = join(codexHome, 'sessions', '2026', '12', '08');
   mkdirSync(sessDir, { recursive: true });
-  writeFileSync(join(sessDir, 'rollout-subagent-8888.jsonl'), '{}\n');
+  writeFileSync(join(sessDir, 'rollout-subagent-8888.jsonl'), '{"type":"session_meta","timestamp":"2026-12-08T11:00:00Z"}\n');
   const ok = execFileSync(
     process.execPath,
     [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'subagent-8888', '--verdict', 'pass', '--summary', 'test'],

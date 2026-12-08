@@ -1739,6 +1739,7 @@ export function createCommands(deps) {
 
     if (opts.codex && !opts.prompt) {
       const preFp = reviewFingerprint(plan);
+      const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', base]);
       const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 1000, maxLines: 5000, ignorePatterns: DEFAULT_PACK_IGNORE });
@@ -1767,8 +1768,8 @@ export function createCommands(deps) {
       if (process.env.CODEX_THREAD_ID && res.sessionId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) {
         fail('self-review blocked: codex exec returned the current CODEX_THREAD_ID');
       }
-      if (reviewFingerprint(plan) !== preFp) {
-        fail('working tree changed during codex review; re-run review');
+      if (reviewFingerprint(plan) !== preFp || readFileSync(plan.full, 'utf8') !== prePlanText) {
+        fail('working tree or plan changed during codex review; re-run review');
       }
       agent = 'Codex';
       verdict = res.verdict;
