@@ -1742,7 +1742,7 @@ export function createCommands(deps) {
       const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', base]);
-      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 1000, maxLines: 5000, ignorePatterns: DEFAULT_PACK_IGNORE });
+      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 5000, maxLines: 50000, ignorePatterns: DEFAULT_PACK_IGNORE });
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [
         `Review plan ${plan.rel} against git diff ${base} (working tree).`,
