@@ -1739,11 +1739,11 @@ export function createCommands(deps) {
 
     if (opts.codex && !opts.prompt) {
       const base = resolveDiffBase(repoRoot, plan);
-      const rawDiff = git(['diff', `${base}...HEAD`]);
+      const rawDiff = git(['diff', base]);
       const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 200, maxLines: 1000, ignorePatterns: DEFAULT_PACK_IGNORE }).slice(0, 24000);
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [
-        `Review plan ${plan.rel} against git diff ${base}...HEAD.`,
+        `Review plan ${plan.rel} against git diff ${base} (working tree).`,
         criteria ? `Acceptance criteria:\n${criteria}` : '',
         diffText ? `Diff (truncated to 24k chars):\n${diffText}` : 'No diff.',
         'Evaluate the diff and acceptance criteria statically (do not run tests that create temp files in the read-only sandbox; the caller runs the full test suite outside the sandbox). Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
@@ -1809,7 +1809,7 @@ export function createCommands(deps) {
         if (String(agent || '').toLowerCase() === 'codex' && !opts.noVerifySession) {
           const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
           const found = findLocalCodexSession(reviewerId, codexHome);
-          if (found.checked && !found.found) {
+          if (!found.found) {
             fail(
               `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\` or pass --no-verify-session`,
             );
