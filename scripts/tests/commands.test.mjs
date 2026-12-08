@@ -10,6 +10,7 @@ import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoa
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 import { evaluateSkills } from '../lib/eval-harness.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
+import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
@@ -28,6 +29,71 @@ test('renderStatsDashboardHtml renders stats JSON and loop ledger rows', () => {
   assert.ok(html.includes('ADW Live Telemetry Dashboard'));
   assert.ok(html.includes('12000'));
   assert.ok(html.includes('docs/plans/a.plan.md'));
+});
+
+test('codex-review helpers parse output, reject placeholders, and locate local sessions', (t) => {
+  const parsed = parseCodexReviewOutput('session id: 01a25164-149f-483d-9acb-5a5ebb86b2ea\nVERDICT: pass\nSUMMARY: Looks clean.');
+  assert.equal(parsed.sessionId, '01a25164-149f-483d-9acb-5a5ebb86b2ea');
+  assert.equal(parsed.verdict, 'pass');
+  assert.equal(parsed.summary, 'Looks clean.');
+
+  assert.equal(isPlaceholderReviewerId('codex-sol'), true);
+  assert.equal(isPlaceholderReviewerId('self'), true);
+  assert.equal(isPlaceholderReviewerId('01a25164-149f-483d-9acb-5a5ebb86b2ea'), false);
+  assert.equal(isPlaceholderReviewerId('subagent-8888'), false);
+
+  const codexHome = mkdtempSync(join(tmpdir(), 'codex-home-'));
+  t.after(() => rmSync(codexHome, { recursive: true, force: true }));
+  const sessDir = join(codexHome, 'sessions', '2026', '12', '08');
+  mkdirSync(sessDir, { recursive: true });
+  writeFileSync(join(sessDir, 'rollout-01a25164-149f-483d-9acb-5a5ebb86b2ea.jsonl'), '{}\n');
+  assert.equal(findLocalCodexSession('01a25164-149f-483d-9acb-5a5ebb86b2ea', codexHome).found, true);
+  assert.equal(findLocalCodexSession('missing-session-id', codexHome).found, false);
+});
+
+test('review CLI rejects placeholder --reviewer-id and CODEX_THREAD_ID self-review', (t) => {
+  const repo = fixture(t);
+  const cfgPath = join(repo.root, 'scripts/ticket.config.json');
+  const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
+  cfg.requireReviewProvenance = true;
+  writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+  execFileSync('git', ['init'], { cwd: repo.root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: repo.root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: repo.root, stdio: 'ignore' });
+  execFileSync('git', ['add', '-A'], { cwd: repo.root, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-m', 'init'], { cwd: repo.root, stdio: 'ignore' });
+  const planPath = join(repo.root, 'docs/plans/ADW-Plan-Prov-Test.plan.md');
+  writeFileSync(planPath, '---\ntitle: Plan - Feature: Prov\nstatus: in-progress\nagent: Codex\n---\n# Prov\n\n## Acceptance criteria\n\n- [x] AC1: Done verified: ok\n');
+  assert.throws(
+    () => execFileSync(
+      process.execPath,
+      [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'codex-sol', '--verdict', 'pass', '--summary', 'test'],
+      { cwd: repo.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ),
+    /placeholder --reviewer-id "codex-sol" rejected/,
+  );
+  assert.throws(
+    () => execFileSync(
+      process.execPath,
+      [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'sess-1234', '--verdict', 'pass', '--summary', 'test'],
+      { cwd: repo.root, encoding: 'utf8', env: { ...process.env, CODEX_THREAD_ID: 'sess-1234' }, stdio: ['ignore', 'pipe', 'pipe'] },
+    ),
+    /matches current session ID/,
+  );
+  assert.throws(
+    () => execFileSync(
+      process.execPath,
+      [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Gemini', '--verdict', 'pass', '--summary', 'test'],
+      { cwd: repo.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    ),
+    /review provenance required/,
+  );
+  const ok = execFileSync(
+    process.execPath,
+    [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'subagent-8888', '--no-verify-session', '--verdict', 'pass', '--summary', 'test'],
+    { cwd: repo.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  assert.ok(ok.includes('Review (pass) recorded'));
 });
 
 test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) => {

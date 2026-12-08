@@ -31,6 +31,7 @@
   },
   "requireReview": true,
   "allowSelfReview": false,
+  "requireReviewProvenance": true,
   "invariants": {
     "mirrorDirs": [
       [
@@ -68,7 +69,7 @@
   "versioning": {
     "enabled": false,
     "currentVersion": "1.5.0",
-    "activeTrain": "2.0.0",
+    "activeTrain": "2.1.0",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",
     "tagPrefix": "v",
