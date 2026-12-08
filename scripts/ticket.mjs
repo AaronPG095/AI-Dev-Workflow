@@ -78,6 +78,7 @@ import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from '
 import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
 import { evaluateSkills, formatEvalReport } from './lib/eval-harness.mjs';
+import { isPlaceholderReviewerId } from './lib/codex-review.mjs';
 import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
@@ -186,6 +187,7 @@ const WORKFLOW_FILES = new Set([
   'scripts/lib/invariants-lint.mjs',
   'scripts/lib/stats-lessons.mjs',
   'scripts/lib/eval-harness.mjs',
+  'scripts/lib/codex-review.mjs',
   'scripts/lib/symbols-map.mjs',
   'scripts/lib/commands/codex-audit.mjs',
   'scripts/lib/commands/init.mjs',
@@ -283,6 +285,7 @@ const BOOLEAN_FLAGS = new Set([
   '--done',
   '--no-roadmap',
   '--verify-jit',
+  '--no-verify-session',
 ]);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
@@ -310,6 +313,7 @@ function fail(message) {
 
 const isRequireReview = (cfg = config) => cfg.requireReview !== false;
 const isAllowSelfReview = (cfg = config) => cfg.allowSelfReview === true;
+const isRequireReviewProvenance = (cfg = config) => cfg.requireReviewProvenance === true;
 const hasIndependentReviewSession = (meta) =>
   Boolean((meta?.reviewSession || '').trim().length >= 4);
 const isReviewAgent = (agent) => config.captureSources?.some(
@@ -582,6 +586,16 @@ function problems(plan, { requireTicket = true, ignoreReview = false, base, head
             `self-review blocked (reviewedBy matches agent "${plan.meta.agent}"); an independent sub-agent (--reviewer-id <subagent-id>) or second-model review is required`,
           );
         }
+      }
+      if (plan.meta.reviewSession && isPlaceholderReviewerId(plan.meta.reviewSession)) {
+        found.push(
+          `reviewSession "${plan.meta.reviewSession}" is a placeholder; use an independent session/sub-agent ID or run \`adw review --codex\``,
+        );
+      }
+      if (isRequireReviewProvenance(config) && (!hasIndependentReviewSession(plan.meta) || !['codex-exec', 'session-id'].includes(plan.meta.reviewProvenance || ''))) {
+        found.push(
+          `review provenance required: record an independent --reviewer-id or run \`adw review --codex\``,
+        );
       }
     }
   }
@@ -3301,6 +3315,7 @@ const ctx = {
 
 const lifecycleCommands = createCommands({
   ctx,
+  isRequireReviewProvenance,
   process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
 });
 
