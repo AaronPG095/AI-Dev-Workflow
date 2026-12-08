@@ -38,7 +38,10 @@ export function findLocalCodexSession(reviewerId, codexHome) {
   if (!existsSync(sessionsDir)) {
     return { checked: false, found: false };
   }
-  const needle = String(reviewerId).trim().toLowerCase();
+  const needle = String(reviewerId || '').trim().toLowerCase();
+  if (needle.length < 8) {
+    return { checked: true, found: false };
+  }
   const stack = [sessionsDir];
   while (stack.length > 0) {
     const dir = stack.pop();
@@ -52,8 +55,11 @@ export function findLocalCodexSession(reviewerId, codexHome) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         stack.push(full);
-      } else if (entry.isFile() && entry.name.endsWith('.jsonl') && entry.name.toLowerCase().includes(needle)) {
-        return { checked: true, found: true, path: full };
+      } else if (entry.isFile()) {
+        const lower = entry.name.toLowerCase();
+        if (lower === `${needle}.jsonl` || lower.endsWith(`-${needle}.jsonl`)) {
+          return { checked: true, found: true, path: full };
+        }
       }
     }
   }

@@ -1739,13 +1739,14 @@ export function createCommands(deps) {
 
     if (opts.codex && !opts.prompt) {
       const base = resolveDiffBase(repoRoot, plan);
-      const diffText = formatFilteredDiff(base, { maxFileLines: 200, maxLines: 1000, ignorePatterns: [] }).slice(0, 24000);
+      const rawDiff = git(['diff', `${base}...HEAD`]);
+      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 200, maxLines: 1000, ignorePatterns: DEFAULT_PACK_IGNORE }).slice(0, 24000);
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [
-        `Review plan ${plan.rel} against git diff ${base}..HEAD.`,
+        `Review plan ${plan.rel} against git diff ${base}...HEAD.`,
         criteria ? `Acceptance criteria:\n${criteria}` : '',
         diffText ? `Diff (truncated to 24k chars):\n${diffText}` : 'No diff.',
-        'Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
+        'Evaluate the diff and acceptance criteria statically (do not run tests that create temp files in the read-only sandbox; the caller runs the full test suite outside the sandbox). Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
       ].filter(Boolean).join('\n\n');
       const codexProfile = config?.agentic?.modelProfiles?.codex || {};
       const modelToUse = reviewModel || codexProfile.models?.reviewer || '';
@@ -1762,7 +1763,7 @@ export function createCommands(deps) {
       if (!res.sessionId || !res.verdict) {
         fail('codex exec review did not return a session id and VERDICT: pass|warn|block');
       }
-      if (process.env.CODEX_THREAD_ID && res.sessionId === process.env.CODEX_THREAD_ID) {
+      if (process.env.CODEX_THREAD_ID && res.sessionId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) {
         fail('self-review blocked: codex exec returned the current CODEX_THREAD_ID');
       }
       agent = 'Codex';
@@ -1770,6 +1771,9 @@ export function createCommands(deps) {
       summary = (res.summary || `Codex exec review (${verdict})`).replace(/\s+/g, ' ').trim();
       reviewerId = res.sessionId;
       reviewModel = modelToUse || '';
+      if (verdict !== 'pass' && res.stdout) {
+        console.error(res.stdout.trim());
+      }
     } else {
       if (!verdict) verdict = 'pass';
       if (!VERDICTS.includes(verdict))
@@ -1791,8 +1795,8 @@ export function createCommands(deps) {
       if (
         reviewerId &&
         !opts.force &&
-        ((process.env.CODEX_THREAD_ID && reviewerId === process.env.CODEX_THREAD_ID) ||
-          (process.env.ADW_SESSION_ID && reviewerId === process.env.ADW_SESSION_ID))
+        ((process.env.CODEX_THREAD_ID && reviewerId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) ||
+          (process.env.ADW_SESSION_ID && reviewerId.toLowerCase() === process.env.ADW_SESSION_ID.toLowerCase()))
       ) {
         fail('self-review blocked: --reviewer-id matches current session ID');
       }

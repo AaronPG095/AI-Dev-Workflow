@@ -48,6 +48,8 @@ test('codex-review helpers parse output, reject placeholders, and locate local s
   mkdirSync(sessDir, { recursive: true });
   writeFileSync(join(sessDir, 'rollout-01a25164-149f-483d-9acb-5a5ebb86b2ea.jsonl'), '{}\n');
   assert.equal(findLocalCodexSession('01a25164-149f-483d-9acb-5a5ebb86b2ea', codexHome).found, true);
+  assert.equal(findLocalCodexSession('2026', codexHome).found, false);
+  assert.equal(findLocalCodexSession('rollout', codexHome).found, false);
   assert.equal(findLocalCodexSession('missing-session-id', codexHome).found, false);
 });
 
