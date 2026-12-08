@@ -1228,7 +1228,7 @@ export function createCommands(deps) {
     const lintRes = lintPlan(plan);
     for (const w of lintRes.warnings) console.warn(`lint warning: ${w}`);
     if (!lintRes.ok) fail(`plan lint failed:\n- ${lintRes.errors.join('\n- ')}`);
-    let agent = opts.codex ? 'Codex' : (opts.agent || process.env.AI_CLIENT || '');
+    const agent = opts.agent || process.env.AI_CLIENT || '';
     if (!config.captureSources.includes(agent))
       fail(`--agent must be one of: ${config.captureSources.join(', ')}`);
     if (opts.status && opts.status !== 'To Do')
@@ -1747,13 +1747,14 @@ export function createCommands(deps) {
         diffText ? `Diff (truncated to 24k chars):\n${diffText}` : 'No diff.',
         'Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
       ].filter(Boolean).join('\n\n');
-      const roleCfg = resolveRoleModel('reviewer', 'codex');
-      const modelToUse = reviewModel || roleCfg.model;
+      const codexProfile = config?.agentic?.modelProfiles?.codex || {};
+      const modelToUse = reviewModel || codexProfile.models?.reviewer || '';
+      const reasoningToUse = codexProfile.reasoning?.reviewer || '';
       const res = runCodexExecReview({
         repoRoot,
         prompt: codexPrompt,
         model: modelToUse,
-        reasoning: roleCfg.reasoning,
+        reasoning: reasoningToUse,
       });
       if (res.error || res.status !== 0) {
         fail(`codex exec review failed: ${res.error ? res.error.message : res.stderr || `exit ${res.status}`}`);
@@ -1802,7 +1803,7 @@ export function createCommands(deps) {
           );
         }
         if (String(agent || '').toLowerCase() === 'codex' && !opts.noVerifySession) {
-          const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
+          const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
           const found = findLocalCodexSession(reviewerId, codexHome);
           if (found.checked && !found.found) {
             fail(

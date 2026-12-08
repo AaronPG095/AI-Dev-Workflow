@@ -2703,7 +2703,6 @@ function collectRepoStats(
 function buildStepBrief(
   plan,
   ctx,
-  isRequireReviewProvenance,
   { role = '', failureContext = '' } = {},
 ) {
   const normalizedRole = role.trim().toLowerCase();
