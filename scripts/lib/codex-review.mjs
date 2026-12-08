@@ -33,7 +33,7 @@ export function isPlaceholderReviewerId(id) {
  * @param {string} reviewerId
  * @param {string} codexHome
  */
-export function findLocalCodexSession(reviewerId, codexHome) {
+export function findLocalCodexSession(reviewerId, codexHome, { planRel } = {}) {
   const sessionsDir = join(codexHome, 'sessions');
   if (!existsSync(sessionsDir)) {
     return { checked: false, found: false };
@@ -59,10 +59,13 @@ export function findLocalCodexSession(reviewerId, codexHome) {
         const lower = entry.name.toLowerCase();
         if ((lower === `${needle}.jsonl` || lower.endsWith(`-${needle}.jsonl`)) && statSync(full).size > 0) {
           try {
-            const firstLine = readFileSync(full, 'utf8').split(/\r?\n/, 1)[0];
+            const raw = readFileSync(full, 'utf8');
+            const firstLine = raw.split(/\r?\n/, 1)[0];
             const parsed = JSON.parse(firstLine);
             if (parsed && typeof parsed === 'object' && (parsed.type || parsed.timestamp)) {
-              return { checked: true, found: true, path: full };
+              if (!planRel || raw.includes(planRel)) {
+                return { checked: true, found: true, path: full };
+              }
             }
           } catch {}
         }

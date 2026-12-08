@@ -65,3 +65,4 @@ None
 - 2026-12-08 11:41 UTC, Codex (review: block): The provenance gate can approve omitted changes and accept an empty file as reviewer evidence. (model: gpt-6.2-sol)
 - 2026-12-08 11:42 UTC, Codex (review: block): The provenance gate accepts unverified session evidence, and automated review can overwrite concurrent plan edits. (model: gpt-6.2-sol)
 - 2026-12-08 11:43 UTC, Codex (review: block): The provenance gate can accept a session unrelated to the patch and record approval for changes omitted from the review prompt. (model: gpt-6.2-sol)
+- 2026-12-08 11:44 UTC, Codex (review: block): The provenance gate can accept an unrelated reviewer session or record approval for changes omitted from the review prompt. (model: gpt-6.2-sol)

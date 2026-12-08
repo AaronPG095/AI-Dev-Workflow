@@ -1742,7 +1742,7 @@ export function createCommands(deps) {
       const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', base]);
-      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 5000, maxLines: 50000, ignorePatterns: DEFAULT_PACK_IGNORE });
+      const diffText = rawDiff.trim() || '(no diff)';
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [
         `Review plan ${plan.rel} against git diff ${base} (working tree).`,
@@ -1813,7 +1813,7 @@ export function createCommands(deps) {
         }
         if (String(agent || '').toLowerCase() === 'codex') {
           const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
-          const found = findLocalCodexSession(reviewerId, codexHome);
+          const found = findLocalCodexSession(reviewerId, codexHome, { planRel: plan.rel });
           if (!found.found) {
             fail(
               `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
