@@ -63,7 +63,7 @@ export function findLocalCodexSession(reviewerId, codexHome, { planRel } = {}) {
             const firstLine = raw.split(/\r?\n/, 1)[0];
             const parsed = JSON.parse(firstLine);
             if (parsed && typeof parsed === 'object' && (parsed.type || parsed.timestamp)) {
-              if (!planRel || raw.includes(planRel)) {
+              if (!planRel || (raw.includes(planRel) && /VERDICT:\s*(pass|warn|block)/i.test(raw))) {
                 return { checked: true, found: true, path: full };
               }
             }

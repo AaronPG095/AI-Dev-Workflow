@@ -94,7 +94,7 @@ test('review CLI rejects placeholder --reviewer-id and CODEX_THREAD_ID self-revi
   t.after(() => rmSync(codexHome, { recursive: true, force: true }));
   const sessDir = join(codexHome, 'sessions', '2026', '12', '08');
   mkdirSync(sessDir, { recursive: true });
-  writeFileSync(join(sessDir, 'rollout-subagent-8888.jsonl'), '{"type":"session_meta","timestamp":"2026-12-08T11:00:00Z","plan":"docs/plans/ADW-Plan-Prov-Test.plan.md"}\n');
+  writeFileSync(join(sessDir, 'rollout-subagent-8888.jsonl'), '{"type":"session_meta","timestamp":"2026-12-08T11:00:00Z","plan":"docs/plans/ADW-Plan-Prov-Test.plan.md","msg":"VERDICT: pass"}\n');
   const ok = execFileSync(
     process.execPath,
     [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'subagent-8888', '--verdict', 'pass', '--summary', 'test'],
