@@ -1738,6 +1738,7 @@ export function createCommands(deps) {
     const allowTestDropReason = (opts.allowTestDrop || '').replace(/\s+/g, ' ').trim();
 
     if (opts.codex && !opts.prompt) {
+      const preFp = reviewFingerprint(plan);
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', base]);
       const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 200, maxLines: 1000, ignorePatterns: DEFAULT_PACK_IGNORE }).slice(0, 24000);
@@ -1765,6 +1766,9 @@ export function createCommands(deps) {
       }
       if (process.env.CODEX_THREAD_ID && res.sessionId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) {
         fail('self-review blocked: codex exec returned the current CODEX_THREAD_ID');
+      }
+      if (reviewFingerprint(plan) !== preFp) {
+        fail('working tree changed during codex review; re-run review');
       }
       agent = 'Codex';
       verdict = res.verdict;
@@ -1806,12 +1810,12 @@ export function createCommands(deps) {
             `review provenance required: pass --reviewer-id <independent-session-id> or run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
           );
         }
-        if (String(agent || '').toLowerCase() === 'codex' && !opts.noVerifySession) {
+        if (String(agent || '').toLowerCase() === 'codex') {
           const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
           const found = findLocalCodexSession(reviewerId, codexHome);
           if (!found.found) {
             fail(
-              `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\` or pass --no-verify-session`,
+              `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
             );
           }
         }

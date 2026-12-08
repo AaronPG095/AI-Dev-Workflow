@@ -90,10 +90,15 @@ test('review CLI rejects placeholder --reviewer-id and CODEX_THREAD_ID self-revi
     ),
     /review provenance required/,
   );
+  const codexHome = mkdtempSync(join(tmpdir(), 'codex-prov-'));
+  t.after(() => rmSync(codexHome, { recursive: true, force: true }));
+  const sessDir = join(codexHome, 'sessions', '2026', '12', '08');
+  mkdirSync(sessDir, { recursive: true });
+  writeFileSync(join(sessDir, 'rollout-subagent-8888.jsonl'), '{}\n');
   const ok = execFileSync(
     process.execPath,
-    [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'subagent-8888', '--no-verify-session', '--verdict', 'pass', '--summary', 'test'],
-    { cwd: repo.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    [join(repo.root, 'scripts/ticket.mjs'), 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'subagent-8888', '--verdict', 'pass', '--summary', 'test'],
+    { cwd: repo.root, encoding: 'utf8', env: { ...process.env, CODEX_HOME: codexHome }, stdio: ['ignore', 'pipe', 'pipe'] },
   );
   assert.ok(ok.includes('Review (pass) recorded'));
 });
