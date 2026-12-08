@@ -1741,7 +1741,7 @@ export function createCommands(deps) {
       const preFp = reviewFingerprint(plan);
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', base]);
-      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 200, maxLines: 1000, ignorePatterns: DEFAULT_PACK_IGNORE }).slice(0, 24000);
+      const diffText = formatFilteredDiff(rawDiff, { maxFileLines: 1000, maxLines: 5000, ignorePatterns: DEFAULT_PACK_IGNORE });
       const criteria = section(plan.body, 'Acceptance criteria');
       const codexPrompt = [
         `Review plan ${plan.rel} against git diff ${base} (working tree).`,
