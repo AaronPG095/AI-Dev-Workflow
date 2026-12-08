@@ -1737,8 +1737,9 @@ export function createCommands(deps) {
     let reviewModel = (opts.model || '').replace(/\s+/g, ' ').trim();
     const allowTestDropReason = (opts.allowTestDrop || '').replace(/\s+/g, ' ').trim();
 
+    let preFp = null;
     if (opts.codex && !opts.prompt) {
-      const preFp = reviewFingerprint(plan);
+      preFp = reviewFingerprint(plan);
       const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
       const rawDiff = git(['diff', '--no-ext-diff', '--no-textconv', '--binary', base]);
@@ -1911,7 +1912,7 @@ export function createCommands(deps) {
         const baseBranch = plannedBaseBranch(plan);
         if (baseBranch) plan.meta.baseBranch = baseBranch;
       }
-      plan.meta.reviewFingerprint = reviewFingerprint(plan);
+      plan.meta.reviewFingerprint = preFp || reviewFingerprint(plan);
     }
     if (verdict === 'pass') {
       autoCaptureBlockerResolutionLesson(plan, summary);
