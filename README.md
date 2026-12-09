@@ -363,6 +363,9 @@ node scripts/ticket.mjs lesson "<takeaway>" [--tags <a,b>] [--plan <path>]
 
 # Instant keyword search across in-repo ADRs, architecture blueprints, dev-workflow docs, plan Notes, Progress logs, and docs/lessons.md
 node scripts/ticket.mjs recall "Notion" [--lessons] [--fleet] [--verify-jit] [--json]
+node scripts/ticket.mjs loop [--fleet] [--max <n>] [--run]
+node scripts/ticket.mjs stats [--ui] [--once] [--port <n>]
+node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--json]
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--skill <name>] [--strict] [--json]
 # --verify-jit checks backticked repo file paths and annotates each match; --json returns each match's jit status and missingRefs

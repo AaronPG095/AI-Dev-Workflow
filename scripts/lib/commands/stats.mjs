@@ -1,5 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { readLoopLedger } from '../roadmap-loop.mjs';
 
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
@@ -62,6 +64,18 @@ export async function stats(ctx) {
     }),
   );
   const hookCounts = hookBlocksByClient();
+  if (opts.ui) {
+    const ledger = readLoopLedger(join(repoRoot, '.git', 'adw-loop-ledger.jsonl'));
+    const summaryStats = perRepo.length === 1 ? perRepo[0] : { repos: perRepo };
+    const html = renderStatsDashboardHtml({ stats: summaryStats, ledger });
+    if (opts.once) {
+      console.log(html);
+      return;
+    }
+    const { url } = await startStatsDashboardServer({ stats: summaryStats, ledger, port: Number(opts.port) || 0 });
+    console.log(`ADW Telemetry Dashboard running at ${url}`);
+    return;
+  }
   const telemetry = hookCounts ? { hookBlocksByClient: hookCounts } : {};
   const codexStats = opts.codex
     ? {
@@ -276,6 +290,15 @@ export function codexSessionStats(codexHome, now = Date.now()) {
 }
 
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /**
  * Render a self-contained HTML telemetry dashboard for token/turn savings and loop ledger entries.
  * @param {{ stats?: Record<string, any>, ledger?: Array<Record<string, any>> }} [data]
@@ -284,7 +307,7 @@ export function renderStatsDashboardHtml({ stats = {}, ledger = [] } = {}) {
   const rows = ledger
     .map(
       (e) =>
-        `<tr><td>${String(e.ts || '')}</td><td>${String(e.plan || '')}</td><td>${String(e.status || '')}</td><td>${String(e.reason || '')}</td></tr>`,
+        `<tr><td>${escapeHtml(e.ts)}</td><td>${escapeHtml(e.plan)}</td><td>${escapeHtml(e.status)}</td><td>${escapeHtml(e.reason)}</td></tr>`,
     )
     .join('\n');
   return `<!doctype html>
@@ -294,8 +317,28 @@ export function renderStatsDashboardHtml({ stats = {}, ledger = [] } = {}) {
 </head>
 <body>
 <h1>ADW Live Telemetry Dashboard</h1>
-<pre>${JSON.stringify(stats, null, 2)}</pre>
+<pre>${escapeHtml(JSON.stringify(stats, null, 2))}</pre>
 <h2>Loop Ledger (${ledger.length})</h2>
 <table><thead><tr><th>Timestamp</th><th>Plan</th><th>Status</th><th>Reason</th></tr></thead><tbody>${rows}</tbody></table>
 </body></html>`;
+}
+
+/**
+ * Start a local HTTP server serving the ADW telemetry dashboard.
+ * @param {{ stats?: Record<string, any>, ledger?: Array<Record<string, any>>, port?: number }} [opts]
+ */
+export function startStatsDashboardServer({ stats = {}, ledger = [], port = 0 } = {}) {
+  const html = renderStatsDashboardHtml({ stats, ledger });
+  return new Promise((resolve, reject) => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+    });
+    server.on('error', reject);
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+      resolve({ server, port: actualPort, url: `http://127.0.0.1:${actualPort}`, html });
+    });
+  });
 }
