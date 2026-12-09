@@ -14,6 +14,9 @@ agent: Gemini
 branch: feat/unified-command-registry
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-09
+reviewedBy: Codex
+reviewVerdict: block
+reviewModel: gpt-6.2-sol
 ---
 # Unified Command Registry
 
@@ -48,3 +51,7 @@ None
 ## Out of scope
 
 - Generating `SKILL.md` files (tracked in Phase 6).
+
+## Progress log
+
+- 2026-12-09 11:36 UTC, Codex (review: block): The registry wiring is in place, but the help output directs users to a command the CLI rejects. Add a registry-to-dispatch parity check to catch this mismatch. (model: gpt-6.2-sol)

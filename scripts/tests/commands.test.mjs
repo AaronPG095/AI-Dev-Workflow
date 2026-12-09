@@ -27,6 +27,15 @@ test('command-registry exports COMMAND_GROUPS, SLASH_COMMANDS, and KNOWN_COMMAND
   assert.ok(KNOWN_COMMANDS.has('eval'));
   assert.ok(SLASH_COMMANDS.some((s) => s.name === 'adw-help'));
   assert.ok(Array.isArray(COMMAND_GROUPS.Lifecycle));
+  const allCmdSrc = ['plan-ops.mjs', 'review-ship.mjs', 'workspace-ops.mjs', 'fleet-roadmap.mjs']
+    .map((f) => readFileSync(join(scripts, 'lib/commands', f), 'utf8'))
+    .join('\n');
+  for (const cmd of KNOWN_COMMANDS) {
+    assert.ok(
+      allCmdSrc.includes(`async ${cmd}()`) || allCmdSrc.includes(`async '${cmd}'()`),
+      `command-registry entry "${cmd}" must exist in command modules`,
+    );
+  }
 });
 
 test('adw help prints grouped CLI commands and /adw-* slash commands', () => {
