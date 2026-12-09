@@ -100,10 +100,10 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 #### Phase 7: Full CLI Modularization
 - [x] Extract remaining lifecycle commands from `scripts/ticket.mjs` (`287 KB → <120 KB`)
 
-## Active Milestone
+## Shipped Milestones
 
 ### 2.1.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Integrity, Review Provenance, and Wiring Unconnected Features.
 
 #### Phase 1: Truth Audit & Stale Plan Cleanup
@@ -116,14 +116,13 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Enforce independent Codex/subagent review provenance via `adw review --codex` and placeholder ID blocklist — `docs/plans/ADW-Plan-Review-Provenance-And-Next-Era-Roadmap-2026-12.plan.md`
 
 #### Phase 4: True CLI Modularization
-- [ ] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each)
-- [x] True CLI Modularization — `docs/plans/ADW-Plan-True-CLI-Modularization-2026-12.plan.md`
+- [x] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each) — `docs/plans/ADW-Plan-True-CLI-Modularization-2026-12.plan.md`
 - [x] ADW Slash Commands And Help — `docs/plans/ADW-Plan-ADW-Slash-Commands-And-Help-2026-12.plan.md`
 
-## Upcoming Milestones
+## Active Milestone
 
 ### 2.2.0
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Unified Command Surface & Golden-Task Evals.
 
 #### Phase 5: Unified Command Registry
@@ -147,6 +146,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 10: Meaningful Telemetry
 - [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
+- [x] Release Closeout 2.1.0 — `docs/plans/ADW-Plan-Release-Closeout-2-1-0-2026-12.plan.md`
 
 ---
 
