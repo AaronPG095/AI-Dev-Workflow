@@ -14,11 +14,12 @@ agent: Gemini
 branch: feat/adw-slash-commands
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-07
-reviewedBy: Codex
+reviewedBy: Gemini
 reviewVerdict: pass
-reviewSession: codex-sol
+reviewSession: 8450dd02-a756-4aee-b146-232e04f565a0
 baseBranch: main
-reviewFingerprint: 5da05f1c3e8da74ad6dc561f074922ca4972c257e84b220e59fde937696ebe49
+reviewFingerprint: 9d50f7fe62b37c9f758f3b6ca3b11f2a5ee1ab0b5998826d52e5714623f12a24
+reviewProvenance: session-id
 ---
 # ADW Slash Commands And Help
 
@@ -61,3 +62,4 @@ None
 ## Progress log
 
 - 2026-12-07 19:30 UTC, Codex (review: pass): Added adw help CLI command and 9 /adw-* slash-command skills; 18/18 eval and tests pass. [reviewer: codex-sol]
+- 2026-12-09 11:20 UTC, Gemini (review: pass): All ACs verified: adw help, 9 mirrored slash skills registered in workflow-manifest.json, 18/18 eval, and bundle check pass. [reviewer: 8450dd02-a756-4aee-b146-232e04f565a0]
