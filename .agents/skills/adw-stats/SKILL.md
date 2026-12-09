@@ -1,8 +1,10 @@
 ---
 name: adw-stats
-description: Show ADW telemetry, cycle time, and token savings.
+description: Show telemetry & token savings (`adw stats`)
 ---
 
 # /adw-stats
 
-Run `node scripts/ticket.mjs stats` and summarize key metrics.
+Show telemetry & token savings (`adw stats`)
+
+Run `node scripts/ticket.mjs stats $ARGUMENTS`.

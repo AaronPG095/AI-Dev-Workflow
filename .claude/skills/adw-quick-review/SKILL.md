@@ -1,8 +1,10 @@
 ---
 name: adw-quick-review
-description: Run a token-lean single-pass code review against the active plan.
+description: Run single-pass review (`quick-review`)
 ---
 
 # /adw-quick-review
 
-Run `node scripts/ticket.mjs pack` and perform a single-pass review, then stamp with `node scripts/ticket.mjs review`.
+Run single-pass review (`quick-review`)
+
+Run `node scripts/ticket.mjs quick-review $ARGUMENTS`.

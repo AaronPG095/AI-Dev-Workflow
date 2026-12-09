@@ -1,0 +1,49 @@
+---
+title: Plan - Feature: Generated Slash Plugin Package
+ticket: local://ADW:ADW-Plan-Generated-Slash-Plugin-Package-2026-12
+status: in-progress
+priority: 
+state: 
+due: 
+appetite: 
+version: 2.2.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Generated-Slash-Plugin-Package-2026-12
+agent: Gemini
+branch: feat/generated-slash-plugin
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-09
+---
+# Generated Slash Plugin Package
+
+## Summary
+
+Add `generateSlashSkills({ rootDir })` in `scripts/lib/command-registry.mjs` to generate `/adw-*` slash-command `SKILL.md` files with `$ARGUMENTS` pass-through into both `.agents/skills/` and `.claude/skills/` for cross-client install.
+
+## Context
+
+- `scripts/lib/command-registry.mjs` already defines `SLASH_COMMANDS`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [x] AC1: `generateSlashSkills({ rootDir })` generates all `SLASH_COMMANDS` into `.agents/skills/adw-*/SKILL.md` and `.claude/skills/adw-*/SKILL.md` with `$ARGUMENTS` pass-through. verified: generateSlashSkills, 18/18 eval, and bundle check pass
+- [x] AC2: Generated skills pass `adw eval` and `sync.mjs --check --bundle-only .`. verified: generateSlashSkills, 18/18 eval, and bundle check pass
+- [x] AC3: Unit test in `scripts/tests/commands.test.mjs` verifies `generateSlashSkills`. verified: generateSlashSkills, 18/18 eval, and bundle check pass
+
+## Steps
+
+- [x] Step 1: Add `generateSlashSkills` to `scripts/lib/command-registry.mjs` and regenerate skills (satisfies AC1). verified: All steps verified
+- [x] Step 2: Add unit test in `scripts/tests/commands.test.mjs` and verify `adw eval`, tests, and bundle check (satisfies AC2, AC3). verified: All steps verified
+
+## Risks
+
+- None; deterministic generation from `SLASH_COMMANDS`.
+
+## Out of scope
+
+- Publishing to external npm/marketplace.

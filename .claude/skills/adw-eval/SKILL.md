@@ -1,8 +1,10 @@
 ---
 name: adw-eval
-description: Run the ADW skill and prompt evaluation harness.
+description: Run skill/prompt eval harness (`adw eval`)
 ---
 
 # /adw-eval
 
-Run `node scripts/ticket.mjs eval` (or `--strict` / `--skill <name>`) and report pass/warn/fail results.
+Run skill/prompt eval harness (`adw eval`)
+
+Run `node scripts/ticket.mjs eval $ARGUMENTS`.

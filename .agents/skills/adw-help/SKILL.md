@@ -1,8 +1,10 @@
 ---
 name: adw-help
-description: List all available ADW CLI commands and /adw-* slash commands in chat.
+description: List all ADW CLI and slash commands
 ---
 
 # /adw-help
 
-Run `node scripts/ticket.mjs help` and present the grouped CLI commands and `/adw-*` slash commands cleanly in chat.
+List all ADW CLI and slash commands
+
+Run `node scripts/ticket.mjs help $ARGUMENTS`.

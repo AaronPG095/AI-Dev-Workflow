@@ -18,3 +18,26 @@ export const SLASH_COMMANDS = [
 ];
 
 export const KNOWN_COMMANDS = new Set(Object.values(COMMAND_GROUPS).flat());
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Generate mirrored `/adw-*` slash-command SKILL.md files with `$ARGUMENTS` pass-through.
+ * @param {{ rootDir: string }} opts
+ */
+export function generateSlashSkills({ rootDir }) {
+  const written = [];
+  for (const s of SLASH_COMMANDS) {
+    const cli = s.name.replace(/^adw-/, '');
+    const content = `---\nname: ${s.name}\ndescription: ${s.summary}\n---\n\n# /${s.name}\n\n${s.summary}\n\nRun \`node scripts/ticket.mjs ${cli} $ARGUMENTS\`.\n`;
+    for (const base of ['.agents/skills', '.claude/skills']) {
+      const dir = join(rootDir, base, s.name);
+      mkdirSync(dir, { recursive: true });
+      const target = join(dir, 'SKILL.md');
+      writeFileSync(target, content);
+      written.push(target);
+    }
+  }
+  return written;
+}
