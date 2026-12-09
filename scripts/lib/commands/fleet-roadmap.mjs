@@ -24,7 +24,7 @@ export function createFleetRoadmap(deps, commands = {}) {
   async help() {
     const groups = {
       Lifecycle: ['new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'handoff', 'takeover', 'status'],
-      'Review & Ship': ['pack', 'review', 'quick-review', 'check', 'lint', 'pr', 'ship', 'merge', 'done'],
+      'Review & Ship': ['pack', 'review', 'check', 'lint', 'pr', 'ship', 'merge', 'done'],
       'Roadmap & Loop': ['roadmap', 'loop', 'improve', 'blueprint', 'ready', 'release', 'fleet', 'wave'],
       'Diagnostics & Telemetry': ['help', 'eval', 'audit', 'codex-audit', 'stats', 'doctor', 'recall', 'map', 'hook', 'init'],
     };
