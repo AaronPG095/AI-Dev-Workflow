@@ -102,26 +102,49 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ## Active Milestone
 
-### 2.0.0
+### 2.1.0
 - **Status:** In Progress
-- **Goal:** Era 3 — Autonomous Fleet, Local-First Offload Router, and Live Telemetry Dashboard.
+- **Goal:** Integrity, Review Provenance, and Wiring Unconnected Features.
 
-#### Phase 8: Fleet-Wide `adw loop`
-- [x] Fleet-wide `adw loop` across `knownRepos` with per-repo quota budgets
+#### Phase 1: Truth Audit & Stale Plan Cleanup
+- [x] Audit & close out 6 stale active plans and re-review PRs #110–#118 via real `codex exec` — `docs/plans/ADW-Plan-Truth-Audit-And-Stale-Plan-Cleanup-2026-12.plan.md`
 
-#### Phase 9: Local-First Offload Router
-- [x] Deterministic transforms → local Ollama → verified-free → Luna → Sol routing pipeline
+#### Phase 2: Wire Unconnected Code
+- [x] Wire `loop --fleet`, `stats --ui` local HTTP server, and `offload-router` in `route`/`run` — `docs/plans/ADW-Plan-Wire-Unconnected-Code-2026-12.plan.md`
 
-#### Phase 10: Live Telemetry Dashboard
-- [x] `adw stats --ui` local web view of token/turn savings and `.git/adw-loop-ledger.jsonl`
-- [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
-- [x] MCP Parity — `docs/plans/ADW-Plan-MCP-Parity-2026-12.plan.md`
-- [x] Live Telemetry Dashboard — `docs/plans/ADW-Plan-Live-Telemetry-Dashboard-2026-12.plan.md`
-- [x] Release Closeout 1.5.0 — `docs/plans/ADW-Plan-Release-Closeout-1-5-0-2026-12.plan.md`
-- [x] Hook Parity — `docs/plans/ADW-Plan-Hook-Parity-2026-12.plan.md`
-- [x] Local-First Offload Router — `docs/plans/ADW-Plan-Local-First-Offload-Router-2026-12.plan.md`
-- [x] Skill Eval Harness — `docs/plans/ADW-Plan-Skill-Eval-Harness-2026-12.plan.md`
-- [x] ADW Slash Commands And Help — `docs/plans/ADW-Plan-ADW-Slash-Commands-And-Help-2026-12.plan.md`
+#### Phase 3: Review Provenance Gate
+- [x] Enforce independent Codex/subagent review provenance via `adw review --codex` and placeholder ID blocklist — `docs/plans/ADW-Plan-Review-Provenance-And-Next-Era-Roadmap-2026-12.plan.md`
+
+#### Phase 4: True CLI Modularization
+- [ ] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each)
+
+## Upcoming Milestones
+
+### 2.2.0
+- **Status:** Planned
+- **Goal:** Unified Command Surface & Golden-Task Evals.
+
+#### Phase 5: Unified Command Registry
+- [ ] Single command registry driving CLI dispatch, `adw help`, README sync, MCP, and slash skills
+
+#### Phase 6: Generated `/adw-*` Plugin Package
+- [ ] Package generated `/adw-*` slash skills with `$ARGUMENTS` pass-through for cross-client install
+
+#### Phase 7: Golden-Task Evals
+- [ ] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs
+
+### 3.0.0
+- **Status:** Planned
+- **Goal:** Autonomy with Deterministic Guardrails.
+
+#### Phase 8: Loop v2
+- [ ] Require green CI, independent `review --codex`, and `Stop`-hook gate; no `--admin` or `-X ours`
+
+#### Phase 9: Executable Acceptance Criteria
+- [ ] Bind plan acceptance criteria to executable `tick --verify-cmd` checks
+
+#### Phase 10: Meaningful Telemetry
+- [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
 
 ---
 

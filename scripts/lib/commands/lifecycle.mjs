@@ -3,11 +3,13 @@ import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
 } from '../roadmap-sync.mjs';
 import {
-  selectRoadmapLoopQueue, runRoadmapLoop, readLoopLedger,
+  selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
 } from '../roadmap-loop.mjs';
+import { resolveOffloadTier } from '../offload-router.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
+import { isPlaceholderReviewerId, findLocalCodexSession, runCodexExecReview } from '../codex-review.mjs';
 import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
@@ -15,7 +17,7 @@ import { release as releaseCommand } from './release.mjs';
 
 export function createCommands(deps) {
   const {
-    ctx,
+    ctx, isRequireReviewProvenance,
     process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
   } = deps;
   const commands = {
@@ -50,6 +52,19 @@ export function createCommands(deps) {
     console.log('Run the recursive-improve skill at slice, phase, milestone, or initiative scope.');
   },
   async route() {
+    if (opts.task) {
+      const decision = resolveOffloadTier({
+        task: opts.task,
+        privacy: opts.privacy || 'non_sensitive',
+        complexity: opts.complexity || 'low',
+      });
+      if (opts.json) {
+        console.log(JSON.stringify(decision, null, 2));
+      } else {
+        console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
+      }
+      return;
+    }
     const routeValueFlags = ['--client', '--role', '--file', '--task-name', '--reason'];
     for (const flag of routeValueFlags) {
       const positions = rest.flatMap((arg, index) => arg === flag ? [index] : []);
@@ -1699,7 +1714,7 @@ export function createCommands(deps) {
       return;
     }
 
-    const agent = opts.agent || process.env.AI_CLIENT || '';
+    let agent = opts.codex ? 'Codex' : (opts.agent || process.env.AI_CLIENT || '');
     if (!config.captureSources.includes(agent))
       fail(`--agent must be one of: ${config.captureSources.join(', ')}`);
 
@@ -1724,30 +1739,103 @@ export function createCommands(deps) {
       }
     }
 
-    if (!verdict) verdict = 'pass';
-    if (!VERDICTS.includes(verdict))
-      fail(`--verdict must be one of: ${VERDICTS.join(', ')}`);
-
-    const summary = (
+    let summary = (
       opts.summary ||
       opts.message ||
       (dualPassMeta ? `Dual-pass review${dualPassMeta}` : '')
     )
       .replace(/\s+/g, ' ')
       .trim();
-    if (!summary)
-      fail(
-        'usage: node scripts/ticket.mjs review [<plan>] --agent <client> --verdict <pass|warn|block> --summary "<findings>"',
-      );
-
     const selfReviewReason = (opts.selfReview || '').replace(/\s+/g, ' ').trim();
-    const reviewerId = (opts.reviewerId || opts.subagent || '').replace(/\s+/g, ' ').trim();
-    const reviewModel = (opts.model || '').replace(/\s+/g, ' ').trim();
+    let reviewerId = (opts.reviewerId || opts.subagent || '').replace(/\s+/g, ' ').trim();
+    let reviewModel = (opts.model || '').replace(/\s+/g, ' ').trim();
     const allowTestDropReason = (opts.allowTestDrop || '').replace(/\s+/g, ' ').trim();
-    if ((opts.reviewerId !== undefined || opts.subagent !== undefined) && reviewerId.length < 4) {
-      fail(
-        '--reviewer-id must be at least 4 characters identifying the independent sub-agent or fresh session',
-      );
+
+    let preFp = null;
+    if (opts.codex && !opts.prompt) {
+      preFp = reviewFingerprint(plan);
+      const prePlanText = readFileSync(plan.full, 'utf8');
+      const base = resolveDiffBase(repoRoot, plan);
+      const rawDiff = git(['diff', '--no-ext-diff', '--no-textconv', '--binary', base]);
+      const diffText = rawDiff.trim() || '(no diff)';
+      const criteria = section(plan.body, 'Acceptance criteria');
+      const codexPrompt = [
+        `Review plan ${plan.rel} against git diff ${base} (working tree).`,
+        criteria ? `Acceptance criteria:\n${criteria}` : '',
+        diffText ? `Diff (truncated to 24k chars):\n${diffText}` : 'No diff.',
+        'Evaluate the diff and acceptance criteria statically (do not run tests that create temp files in the read-only sandbox; the caller runs the full test suite outside the sandbox). Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
+      ].filter(Boolean).join('\n\n');
+      const codexProfile = config?.agentic?.modelProfiles?.codex || {};
+      const modelToUse = reviewModel || codexProfile.models?.reviewer || '';
+      const reasoningToUse = codexProfile.reasoning?.reviewer || '';
+      const res = runCodexExecReview({
+        repoRoot,
+        prompt: codexPrompt,
+        model: modelToUse,
+        reasoning: reasoningToUse,
+      });
+      if (res.error || res.status !== 0) {
+        fail(`codex exec review failed: ${res.error ? res.error.message : res.stderr || `exit ${res.status}`}`);
+      }
+      if (!res.sessionId || !res.verdict) {
+        fail('codex exec review did not return a session id and VERDICT: pass|warn|block');
+      }
+      if (process.env.CODEX_THREAD_ID && res.sessionId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) {
+        fail('self-review blocked: codex exec returned the current CODEX_THREAD_ID');
+      }
+      if (reviewFingerprint(plan) !== preFp || readFileSync(plan.full, 'utf8') !== prePlanText) {
+        fail('working tree or plan changed during codex review; re-run review');
+      }
+      agent = 'Codex';
+      verdict = res.verdict;
+      summary = (res.summary || `Codex exec review (${verdict})`).replace(/\s+/g, ' ').trim();
+      reviewerId = res.sessionId;
+      reviewModel = modelToUse || '';
+      if (verdict !== 'pass' && res.stdout) {
+        console.error(res.stdout.trim());
+      }
+    } else {
+      if (!verdict) verdict = 'pass';
+      if (!VERDICTS.includes(verdict))
+        fail(`--verdict must be one of: ${VERDICTS.join(', ')}`);
+      if (!summary)
+        fail(
+          'usage: node scripts/ticket.mjs review [<plan>] --agent <client> --verdict <pass|warn|block> --summary "<findings>"',
+        );
+      if ((opts.reviewerId !== undefined || opts.subagent !== undefined) && reviewerId.length < 4) {
+        fail(
+          '--reviewer-id must be at least 4 characters identifying the independent sub-agent or fresh session',
+        );
+      }
+      if (reviewerId && isPlaceholderReviewerId(reviewerId) && !opts.force) {
+        fail(
+          `placeholder --reviewer-id "${reviewerId}" rejected; use a real session/subagent ID or run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
+        );
+      }
+      if (
+        reviewerId &&
+        !opts.force &&
+        ((process.env.CODEX_THREAD_ID && reviewerId.toLowerCase() === process.env.CODEX_THREAD_ID.toLowerCase()) ||
+          (process.env.ADW_SESSION_ID && reviewerId.toLowerCase() === process.env.ADW_SESSION_ID.toLowerCase()))
+      ) {
+        fail('self-review blocked: --reviewer-id matches current session ID');
+      }
+      if (isRequireReviewProvenance(config) && verdict !== 'block' && !opts.force) {
+        if (!reviewerId) {
+          fail(
+            `review provenance required: pass --reviewer-id <independent-session-id> or run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
+          );
+        }
+        if (String(agent || '').toLowerCase() === 'codex') {
+          const codexHome = process.env.CODEX_HOME || join(ctx.homedir(), '.codex');
+          const found = findLocalCodexSession(reviewerId, codexHome, { planRel: plan.rel, verdict });
+          if (!found.found) {
+            fail(
+              `no local Codex session found for --reviewer-id "${reviewerId}" under ${codexHome}/sessions; run \`node scripts/ticket.mjs review ${plan.rel} --codex\``,
+            );
+          }
+        }
+      }
     }
     if (selfReviewReason && !isAllowSelfReview(config) && !opts.force) {
       fail(
@@ -1809,8 +1897,10 @@ export function createCommands(deps) {
     plan.meta.reviewVerdict = verdict;
     if (reviewerId && verdict !== 'block') {
       plan.meta.reviewSession = reviewerId;
+      plan.meta.reviewProvenance = opts.codex ? 'codex-exec' : 'session-id';
     } else {
       delete plan.meta.reviewSession;
+      delete plan.meta.reviewProvenance;
     }
     if (reviewModel) {
       plan.meta.reviewModel = reviewModel;
@@ -1836,7 +1926,7 @@ export function createCommands(deps) {
         const baseBranch = plannedBaseBranch(plan);
         if (baseBranch) plan.meta.baseBranch = baseBranch;
       }
-      plan.meta.reviewFingerprint = reviewFingerprint(plan);
+      plan.meta.reviewFingerprint = preFp || reviewFingerprint(plan);
     }
     if (verdict === 'pass') {
       autoCaptureBlockerResolutionLesson(plan, summary);
@@ -4473,6 +4563,43 @@ export function createCommands(deps) {
       const max = hasMax ? Number(opts.max) : null;
       if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
 
+      if (opts.fleet) {
+        const fleetRes = await runFleetRoadmapLoop({
+          repoDirs: getKnownRepoDirs(),
+          maxPerRepo: max || 2,
+          run: Boolean(opts.run),
+          loopFn: async ({ repoRoot: dir, max: repoMax, run: doRun }) => {
+            const dirRoadmap = join(dir, 'docs/ROADMAP.md');
+            if (!existsSync(dirRoadmap)) {
+              return { status: 'no-roadmap', repoRoot: dir };
+            }
+            const dirCfg = readRepoConfig(dir);
+            return runRoadmapLoop(dir, {
+              run: doRun,
+              dryRun: Boolean(opts.dryRun),
+              max: repoMax,
+              selectQueue: () => selectRoadmapLoopQueue(dir, {
+                roadmapText: readFileSync(dirRoadmap, 'utf8'),
+                catalog: scanPlansIncludingArchive(dir),
+                config: dirCfg,
+                isPlanCompletedOrArchived,
+                resolveDependencyState,
+                max: doRun && !opts.dryRun ? null : repoMax,
+                until,
+              }),
+            });
+          },
+        });
+        if (opts.json) {
+          console.log(JSON.stringify(fleetRes, null, 2));
+        } else {
+          console.log(`Fleet loop (${fleetRes.totalRepos} repos, max ${fleetRes.maxPerRepo}/repo):`);
+          for (const item of fleetRes.results) {
+            console.log(`  ${item.repoRoot}: ${item.result.status || 'ok'}`);
+          }
+        }
+        return;
+      }
       const selectQueue = () => selectRoadmapLoopQueue(repoRoot, {
           roadmapText: readFileSync(roadmapPath, 'utf8'),
           catalog: scanPlansIncludingArchive(repoRoot),
