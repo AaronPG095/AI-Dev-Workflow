@@ -107,7 +107,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - **Goal:** Integrity, Review Provenance, and Wiring Unconnected Features.
 
 #### Phase 1: Truth Audit & Stale Plan Cleanup
-- [ ] Audit & close out 6 stale active plans and re-review PRs #110–#118 via real `codex exec`
+- [x] Audit & close out 6 stale active plans and re-review PRs #110–#118 via real `codex exec` — `docs/plans/ADW-Plan-Truth-Audit-And-Stale-Plan-Cleanup-2026-12.plan.md`
 
 #### Phase 2: Wire Unconnected Code
 - [ ] Wire `loop --fleet`, `stats --ui` local HTTP server, and `offload-router` in `route`/`run`
