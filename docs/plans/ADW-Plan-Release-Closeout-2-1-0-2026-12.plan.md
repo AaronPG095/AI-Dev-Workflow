@@ -14,6 +14,12 @@ agent: Gemini
 branch: release/2.1.0
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-09
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: d52773ce-8e1a-4a91-93e2-e520e67a7eec
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: fc8879e9ee6e8353305f7880cae8d0abb66b66028cc5a61dc5dbb093b35eabc0
 ---
 # Release Closeout 2.1.0
 
@@ -47,3 +53,7 @@ None
 ## Out of scope
 
 - Implementing `2.2.0` phases.
+
+## Progress log
+
+- 2026-12-09 11:25 UTC, Gemini (review: warn): 2.1.0 marked Shipped, 2.2.0 promoted to Active Milestone; fixed Upcoming Milestones header and closeout placement. [reviewer: d52773ce-8e1a-4a91-93e2-e520e67a7eec]

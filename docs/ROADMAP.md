@@ -118,6 +118,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 #### Phase 4: True CLI Modularization
 - [x] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each) — `docs/plans/ADW-Plan-True-CLI-Modularization-2026-12.plan.md`
 - [x] ADW Slash Commands And Help — `docs/plans/ADW-Plan-ADW-Slash-Commands-And-Help-2026-12.plan.md`
+- [x] Release Closeout 2.1.0 — `docs/plans/ADW-Plan-Release-Closeout-2-1-0-2026-12.plan.md`
 
 ## Active Milestone
 
@@ -134,6 +135,8 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 #### Phase 7: Golden-Task Evals
 - [ ] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs
 
+## Upcoming Milestones
+
 ### 3.0.0
 - **Status:** Planned
 - **Goal:** Autonomy with Deterministic Guardrails.
@@ -146,7 +149,6 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 10: Meaningful Telemetry
 - [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
-- [x] Release Closeout 2.1.0 — `docs/plans/ADW-Plan-Release-Closeout-2-1-0-2026-12.plan.md`
 
 ---
 
