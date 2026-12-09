@@ -117,6 +117,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 4: True CLI Modularization
 - [ ] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each)
+- [x] Truth Audit And Stale Plan Cleanup — `docs/plans/ADW-Plan-Truth-Audit-And-Stale-Plan-Cleanup-2026-12.plan.md`
 
 ## Upcoming Milestones
 
