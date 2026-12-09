@@ -21,6 +21,38 @@ export function createFleetRoadmap(deps, commands = {}) {
     process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
   } = deps;
   Object.assign(commands, {
+  async help() {
+    const groups = {
+      Lifecycle: ['new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'handoff', 'takeover', 'status'],
+      'Review & Ship': ['pack', 'review', 'check', 'lint', 'pr', 'ship', 'merge', 'done'],
+      'Roadmap & Loop': ['roadmap', 'loop', 'improve', 'blueprint', 'ready', 'release', 'fleet', 'wave'],
+      'Diagnostics & Telemetry': ['help', 'eval', 'audit', 'codex-audit', 'stats', 'doctor', 'recall', 'map', 'hook', 'init'],
+    };
+    const slashCommands = [
+      '/adw-help — List all ADW CLI and slash commands',
+      '/adw-loop — Run roadmap/Codex loop (`adw loop`)',
+      '/adw-improve — Audit and assess next step (`adw improve`)',
+      '/adw-audit — Run Codex config/token audit (`adw audit`)',
+      '/adw-eval — Run skill/prompt eval harness (`adw eval`)',
+      '/adw-stats — Show telemetry & token savings (`adw stats`)',
+      '/adw-takeover — Get cold-start takeover brief (`adw takeover`)',
+      '/adw-quick-review — Run single-pass review (`quick-review`)',
+      '/adw-era — Blueprint next-era roadmap (`era-architect`)',
+    ];
+    if (opts.json) {
+      console.log(JSON.stringify({ groups, slashCommands }, null, 2));
+      return;
+    }
+    console.log('ADW CLI Commands:');
+    for (const [group, cmds] of Object.entries(groups)) {
+      console.log(`  ${group}: ${cmds.join(', ')}`);
+    }
+    console.log('\nADW Slash Commands:');
+    for (const s of slashCommands) {
+      console.log(`  ${s}`);
+    }
+  },
+
   async fleet() {
     const sub = (opts.files[0] || '').toLowerCase();
 

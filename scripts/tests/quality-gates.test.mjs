@@ -886,7 +886,7 @@ test('T1.5: runInvariants enforces mirrorDirs, readmeCliSync, zeroDependencies, 
       'log', 'handoff', 'resume', 'pack', 'review', 'check', 'lint', 'ship', 'pr', 'merge', 'done',
       'overview', 'hook', 'adr', 'exec', 'wt', 'recall', 'archive', 'doctor', 'verify',
       'hygiene', 'switch', 'split', 'fleet', 'wave', 'lesson', 'stats', 'release', 'blueprint', 'takeover',
-      'ready', 'map', 'route', 'model-check', 'codex-audit', 'audit', 'loop', 'improve', 'open', 'init', 'roadmap', 'eval',
+      'ready', 'map', 'route', 'model-check', 'codex-audit', 'audit', 'loop', 'improve', 'open', 'init', 'roadmap', 'eval', 'help',
     ].join(' '),
   );
   writeFileSync(join(f.root, 'package.json'), JSON.stringify({ name: 'test', dependencies: {} }));

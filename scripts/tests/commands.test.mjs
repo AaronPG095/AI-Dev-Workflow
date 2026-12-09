@@ -21,6 +21,13 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'codex-audit'"));
 });
 
+test('adw help prints grouped CLI commands and /adw-* slash commands', () => {
+  const out = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'help'], { encoding: 'utf8' });
+  assert.ok(out.includes('ADW CLI Commands:'));
+  assert.ok(out.includes('ADW Slash Commands:'));
+  assert.ok(out.includes('/adw-help'));
+});
+
 test('wired CLI flags: stats --ui --once, route --task --json, and loop --fleet --json', () => {
   const statsOut = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--ui', '--once'], { encoding: 'utf8' });
   assert.ok(statsOut.includes('ADW Live Telemetry Dashboard'));
