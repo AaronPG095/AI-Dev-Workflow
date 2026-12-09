@@ -4536,19 +4536,34 @@ export function createCommands(deps) {
           repoDirs: getKnownRepoDirs(),
           maxPerRepo: max || 2,
           run: Boolean(opts.run),
-          loopFn: async ({ repoRoot: dir, max: repoMax, run: doRun }) => ({
-            repoRoot: dir,
-            max: repoMax,
-            run: doRun,
-            status: existsSync(join(dir, 'docs/ROADMAP.md')) ? 'ready' : 'no-roadmap',
-          }),
+          loopFn: async ({ repoRoot: dir, max: repoMax, run: doRun }) => {
+            const dirRoadmap = join(dir, 'docs/ROADMAP.md');
+            if (!existsSync(dirRoadmap)) {
+              return { status: 'no-roadmap', repoRoot: dir };
+            }
+            const dirCfg = readRepoConfig(dir);
+            return runRoadmapLoop(dir, {
+              run: doRun,
+              dryRun: Boolean(opts.dryRun),
+              max: repoMax,
+              selectQueue: () => selectRoadmapLoopQueue(dir, {
+                roadmapText: readFileSync(dirRoadmap, 'utf8'),
+                catalog: scanPlansIncludingArchive(dir),
+                config: dirCfg,
+                isPlanCompletedOrArchived,
+                resolveDependencyState,
+                max: doRun && !opts.dryRun ? null : repoMax,
+                until,
+              }),
+            });
+          },
         });
         if (opts.json) {
           console.log(JSON.stringify(fleetRes, null, 2));
         } else {
           console.log(`Fleet loop (${fleetRes.totalRepos} repos, max ${fleetRes.maxPerRepo}/repo):`);
           for (const item of fleetRes.results) {
-            console.log(`  ${item.repoRoot}: ${item.result.status}`);
+            console.log(`  ${item.repoRoot}: ${item.result.status || 'ok'}`);
           }
         }
         return;

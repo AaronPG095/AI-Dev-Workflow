@@ -110,14 +110,13 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Audit & close out 6 stale active plans and re-review PRs #110–#118 via real `codex exec` — `docs/plans/ADW-Plan-Truth-Audit-And-Stale-Plan-Cleanup-2026-12.plan.md`
 
 #### Phase 2: Wire Unconnected Code
-- [ ] Wire `loop --fleet`, `stats --ui` local HTTP server, and `offload-router` in `route`/`run`
+- [x] Wire `loop --fleet`, `stats --ui` local HTTP server, and `offload-router` in `route`/`run` — `docs/plans/ADW-Plan-Wire-Unconnected-Code-2026-12.plan.md`
 
 #### Phase 3: Review Provenance Gate
 - [x] Enforce independent Codex/subagent review provenance via `adw review --codex` and placeholder ID blocklist — `docs/plans/ADW-Plan-Review-Provenance-And-Next-Era-Roadmap-2026-12.plan.md`
 
 #### Phase 4: True CLI Modularization
 - [ ] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each)
-- [x] Wire Unconnected Code — `docs/plans/ADW-Plan-Wire-Unconnected-Code-2026-12.plan.md`
 
 ## Upcoming Milestones
 
