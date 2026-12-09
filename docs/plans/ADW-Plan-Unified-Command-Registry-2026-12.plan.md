@@ -55,3 +55,4 @@ None
 ## Progress log
 
 - 2026-12-09 11:36 UTC, Codex (review: block): The registry wiring is in place, but the help output directs users to a command the CLI rejects. Add a registry-to-dispatch parity check to catch this mismatch. (model: gpt-6.2-sol)
+- 2026-12-09 11:37 UTC, Codex (review: block): AC1, AC2, and both bundle registrations are present. The static review found that the required test would fail on valid aliases. No tests were run. (model: gpt-6.2-sol)
