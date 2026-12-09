@@ -21,6 +21,19 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'codex-audit'"));
 });
 
+test('wired CLI flags: stats --ui --once, route --task --json, and loop --fleet --json', () => {
+  const statsOut = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--ui', '--once'], { encoding: 'utf8' });
+  assert.ok(statsOut.includes('ADW Live Telemetry Dashboard'));
+
+  const routeOut = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'route', '--task', 'log_trim', '--json'], { encoding: 'utf8' });
+  const routeJson = JSON.parse(routeOut);
+  assert.equal(routeJson.tier, 'deterministic');
+
+  const loopOut = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'loop', '--fleet', '--json'], { encoding: 'utf8' });
+  const loopJson = JSON.parse(loopOut);
+  assert.ok(Array.isArray(loopJson.results));
+});
+
 test('renderStatsDashboardHtml renders stats JSON and loop ledger rows', () => {
   const html = renderStatsDashboardHtml({
     stats: { tokensSaved: 12000 },
