@@ -15,8 +15,12 @@ branch: feat/unified-command-registry
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-09
 reviewedBy: Codex
-reviewVerdict: block
+reviewVerdict: warn
 reviewModel: gpt-6.2-sol
+reviewSession: 01a25a99-9c6d-7971-b28a-3b66009d23b2
+reviewProvenance: codex-exec
+baseBranch: main
+reviewFingerprint: 9603df018e3613dbbf21599d29ccddd578a4504bd4b98736f93b2e24087a09e3
 ---
 # Unified Command Registry
 
@@ -56,3 +60,4 @@ None
 
 - 2026-12-09 11:36 UTC, Codex (review: block): The registry wiring is in place, but the help output directs users to a command the CLI rejects. Add a registry-to-dispatch parity check to catch this mismatch. (model: gpt-6.2-sol)
 - 2026-12-09 11:37 UTC, Codex (review: block): AC1, AC2, and both bundle registrations are present. The static review found that the required test would fail on valid aliases. No tests were run. (model: gpt-6.2-sol)
+- 2026-12-09 11:40 UTC, Codex (review: warn): AC1 and AC2 are satisfied statically, and both AC3 registration entries are present. The required test and bundle check were left to the caller. [reviewer: 01a25a99-9c6d-7971-b28a-3b66009d23b2] (model: gpt-6.2-sol)
