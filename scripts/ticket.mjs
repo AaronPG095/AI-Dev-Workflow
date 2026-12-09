@@ -188,6 +188,7 @@ const WORKFLOW_FILES = new Set([
   'scripts/lib/stats-lessons.mjs',
   'scripts/lib/eval-harness.mjs',
   'scripts/lib/codex-review.mjs',
+  'scripts/lib/command-registry.mjs',
   'scripts/lib/symbols-map.mjs',
   'scripts/lib/commands/codex-audit.mjs',
   'scripts/lib/commands/init.mjs',
