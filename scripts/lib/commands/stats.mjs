@@ -1,5 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { readLoopLedger } from '../roadmap-loop.mjs';
 
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
@@ -62,6 +64,18 @@ export async function stats(ctx) {
     }),
   );
   const hookCounts = hookBlocksByClient();
+  if (opts.ui) {
+    const ledger = readLoopLedger(join(repoRoot, '.git', 'adw-loop-ledger.jsonl'));
+    const summaryStats = perRepo.length === 1 ? perRepo[0] : { repos: perRepo };
+    const html = renderStatsDashboardHtml({ stats: summaryStats, ledger });
+    if (opts.once) {
+      console.log(html);
+      return;
+    }
+    const { url } = await startStatsDashboardServer({ stats: summaryStats, ledger, port: Number(opts.port) || 0 });
+    console.log(`ADW Telemetry Dashboard running at ${url}`);
+    return;
+  }
   const telemetry = hookCounts ? { hookBlocksByClient: hookCounts } : {};
   const codexStats = opts.codex
     ? {
@@ -298,4 +312,24 @@ export function renderStatsDashboardHtml({ stats = {}, ledger = [] } = {}) {
 <h2>Loop Ledger (${ledger.length})</h2>
 <table><thead><tr><th>Timestamp</th><th>Plan</th><th>Status</th><th>Reason</th></tr></thead><tbody>${rows}</tbody></table>
 </body></html>`;
+}
+
+/**
+ * Start a local HTTP server serving the ADW telemetry dashboard.
+ * @param {{ stats?: Record<string, any>, ledger?: Array<Record<string, any>>, port?: number }} [opts]
+ */
+export function startStatsDashboardServer({ stats = {}, ledger = [], port = 0 } = {}) {
+  const html = renderStatsDashboardHtml({ stats, ledger });
+  return new Promise((resolve, reject) => {
+    const server = createServer((_req, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(html);
+    });
+    server.on('error', reject);
+    server.listen(port, '127.0.0.1', () => {
+      const addr = server.address();
+      const actualPort = typeof addr === 'object' && addr ? addr.port : port;
+      resolve({ server, port: actualPort, url: `http://127.0.0.1:${actualPort}`, html });
+    });
+  });
 }

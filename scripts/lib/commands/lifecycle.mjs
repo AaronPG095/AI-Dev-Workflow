@@ -3,8 +3,9 @@ import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
 } from '../roadmap-sync.mjs';
 import {
-  selectRoadmapLoopQueue, runRoadmapLoop, readLoopLedger,
+  selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
 } from '../roadmap-loop.mjs';
+import { resolveOffloadTier } from '../offload-router.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
@@ -51,6 +52,19 @@ export function createCommands(deps) {
     console.log('Run the recursive-improve skill at slice, phase, milestone, or initiative scope.');
   },
   async route() {
+    if (opts.task) {
+      const decision = resolveOffloadTier({
+        task: opts.task,
+        privacy: opts.privacy || 'non_sensitive',
+        complexity: opts.complexity || 'low',
+      });
+      if (opts.json) {
+        console.log(JSON.stringify(decision, null, 2));
+      } else {
+        console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
+      }
+      return;
+    }
     const routeValueFlags = ['--client', '--role', '--file', '--task-name', '--reason'];
     for (const flag of routeValueFlags) {
       const positions = rest.flatMap((arg, index) => arg === flag ? [index] : []);
@@ -4517,6 +4531,28 @@ export function createCommands(deps) {
       const max = hasMax ? Number(opts.max) : null;
       if (max !== null && (!Number.isInteger(max) || max < 1)) fail('--max must be a positive integer');
 
+      if (opts.fleet) {
+        const fleetRes = await runFleetRoadmapLoop({
+          repoDirs: getKnownRepoDirs(),
+          maxPerRepo: max || 2,
+          run: Boolean(opts.run),
+          loopFn: async ({ repoRoot: dir, max: repoMax, run: doRun }) => ({
+            repoRoot: dir,
+            max: repoMax,
+            run: doRun,
+            status: existsSync(join(dir, 'docs/ROADMAP.md')) ? 'ready' : 'no-roadmap',
+          }),
+        });
+        if (opts.json) {
+          console.log(JSON.stringify(fleetRes, null, 2));
+        } else {
+          console.log(`Fleet loop (${fleetRes.totalRepos} repos, max ${fleetRes.maxPerRepo}/repo):`);
+          for (const item of fleetRes.results) {
+            console.log(`  ${item.repoRoot}: ${item.result.status}`);
+          }
+        }
+        return;
+      }
       const selectQueue = () => selectRoadmapLoopQueue(repoRoot, {
           roadmapText: readFileSync(roadmapPath, 'utf8'),
           catalog: scanPlansIncludingArchive(repoRoot),
