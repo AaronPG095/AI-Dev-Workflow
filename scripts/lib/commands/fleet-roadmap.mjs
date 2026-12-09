@@ -9,6 +9,7 @@ import { resolveOffloadTier } from '../offload-router.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
+import { COMMAND_GROUPS, SLASH_COMMANDS } from '../command-registry.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, runCodexExecReview } from '../codex-review.mjs';
 import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
@@ -22,33 +23,17 @@ export function createFleetRoadmap(deps, commands = {}) {
   } = deps;
   Object.assign(commands, {
   async help() {
-    const groups = {
-      Lifecycle: ['new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'handoff', 'takeover', 'status'],
-      'Review & Ship': ['pack', 'review', 'check', 'lint', 'pr', 'ship', 'merge', 'done'],
-      'Roadmap & Loop': ['roadmap', 'loop', 'improve', 'blueprint', 'ready', 'release', 'fleet', 'wave'],
-      'Diagnostics & Telemetry': ['help', 'eval', 'audit', 'codex-audit', 'stats', 'doctor', 'recall', 'map', 'hook', 'init'],
-    };
-    const slashCommands = [
-      '/adw-help — List all ADW CLI and slash commands',
-      '/adw-loop — Run roadmap/Codex loop (`adw loop`)',
-      '/adw-improve — Audit and assess next step (`adw improve`)',
-      '/adw-audit — Run Codex config/token audit (`adw audit`)',
-      '/adw-eval — Run skill/prompt eval harness (`adw eval`)',
-      '/adw-stats — Show telemetry & token savings (`adw stats`)',
-      '/adw-takeover — Get cold-start takeover brief (`adw takeover`)',
-      '/adw-quick-review — Run single-pass review (`quick-review`)',
-      '/adw-era — Blueprint next-era roadmap (`era-architect`)',
-    ];
+    const slashLines = SLASH_COMMANDS.map((s) => `/${s.name} — ${s.summary}`);
     if (opts.json) {
-      console.log(JSON.stringify({ groups, slashCommands }, null, 2));
+      console.log(JSON.stringify({ groups: COMMAND_GROUPS, slashCommands: slashLines }, null, 2));
       return;
     }
     console.log('ADW CLI Commands:');
-    for (const [group, cmds] of Object.entries(groups)) {
+    for (const [group, cmds] of Object.entries(COMMAND_GROUPS)) {
       console.log(`  ${group}: ${cmds.join(', ')}`);
     }
     console.log('\nADW Slash Commands:');
-    for (const s of slashCommands) {
+    for (const s of slashLines) {
       console.log(`  ${s}`);
     }
   },

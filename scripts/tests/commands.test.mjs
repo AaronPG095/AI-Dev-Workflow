@@ -11,6 +11,7 @@ import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 import { evaluateSkills } from '../lib/eval-harness.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
+import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS } from '../lib/command-registry.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
@@ -19,6 +20,23 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'loop'"));
   assert.ok(mcpSource.includes("'codex_audit'"));
   assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
+test('command-registry exports COMMAND_GROUPS, SLASH_COMMANDS, and KNOWN_COMMANDS', () => {
+  assert.ok(KNOWN_COMMANDS.has('help'));
+  assert.ok(KNOWN_COMMANDS.has('eval'));
+  assert.ok(SLASH_COMMANDS.some((s) => s.name === 'adw-help'));
+  assert.ok(Array.isArray(COMMAND_GROUPS.Lifecycle));
+  const allCmdSrc = ['plan-ops.mjs', 'review-ship.mjs', 'workspace-ops.mjs', 'fleet-roadmap.mjs']
+    .map((f) => readFileSync(join(scripts, 'lib/commands', f), 'utf8'))
+    .join('\n');
+  const aliases = new Set(['loop', 'audit']);
+  for (const cmd of KNOWN_COMMANDS) {
+    assert.ok(
+      aliases.has(cmd) || allCmdSrc.includes(`async ${cmd}()`) || allCmdSrc.includes(`async '${cmd}'()`),
+      `command-registry entry "${cmd}" must exist in command modules`,
+    );
+  }
 });
 
 test('adw help prints grouped CLI commands and /adw-* slash commands', () => {

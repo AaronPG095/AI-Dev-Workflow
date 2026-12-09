@@ -1,14 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { KNOWN_COMMANDS } from './command-registry.mjs';
 
-const DEFAULT_KNOWN_COMMANDS = new Set([
-  'new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'pack',
-  'review', 'check', 'pr', 'ship', 'merge', 'done', 'ci-done', 'status',
-  'handoff', 'route', 'codex-audit', 'audit', 'improve', 'loop', 'stats',
-  'recall', 'roadmap', 'eval', 'hook', 'sync', 'help', 'map', 'blueprint',
-  'ready', 'lint', 'overview', 'open', 'adr', 'lesson', 'release', 'archive',
-  'wt', 'doctor', 'takeover', 'exec', 'init', 'step'
-]);
+const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
 
 /**
  * Parse simple YAML frontmatter from a SKILL.md file.

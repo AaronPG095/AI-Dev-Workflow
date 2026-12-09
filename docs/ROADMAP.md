@@ -127,7 +127,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - **Goal:** Unified Command Surface & Golden-Task Evals.
 
 #### Phase 5: Unified Command Registry
-- [ ] Single command registry driving CLI dispatch, `adw help`, README sync, MCP, and slash skills
+- [x] Single command registry driving CLI dispatch, `adw help`, README sync, MCP, and slash skills — `docs/plans/ADW-Plan-Unified-Command-Registry-2026-12.plan.md`
 
 #### Phase 6: Generated `/adw-*` Plugin Package
 - [ ] Package generated `/adw-*` slash skills with `$ARGUMENTS` pass-through for cross-client install
