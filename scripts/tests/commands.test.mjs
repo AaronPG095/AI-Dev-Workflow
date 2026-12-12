@@ -187,6 +187,27 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   assert.equal(tasksJson.passed, 5);
 });
 
+test('verifyLoopGuardrails enforces CI, independent review, Stop-hook, and forbids --admin/-X ours', async () => {
+  const { verifyLoopGuardrails } = await import('../lib/roadmap-loop.mjs');
+  const ok = verifyLoopGuardrails({
+    mergeArgs: ['--squash', '--delete-branch'],
+    hasIndependentReview: true,
+    hasGreenCi: true,
+    stopHookPassed: true,
+  });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.violations, []);
+
+  const bad = verifyLoopGuardrails({
+    mergeArgs: ['--admin', '-X', 'ours'],
+    hasIndependentReview: false,
+    hasGreenCi: false,
+    stopHookPassed: false,
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.violations.length, 5);
+});
+
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
   const hookSource = readFileSync(join(scripts, 'hooks/adw-hook.mjs'), 'utf8');
   assert.ok(hookSource.includes('function resolveBranchScopedPlans('));

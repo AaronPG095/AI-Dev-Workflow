@@ -123,23 +123,20 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ## Active Milestone
 
 ### 2.2.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Unified Command Surface & Golden-Task Evals.
 
 #### Phase 5: Unified Command Registry
 - [x] Single command registry driving CLI dispatch, `adw help`, README sync, MCP, and slash skills — `docs/plans/ADW-Plan-Unified-Command-Registry-2026-12.plan.md`
 
 #### Phase 6: Generated `/adw-*` Plugin Package
-- [x] Package generated `/adw-*` slash skills with `$ARGUMENTS` pass-through for cross-client install
+- [x] Package generated `/adw-*` slash skills with `$ARGUMENTS` pass-through for cross-client install — `docs/plans/ADW-Plan-Generated-Slash-Plugin-Package-2026-12.plan.md`
 
 #### Phase 7: Golden-Task Evals
-- [ ] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs
-- [x] Golden-Task Evals — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
-
-## Upcoming Milestones
+- [x] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
 
 ### 3.0.0
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Autonomy with Deterministic Guardrails.
 
 #### Phase 8: Loop v2
