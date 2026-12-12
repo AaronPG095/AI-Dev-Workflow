@@ -129,6 +129,7 @@ export async function stats(ctx) {
     const s = perRepo[0];
     s.telemetry = computeMeaningfulTelemetry({
       mergedPrs: (s.reviews?.pass || 0) + (s.reviews?.warn || 0),
+      escapedDefects: (s.escapedDefects || []).length,
       reviewerBlocks: s.reviews?.block || 0,
       totalReviews: s.reviews?.total || 0,
       totalTokens: codexStats?.codex?.sessions?.totalTokens || 0,
@@ -236,6 +237,7 @@ export async function stats(ctx) {
     },
     telemetry: computeMeaningfulTelemetry({
       mergedPrs: reviewsPass + reviewsWarn,
+      escapedDefects: (allEscaped || []).length,
       reviewerBlocks: reviewsBlock,
       totalReviews: reviewsTotal,
     }),

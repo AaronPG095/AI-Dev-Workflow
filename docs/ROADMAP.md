@@ -140,7 +140,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
 
 #### Phase 8: Loop v2
-- [ ] Require green CI, independent `review --codex`, and `Stop`-hook gate; no `--admin` or `-X ours`
+- [x] Require green CI, independent `review --codex`, and `Stop`-hook gate; no `--admin` or `-X ours` — `docs/plans/ADW-Plan-Loop-v2-2026-12.plan.md`
 
 #### Phase 9: Executable Acceptance Criteria
 - [x] Bind plan acceptance criteria to executable `tick --verify-cmd` checks — `docs/plans/ADW-Plan-Executable-Acceptance-Criteria-2026-12.plan.md`
