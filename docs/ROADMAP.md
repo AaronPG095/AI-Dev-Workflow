@@ -123,7 +123,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 ## Active Milestone
 
 ### 3.0.0
-- **Status:** In Progress
+- **Status:** Shipped
 - **Goal:** Autonomy with Deterministic Guardrails.
 
 ### 2.2.0
@@ -143,10 +143,10 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [ ] Require green CI, independent `review --codex`, and `Stop`-hook gate; no `--admin` or `-X ours`
 
 #### Phase 9: Executable Acceptance Criteria
-- [ ] Bind plan acceptance criteria to executable `tick --verify-cmd` checks
+- [x] Bind plan acceptance criteria to executable `tick --verify-cmd` checks — `docs/plans/ADW-Plan-Executable-Acceptance-Criteria-2026-12.plan.md`
 
 #### Phase 10: Meaningful Telemetry
-- [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
+- [x] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR — `docs/plans/ADW-Plan-Meaningful-Telemetry-2026-12.plan.md`
 - [x] Loop v2 — `docs/plans/ADW-Plan-Loop-v2-2026-12.plan.md`
 - [x] Executable Acceptance Criteria — `docs/plans/ADW-Plan-Executable-Acceptance-Criteria-2026-12.plan.md`
 - [x] Meaningful Telemetry — `docs/plans/ADW-Plan-Meaningful-Telemetry-2026-12.plan.md`
