@@ -149,6 +149,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
 - [x] Loop v2 — `docs/plans/ADW-Plan-Loop-v2-2026-12.plan.md`
 - [x] Executable Acceptance Criteria — `docs/plans/ADW-Plan-Executable-Acceptance-Criteria-2026-12.plan.md`
+- [x] Meaningful Telemetry — `docs/plans/ADW-Plan-Meaningful-Telemetry-2026-12.plan.md`
 
 ---
 

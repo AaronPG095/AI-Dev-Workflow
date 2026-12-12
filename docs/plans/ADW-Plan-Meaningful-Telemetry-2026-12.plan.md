@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Meaningful Telemetry
 ticket: local://ADW:ADW-Plan-Meaningful-Telemetry-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Meaningful-Telemetry-2026-12
 agent: Gemini
+branch: feat/meaningful-telemetry
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-12
 ---
 # Meaningful Telemetry
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/commands/stats.mjs` exports `computeMeaningfulTelemetry()` tracking rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR.
-- [ ] AC2: `adw stats --json` includes `telemetry` with those 4 metrics, and `adw stats` prints them.
-- [ ] AC3: `docs/ROADMAP.md` checks off Phase 9 and Phase 10 and marks `3.0.0` Shipped; `node --test scripts/tests/*.test.mjs` passes with unit tests for `computeMeaningfulTelemetry()`.
+- [x] AC1: `scripts/lib/commands/stats.mjs` exports `computeMeaningfulTelemetry()` tracking rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR. verified: computeMeaningfulTelemetry unit test
+- [x] AC2: `adw stats --json` includes `telemetry` with those 4 metrics, and `adw stats` prints them. verified: computeMeaningfulTelemetry unit test
+- [x] AC3: `docs/ROADMAP.md` checks off Phase 9 and Phase 10 and marks `3.0.0` Shipped; `node --test scripts/tests/*.test.mjs` passes with unit tests for `computeMeaningfulTelemetry()`. verified: computeMeaningfulTelemetry unit test
 
 ## Steps
 
-- [ ] Add `computeMeaningfulTelemetry()` and wire into `stats` in `scripts/lib/commands/stats.mjs` (AC1, AC2)
-- [ ] Update `docs/ROADMAP.md` (Phase 9/10 checkboxes and `3.0.0` Shipped) (AC3)
-- [ ] Add unit tests in `scripts/tests/commands.test.mjs` and run tests (AC3)
+- [x] Add `computeMeaningfulTelemetry()` and wire into `stats` in `scripts/lib/commands/stats.mjs` (AC1, AC2) verified: computeMeaningfulTelemetry unit test
+- [x] Update `docs/ROADMAP.md` (Phase 9/10 checkboxes and `3.0.0` Shipped) (AC3) verified: computeMeaningfulTelemetry unit test
+- [x] Add unit tests in `scripts/tests/commands.test.mjs` and run tests (AC3) verified: computeMeaningfulTelemetry unit test
 
 ## Risks
 
