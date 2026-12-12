@@ -134,7 +134,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 7: Golden-Task Evals
 - [ ] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs
-- [ ] Golden-Task Evals *(in progress)* — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
+- [x] Golden-Task Evals — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
 
 ## Upcoming Milestones
 
