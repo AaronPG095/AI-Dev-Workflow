@@ -7,4 +7,4 @@ description: Run single-pass review (`quick-review`)
 
 Run single-pass review (`quick-review`)
 
-Run `node scripts/ticket.mjs pack $ARGUMENTS` and perform a single-pass review, then stamp with `node scripts/ticket.mjs review $ARGUMENTS`.
+Run `node scripts/ticket.mjs pack $ARGUMENTS` and perform a single-pass review, then stamp the selected plan with `node scripts/ticket.mjs review` using `--verdict` and `--summary`.
