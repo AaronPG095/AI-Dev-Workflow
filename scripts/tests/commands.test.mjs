@@ -228,7 +228,7 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
     () => {
       execFileSync(
         process.execPath,
-        [ticketCli, 'tick', planPath, '1', '--verify-cmd', 'node -e "process.stderr.write(\'FIXTURE_FAIL\'); process.exit(1)"'],
+        [ticketCli, 'tick', planPath, '1', '--verify-cmd', 'node -e "process.stderr.write(\'FIXTURE_\' + \'FAIL\'); process.exit(1)"'],
         { cwd: root, encoding: 'utf8', stdio: 'pipe' }
       );
     },
