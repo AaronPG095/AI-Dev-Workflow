@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Golden-Task Evals
-ticket:
-status: draft
+ticket: local://ADW:ADW-Plan-Golden-Task-Evals-2026-12
+status: planned
 priority: 
 state: 
 due: 
@@ -9,6 +9,8 @@ appetite:
 version: 
 impact: 
 dependsOn: 
+devTicketKey: ADW:ADW-Plan-Golden-Task-Evals-2026-12
+agent: Gemini
 ---
 # Golden-Task Evals
 
@@ -39,11 +41,11 @@ None
 
 ## Risks
 
-<Pre-mortem: Assume this shipped and broke in production a week later — what failed, and what test/guardrail mitigates it?>
+Task evals could be flaky if they depend on network or external repos; mitigate by using deterministic local fixtures and isolated temp directories.
 
 ## Out of scope
 
-<What this plan deliberately does not do.>
+LLM-judged evals or external API calls.
 
 ## Notes
 
