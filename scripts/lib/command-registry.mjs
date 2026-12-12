@@ -8,13 +8,37 @@ export const COMMAND_GROUPS = {
 export const SLASH_COMMANDS = [
   { name: 'adw-help', summary: 'List all ADW CLI and slash commands' },
   { name: 'adw-loop', summary: 'Run roadmap/Codex loop (`adw loop`)' },
-  { name: 'adw-improve', summary: 'Audit and assess next step (`adw improve`)' },
+  { name: 'adw-improve', summary: 'Audit and assess next step (`adw improve`)', instruction: 'Run `node scripts/ticket.mjs improve $ARGUMENTS` and follow `recursive-improve`.' },
   { name: 'adw-audit', summary: 'Run Codex config/token audit (`adw audit`)' },
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
-  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)' },
-  { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)' },
+  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` (passing any `--base` through to `review`) to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
+  { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
 ];
 
 export const KNOWN_COMMANDS = new Set(Object.values(COMMAND_GROUPS).flat());
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/**
+ * Generate mirrored `/adw-*` slash-command SKILL.md files with `$ARGUMENTS` pass-through.
+ * @param {{ rootDir: string }} opts
+ */
+export function generateSlashSkills({ rootDir }) {
+  const written = [];
+  for (const s of SLASH_COMMANDS) {
+    const cli = s.name.replace(/^adw-/, '');
+    const actionLine = s.instruction || `Run \`node scripts/ticket.mjs ${cli} $ARGUMENTS\`.`;
+    const content = `---\nname: ${s.name}\ndescription: ${s.summary}\n---\n\n# /${s.name}\n\n${s.summary}\n\n${actionLine}\n`;
+    for (const base of ['.agents/skills', '.claude/skills']) {
+      const dir = join(rootDir, base, s.name);
+      mkdirSync(dir, { recursive: true });
+      const target = join(dir, 'SKILL.md');
+      writeFileSync(target, content);
+      written.push(target);
+    }
+  }
+  return written;
+}

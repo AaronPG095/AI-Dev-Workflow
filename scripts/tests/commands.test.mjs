@@ -11,7 +11,7 @@ import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 import { evaluateSkills } from '../lib/eval-harness.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
-import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS } from '../lib/command-registry.mjs';
+import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS, generateSlashSkills } from '../lib/command-registry.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
@@ -20,6 +20,17 @@ test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   assert.ok(mcpSource.includes("'loop'"));
   assert.ok(mcpSource.includes("'codex_audit'"));
   assert.ok(mcpSource.includes("'codex-audit'"));
+});
+
+test('generateSlashSkills writes mirrored skills with $ARGUMENTS pass-through', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'slash-gen-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const written = generateSlashSkills({ rootDir: root });
+  assert.equal(written.length, SLASH_COMMANDS.length * 2);
+  const agentSkill = readFileSync(join(root, '.agents/skills/adw-help/SKILL.md'), 'utf8');
+  const claudeSkill = readFileSync(join(root, '.claude/skills/adw-help/SKILL.md'), 'utf8');
+  assert.equal(agentSkill, claudeSkill);
+  assert.ok(agentSkill.includes('$ARGUMENTS'));
 });
 
 test('command-registry exports COMMAND_GROUPS, SLASH_COMMANDS, and KNOWN_COMMANDS', () => {

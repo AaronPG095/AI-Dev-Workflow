@@ -1,8 +1,10 @@
 ---
 name: adw-improve
-description: Audit the repository and assess the highest-impact next step.
+description: Audit and assess next step (`adw improve`)
 ---
 
 # /adw-improve
 
-Run `node scripts/ticket.mjs improve` and follow the `recursive-improve` workflow.
+Audit and assess next step (`adw improve`)
+
+Run `node scripts/ticket.mjs improve $ARGUMENTS` and follow `recursive-improve`.

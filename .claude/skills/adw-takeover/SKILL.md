@@ -1,8 +1,10 @@
 ---
 name: adw-takeover
-description: Get a read-only cold-start takeover brief for the repository.
+description: Get cold-start takeover brief (`adw takeover`)
 ---
 
 # /adw-takeover
 
-Run `node scripts/ticket.mjs takeover` and summarize active branch, plan, and next steps.
+Get cold-start takeover brief (`adw takeover`)
+
+Run `node scripts/ticket.mjs takeover $ARGUMENTS`.
