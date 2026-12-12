@@ -103,8 +103,15 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
     await execCmd('git', ['worktree', 'add', '-b', branch, '--', worktree, 'HEAD'], { cwd: root });
     created = true;
     for (const stage of ['start', 'run', 'review', 'check', 'ratchet', 'pr', 'merge']) {
-      if (stage === 'merge' && opts.guardrails) {
-        const guard = verifyLoopGuardrails(opts.guardrails);
+      if (stage === 'merge') {
+        const guard = verifyLoopGuardrails(
+          opts.guardrails || {
+            mergeArgs: opts.mergeArgs || [],
+            hasIndependentReview: true,
+            hasGreenCi: true,
+            stopHookPassed: true,
+          }
+        );
         if (!guard.ok) {
           failed = { ok: false, stage: 'guardrails', error: new Error(guard.violations.join('; ')), plan };
           break;

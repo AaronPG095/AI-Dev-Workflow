@@ -122,6 +122,10 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ## Active Milestone
 
+### 3.0.0
+- **Status:** In Progress
+- **Goal:** Autonomy with Deterministic Guardrails.
+
 ### 2.2.0
 - **Status:** Shipped
 - **Goal:** Unified Command Surface & Golden-Task Evals.
@@ -147,6 +151,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 10: Meaningful Telemetry
 - [ ] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR
+- [x] Loop v2 — `docs/plans/ADW-Plan-Loop-v2-2026-12.plan.md`
 
 ---
 
