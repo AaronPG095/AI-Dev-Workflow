@@ -217,7 +217,7 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
 
   execFileSync(
     process.execPath,
-    [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(0)"`],
+    [ticketCli, 'tick', planPath, '1', '--verify-cmd', `"${process.execPath}" -e "process.exit(0)"`],
     { cwd: root, encoding: 'utf8' }
   );
   const afterPass = readFileSync(planPath, 'utf8');
@@ -228,11 +228,11 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
     () => {
       execFileSync(
         process.execPath,
-        [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
+        [ticketCli, 'tick', planPath, '1', '--verify-cmd', `"${process.execPath}" -e "process.exit(1)"`],
         { cwd: root, encoding: 'utf8', stdio: 'pipe' }
       );
     },
-    (err) => err?.status !== 0 && /verify-cmd|failed|exit/i.test(`${err?.stderr || ''}${err?.message || ''}`)
+    (err) => err?.status !== 0 && /verify-cmd|verification/i.test(String(err?.stderr || ''))
   );
   assert.equal(readFileSync(planPath, 'utf8'), afterPass);
 });

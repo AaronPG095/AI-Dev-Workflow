@@ -1,4 +1,3 @@
-import { execSync } from 'node:child_process';
 import { findCheckboxes } from '../markdown-plan.mjs';
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
