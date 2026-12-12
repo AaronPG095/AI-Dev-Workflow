@@ -7,4 +7,4 @@ description: Audit and assess next step (`adw improve`)
 
 Audit and assess next step (`adw improve`)
 
-Run `node scripts/ticket.mjs improve $ARGUMENTS`.
+Run `node scripts/ticket.mjs improve $ARGUMENTS` and follow `recursive-improve`.

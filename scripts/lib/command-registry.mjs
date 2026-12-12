@@ -8,12 +8,12 @@ export const COMMAND_GROUPS = {
 export const SLASH_COMMANDS = [
   { name: 'adw-help', summary: 'List all ADW CLI and slash commands' },
   { name: 'adw-loop', summary: 'Run roadmap/Codex loop (`adw loop`)' },
-  { name: 'adw-improve', summary: 'Audit and assess next step (`adw improve`)' },
+  { name: 'adw-improve', summary: 'Audit and assess next step (`adw improve`)', instruction: 'Run `node scripts/ticket.mjs improve $ARGUMENTS` and follow `recursive-improve`.' },
   { name: 'adw-audit', summary: 'Run Codex config/token audit (`adw audit`)' },
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
-  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
+  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` (passing any `--base` through to `review`) to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
 ];
 

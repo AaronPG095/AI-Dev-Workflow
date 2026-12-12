@@ -59,3 +59,4 @@ None
 - 2026-12-12 09:42 UTC, Codex (review: block): The generated review skill needs to pass the plan path from the review packet and specify the required reviewer identity. (model: gpt-6.2-sol)
 - 2026-12-12 09:43 UTC, Codex (review: block): AC1 generates all nine skills in both mirrors, but the review wrapper still needs to preserve plan identity and independent review. AC3 adds the requested test, and AC2’s runtime results remain unverified in this static review. (model: gpt-6.2-sol)
 - 2026-12-12 09:44 UTC, Codex (review: block): `/adw-quick-review` needs to preserve the requested diff base through review and record the independent reviewer’s verdict. (model: gpt-6.2-sol)
+- 2026-12-12 09:46 UTC, Codex (review: block): AC1 generates all nine skills in both mirrors, but review base forwarding and the improve workflow need fixes. AC3 adds the requested unit test, and AC2’s runtime checks remain unverified in this static review. (model: gpt-6.2-sol)
