@@ -785,29 +785,22 @@ export function createWorkspaceOps(deps, commands = {}) {
     const tasksMode = args.includes('--tasks');
     const lintMode = args.includes('--lint') || !tasksMode;
 
-    if (tasksMode) {
-      const taskReport = runTaskEvals({ rootDir: repoRoot });
-      if (json) {
-        console.log(JSON.stringify(taskReport, null, 2));
+    const taskReport = tasksMode ? runTaskEvals({ rootDir: repoRoot }) : null;
+    const lintReport = lintMode ? evaluateSkills({ rootDir: repoRoot, skillName }) : null;
+
+    if (json) {
+      if (taskReport && lintReport) {
+        console.log(JSON.stringify({ lint: lintReport, tasks: taskReport }, null, 2));
       } else {
-        console.log(formatTaskEvalReport(taskReport));
+        console.log(JSON.stringify(taskReport || lintReport, null, 2));
       }
-      if (taskReport.failed > 0) {
-        process.exitCode = 1;
-      }
-      if (!args.includes('--lint')) return;
+    } else {
+      if (taskReport) console.log(formatTaskEvalReport(taskReport));
+      if (lintReport) console.log(formatEvalReport(lintReport));
     }
 
-    if (lintMode) {
-      const report = evaluateSkills({ rootDir: repoRoot, skillName });
-      if (json) {
-        console.log(JSON.stringify(report, null, 2));
-      } else {
-        console.log(formatEvalReport(report));
-      }
-      if (report.failed > 0 || (strict && report.warned > 0)) {
-        process.exitCode = 1;
-      }
+    if ((taskReport && taskReport.failed > 0) || (lintReport && (lintReport.failed > 0 || (strict && lintReport.warned > 0)))) {
+      process.exitCode = 1;
     }
   },
 

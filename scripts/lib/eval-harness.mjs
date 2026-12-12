@@ -203,8 +203,8 @@ export const GOLDEN_TASKS = [
         { cwd: rootDir, encoding: 'utf8' }
       );
       const parsed = JSON.parse(routeOut);
-      if (!parsed.model) {
-        return { pass: false, detail: 'route --json missing model' };
+      if (parsed.client !== 'codex' || parsed.role !== 'planner' || !parsed.model) {
+        return { pass: false, detail: 'route --json unexpected response' };
       }
       return { pass: true, detail: `CLI replay passed (model=${parsed.model})` };
     },
