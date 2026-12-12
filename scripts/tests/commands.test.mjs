@@ -251,6 +251,11 @@ test('computeMeaningfulTelemetry computes rework, escaped defects, disagreement,
   assert.equal(t.escapedDefects, 1);
   assert.equal(t.reviewerDisagreementRate, 0.25);
   assert.equal(t.tokenCostPerMergedPr, 1000);
+
+  const statsJson = JSON.parse(execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--json'], { cwd: join(scripts, '..'), encoding: 'utf8' }));
+  assert.ok(statsJson.telemetry);
+  assert.equal(typeof statsJson.telemetry.reworkRate, 'number');
+  assert.equal(typeof statsJson.telemetry.tokenCostPerMergedPr, 'number');
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {

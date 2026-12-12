@@ -127,6 +127,12 @@ export async function stats(ctx) {
   
   if (perRepo.length === 1) {
     const s = perRepo[0];
+    s.telemetry = computeMeaningfulTelemetry({
+      mergedPrs: (s.reviews?.pass || 0) + (s.reviews?.warn || 0),
+      reviewerBlocks: s.reviews?.block || 0,
+      totalReviews: s.reviews?.total || 0,
+      totalTokens: codexStats?.codex?.sessions?.totalTokens || 0,
+    });
     if (opts.json) {
       return console.log(JSON.stringify({ ...s, ...telemetry, ...codexStats }, null, 2));
     }
