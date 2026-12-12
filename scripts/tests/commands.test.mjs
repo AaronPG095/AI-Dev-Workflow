@@ -8,7 +8,7 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
-import { evaluateSkills } from '../lib/eval-harness.mjs';
+import { evaluateSkills, runTaskEvals, formatTaskEvalReport } from '../lib/eval-harness.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
 import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS, generateSlashSkills } from '../lib/command-registry.mjs';
@@ -166,6 +166,25 @@ test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) =
   assert.equal(report.total, 2);
   assert.equal(report.passed, 1);
   assert.equal(report.failed, 1);
+});
+
+test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
+  const repoRootDir = join(scripts, '..');
+  const report = runTaskEvals({ rootDir: repoRootDir });
+  assert.equal(report.total, 5);
+  assert.equal(report.passed, 5);
+  assert.equal(report.failed, 0);
+  const text = formatTaskEvalReport(report);
+  assert.ok(text.includes('Task Eval: 5/5 passed, 0 failed'));
+
+  const ticketCli = join(scripts, 'ticket.mjs');
+  const defaultOut = execFileSync(process.execPath, [ticketCli, 'eval'], { cwd: repoRootDir, encoding: 'utf8' });
+  assert.ok(defaultOut.includes('Skill Eval:'));
+  const lintOut = execFileSync(process.execPath, [ticketCli, 'eval', '--lint'], { cwd: repoRootDir, encoding: 'utf8' });
+  assert.ok(lintOut.includes('Skill Eval:'));
+  const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
+  assert.equal(tasksJson.total, 5);
+  assert.equal(tasksJson.passed, 5);
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
