@@ -220,16 +220,21 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
     [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(0)"`],
     { cwd: root, encoding: 'utf8' }
   );
-  assert.ok(readFileSync(planPath, 'utf8').includes('- [x] AC1: passes'));
+  const afterPass = readFileSync(planPath, 'utf8');
+  assert.ok(afterPass.includes('- [x] AC1: passes'));
+  assert.ok(afterPass.includes('verified(cmd):'));
 
-  assert.throws(() => {
-    execFileSync(
-      process.execPath,
-      [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
-      { cwd: root, encoding: 'utf8', stdio: 'pipe' }
-    );
-  });
-  assert.ok(readFileSync(planPath, 'utf8').includes('- [ ] AC2: fails'));
+  assert.throws(
+    () => {
+      execFileSync(
+        process.execPath,
+        [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
+        { cwd: root, encoding: 'utf8', stdio: 'pipe' }
+      );
+    },
+    (err) => err?.status !== 0 && /verify-cmd|failed|exit/i.test(`${err?.stderr || ''}${err?.message || ''}`)
+  );
+  assert.equal(readFileSync(planPath, 'utf8'), afterPass);
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
