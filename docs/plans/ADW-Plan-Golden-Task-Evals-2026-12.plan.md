@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Golden-Task Evals
 ticket: local://ADW:ADW-Plan-Golden-Task-Evals-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Golden-Task-Evals-2026-12
 agent: Gemini
+branch: feat/golden-task-evals
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-12
 ---
 # Golden-Task Evals
 

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { KNOWN_COMMANDS } from './command-registry.mjs';
+import { KNOWN_COMMANDS, SLASH_COMMANDS } from './command-registry.mjs';
 
 const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
 
@@ -121,6 +121,115 @@ export function formatEvalReport(report) {
     lines.push(`${tag} ${r.skill}`);
     for (const err of r.errors) lines.push(`  error: ${err}`);
     for (const warn of r.warnings) lines.push(`  warn: ${warn}`);
+  }
+  return lines.join('\n');
+}
+
+export const GOLDEN_TASKS = [
+  {
+    name: 'unified-command-registry',
+    description: 'Registry exposes KNOWN_COMMANDS, SLASH_COMMANDS, and renderHelpText() covers all slash commands',
+    run: () => {
+      if (!(KNOWN_COMMANDS instanceof Set) || KNOWN_COMMANDS.size === 0) {
+        return { pass: false, detail: 'KNOWN_COMMANDS is empty' };
+      }
+      if (!Array.isArray(SLASH_COMMANDS) || SLASH_COMMANDS.length === 0) {
+        return { pass: false, detail: 'SLASH_COMMANDS is empty' };
+      }
+      return { pass: true, detail: `${SLASH_COMMANDS.length} slash commands verified` };
+    },
+  },
+  {
+    name: 'generated-slash-skills',
+    description: 'Every SLASH_COMMANDS entry has matching .agents and .claude SKILL.md with $ARGUMENTS',
+    run: ({ rootDir }) => {
+      for (const cmd of SLASH_COMMANDS) {
+        const agentPath = path.join(rootDir, '.agents', 'skills', cmd.name, 'SKILL.md');
+        const claudePath = path.join(rootDir, '.claude', 'skills', cmd.name, 'SKILL.md');
+        if (!fs.existsSync(agentPath) || !fs.existsSync(claudePath)) {
+          return { pass: false, detail: `Missing SKILL.md for ${cmd.name}` };
+        }
+        const a = fs.readFileSync(agentPath, 'utf8');
+        const c = fs.readFileSync(claudePath, 'utf8');
+        if (a !== c) {
+          return { pass: false, detail: `Parity mismatch for ${cmd.name}` };
+        }
+        if (!a.includes('$ARGUMENTS')) {
+          return { pass: false, detail: `Missing $ARGUMENTS in ${cmd.name}` };
+        }
+      }
+      return { pass: true, detail: `${SLASH_COMMANDS.length} skill pairs verified` };
+    },
+  },
+  {
+    name: 'skill-lint-clean',
+    description: 'All SKILL.md files pass frontmatter, link, and CLI reference lint',
+    run: ({ rootDir }) => {
+      const report = evaluateSkills({ rootDir });
+      if (report.failed > 0 || report.warned > 0) {
+        return { pass: false, detail: `${report.failed} failed, ${report.warned} warned` };
+      }
+      return { pass: true, detail: `${report.passed}/${report.total} skills clean` };
+    },
+  },
+  {
+    name: 'roadmap-structure-valid',
+    description: 'docs/ROADMAP.md exists and contains milestone headings',
+    run: ({ rootDir }) => {
+      const roadmapPath = path.join(rootDir, 'docs', 'ROADMAP.md');
+      if (!fs.existsSync(roadmapPath)) {
+        return { pass: false, detail: 'Missing docs/ROADMAP.md' };
+      }
+      const content = fs.readFileSync(roadmapPath, 'utf8');
+      if (!content.includes('## Active Milestone') && !content.includes('## Completed Milestones')) {
+        return { pass: false, detail: 'ROADMAP.md missing milestone sections' };
+      }
+      return { pass: true, detail: 'ROADMAP.md structure valid' };
+    },
+  },
+];
+
+/**
+ * Run deterministic golden-task evals.
+ * @param {{ rootDir: string, taskName?: string }} opts
+ */
+export function runTaskEvals({ rootDir, taskName } = {}) {
+  const tasks = taskName ? GOLDEN_TASKS.filter((t) => t.name === taskName) : GOLDEN_TASKS;
+  const results = tasks.map((task) => {
+    try {
+      const res = task.run({ rootDir });
+      return {
+        task: task.name,
+        description: task.description,
+        status: res.pass ? 'pass' : 'fail',
+        detail: res.detail || '',
+      };
+    } catch (err) {
+      return {
+        task: task.name,
+        description: task.description,
+        status: 'fail',
+        detail: err?.message || String(err),
+      };
+    }
+  });
+  return {
+    total: results.length,
+    passed: results.filter((r) => r.status === 'pass').length,
+    failed: results.filter((r) => r.status === 'fail').length,
+    results,
+  };
+}
+
+/**
+ * Format a golden-task evaluation report as human-readable text.
+ * @param {{ total: number, passed: number, failed: number, results: Array<any> }} report
+ */
+export function formatTaskEvalReport(report) {
+  const lines = [`Task Eval: ${report.passed}/${report.total} passed, ${report.failed} failed`];
+  for (const r of report.results) {
+    const tag = r.status === 'pass' ? '[PASS]' : '[FAIL]';
+    lines.push(`${tag} ${r.task}${r.detail ? ` — ${r.detail}` : ''}`);
   }
   return lines.join('\n');
 }

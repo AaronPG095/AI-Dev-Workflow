@@ -8,7 +8,7 @@ import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
-import { evaluateSkills } from '../lib/eval-harness.mjs';
+import { evaluateSkills, runTaskEvals, formatTaskEvalReport } from '../lib/eval-harness.mjs';
 import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
 import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS, generateSlashSkills } from '../lib/command-registry.mjs';
@@ -166,6 +166,15 @@ test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) =
   assert.equal(report.total, 2);
   assert.equal(report.passed, 1);
   assert.equal(report.failed, 1);
+});
+
+test('runTaskEvals executes golden tasks against repo root', () => {
+  const report = runTaskEvals({ rootDir: join(scripts, '..') });
+  assert.equal(report.total, 4);
+  assert.equal(report.passed, 4);
+  assert.equal(report.failed, 0);
+  const text = formatTaskEvalReport(report);
+  assert.ok(text.includes('Task Eval: 4/4 passed, 0 failed'));
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {

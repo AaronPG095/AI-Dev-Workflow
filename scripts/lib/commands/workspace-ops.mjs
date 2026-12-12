@@ -8,7 +8,7 @@ import {
 import { resolveOffloadTier } from '../offload-router.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
-import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
+import { evaluateSkills, formatEvalReport, runTaskEvals, formatTaskEvalReport } from '../eval-harness.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, runCodexExecReview } from '../codex-review.mjs';
 import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
@@ -782,14 +782,32 @@ export function createWorkspaceOps(deps, commands = {}) {
       : undefined;
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
-    const report = evaluateSkills({ rootDir: repoRoot, skillName });
-    if (json) {
-      console.log(JSON.stringify(report, null, 2));
-    } else {
-      console.log(formatEvalReport(report));
+    const tasksMode = args.includes('--tasks');
+    const lintMode = args.includes('--lint') || !tasksMode;
+
+    if (tasksMode) {
+      const taskReport = runTaskEvals({ rootDir: repoRoot });
+      if (json) {
+        console.log(JSON.stringify(taskReport, null, 2));
+      } else {
+        console.log(formatTaskEvalReport(taskReport));
+      }
+      if (taskReport.failed > 0) {
+        process.exitCode = 1;
+      }
+      if (!args.includes('--lint')) return;
     }
-    if (report.failed > 0 || (strict && report.warned > 0)) {
-      process.exitCode = 1;
+
+    if (lintMode) {
+      const report = evaluateSkills({ rootDir: repoRoot, skillName });
+      if (json) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(formatEvalReport(report));
+      }
+      if (report.failed > 0 || (strict && report.warned > 0)) {
+        process.exitCode = 1;
+      }
     }
   },
 
