@@ -168,13 +168,23 @@ test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) =
   assert.equal(report.failed, 1);
 });
 
-test('runTaskEvals executes golden tasks against repo root', () => {
-  const report = runTaskEvals({ rootDir: join(scripts, '..') });
-  assert.equal(report.total, 4);
-  assert.equal(report.passed, 4);
+test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
+  const repoRootDir = join(scripts, '..');
+  const report = runTaskEvals({ rootDir: repoRootDir });
+  assert.equal(report.total, 5);
+  assert.equal(report.passed, 5);
   assert.equal(report.failed, 0);
   const text = formatTaskEvalReport(report);
-  assert.ok(text.includes('Task Eval: 4/4 passed, 0 failed'));
+  assert.ok(text.includes('Task Eval: 5/5 passed, 0 failed'));
+
+  const ticketCli = join(scripts, 'ticket.mjs');
+  const defaultOut = execFileSync(process.execPath, [ticketCli, 'eval'], { cwd: repoRootDir, encoding: 'utf8' });
+  assert.ok(defaultOut.includes('Skill Eval:'));
+  const lintOut = execFileSync(process.execPath, [ticketCli, 'eval', '--lint'], { cwd: repoRootDir, encoding: 'utf8' });
+  assert.ok(lintOut.includes('Skill Eval:'));
+  const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
+  assert.equal(tasksJson.total, 5);
+  assert.equal(tasksJson.passed, 5);
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {

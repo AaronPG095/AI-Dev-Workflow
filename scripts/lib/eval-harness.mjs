@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { KNOWN_COMMANDS, SLASH_COMMANDS } from './command-registry.mjs';
 
 const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
@@ -185,6 +186,27 @@ export const GOLDEN_TASKS = [
         return { pass: false, detail: 'ROADMAP.md missing milestone sections' };
       }
       return { pass: true, detail: 'ROADMAP.md structure valid' };
+    },
+  },
+  {
+    name: 'cli-help-and-route-replay',
+    description: 'Replays CLI help and route --client codex --json scenarios',
+    run: ({ rootDir }) => {
+      const ticketPath = path.join(rootDir, 'scripts', 'ticket.mjs');
+      const helpOut = execFileSync(process.execPath, [ticketPath, 'help'], { cwd: rootDir, encoding: 'utf8' });
+      if (!helpOut.includes('/adw-help')) {
+        return { pass: false, detail: 'adw help output missing /adw-help' };
+      }
+      const routeOut = execFileSync(
+        process.execPath,
+        [ticketPath, 'route', '--client', 'codex', '--role', 'planner', '--json'],
+        { cwd: rootDir, encoding: 'utf8' }
+      );
+      const parsed = JSON.parse(routeOut);
+      if (!parsed.model) {
+        return { pass: false, detail: 'route --json missing model' };
+      }
+      return { pass: true, detail: `CLI replay passed (model=${parsed.model})` };
     },
   },
 ];
