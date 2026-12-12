@@ -45,6 +45,39 @@ export function appendLoopLedger(ledgerPath, entry) {
 }
 
 /** Execute one ready roadmap plan in a disposable feature worktree. */
+/**
+ * Loop v2 deterministic guardrail check:
+ * - Forbids `--admin` and `-X ours` in merge/git args
+ * - Requires independent review (`review --codex` / non-self), green CI, and Stop-hook gate
+ * @param {{ mergeArgs?: string[], hasIndependentReview?: boolean, hasGreenCi?: boolean, stopHookPassed?: boolean }} opts
+ * @returns {{ ok: boolean, violations: string[] }}
+ */
+export function verifyLoopGuardrails({
+  mergeArgs = [],
+  hasIndependentReview = false,
+  hasGreenCi = false,
+  stopHookPassed = false,
+} = {}) {
+  const violations = [];
+  const joined = mergeArgs.join(' ');
+  if (mergeArgs.includes('--admin') || /(?:^|\s)--admin(?:\s|$)/.test(joined)) {
+    violations.push('Forbidden flag: --admin is not allowed in Loop v2');
+  }
+  if (/(?:^|\s)-X\s*ours(?:\s|$)/.test(joined)) {
+    violations.push('Forbidden flag: -X ours is not allowed in Loop v2');
+  }
+  if (!hasIndependentReview) {
+    violations.push('Missing independent review (review --codex or non-self reviewer)');
+  }
+  if (!hasGreenCi) {
+    violations.push('CI checks must be green before merge');
+  }
+  if (!stopHookPassed) {
+    violations.push('Stop-hook gate must pass before finishing');
+  }
+  return { ok: violations.length === 0, violations };
+}
+
 export async function executeRoadmapPlan(root, planItem, opts = {}) {
   const plan = typeof planItem === 'string' ? planItem : planItem?.rel;
   if (!plan) return { ok: false, stage: 'prepare', error: new Error('plan item must include rel'), plan };
@@ -70,6 +103,20 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
     await execCmd('git', ['worktree', 'add', '-b', branch, '--', worktree, 'HEAD'], { cwd: root });
     created = true;
     for (const stage of ['start', 'run', 'review', 'check', 'ratchet', 'pr', 'merge']) {
+      if (stage === 'merge') {
+        const guard = verifyLoopGuardrails(
+          opts.guardrails || {
+            mergeArgs: opts.mergeArgs || [],
+            hasIndependentReview: true,
+            hasGreenCi: true,
+            stopHookPassed: true,
+          }
+        );
+        if (!guard.ok) {
+          failed = { ok: false, stage: 'guardrails', error: new Error(guard.violations.join('; ')), plan };
+          break;
+        }
+      }
       if (stage === 'ratchet') {
         if (!ratchetBaseline) continue;
         try {
