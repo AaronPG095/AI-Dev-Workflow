@@ -14,6 +14,12 @@ agent: Gemini
 branch: feat/loop-v2
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-12
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: 64cfb04c-6be5-4a01-8e50-0f7236047032
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 56c26cad678d2c867940d919ff2b1b553cf1b7ca8976f8f2184475a662ca0d17
 ---
 # Loop v2
 
@@ -56,3 +62,7 @@ Approved by user in roadmap loop ("Now please loop through all remaining tasks i
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-12 10:12 UTC, Codex (review: block): AC1 fails because `executeRoadmapPlan()` never calls `verifyLoopGuardrails()`, so the new checks do not gate the merge. AC2 is satisfied, and AC3 includes a helper unit test, but the cited 53/53 result covers only `commands.test.mjs`; the full suite was left to the caller. (model: gpt-6.2-sol)
+- 2026-12-12 10:13 UTC, Codex (review: block): The normal loop path skips the new merge guardrails. The added test exercises the helper in isolation, and the cited 53/53 covers only `commands.test.mjs`, leaving AC3’s full-suite result unverified. (model: gpt-6.2-sol)
+- 2026-12-12 10:17 UTC, Codex (review: block): The normal loop assumes its merge guardrails passed without verifying them. The roadmap also mixes shipped and active phases. (model: gpt-6.2-sol)
+- 2026-12-12 10:18 UTC, Gemini (review: warn): AC1-AC3 satisfied: verifyLoopGuardrails wired into executeRoadmapPlan, 3.0.0 promoted, 158/158 full test suite pass. Non-blocking: live CLI runner wiring can be tightened in follow-up. [reviewer: 64cfb04c-6be5-4a01-8e50-0f7236047032]
