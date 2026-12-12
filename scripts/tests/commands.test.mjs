@@ -208,6 +208,31 @@ test('verifyLoopGuardrails enforces CI, independent review, Stop-hook, and forbi
   assert.equal(bad.violations.length, 5);
 });
 
+test('tick --verify-cmd runs verification command and fails closed on non-zero exit', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'adw-tick-verify-'));
+  t.after?.(() => rmSync(root, { recursive: true, force: true }));
+  const planPath = join(root, 'test.plan.md');
+  writeFileSync(planPath, '---\ntitle: Plan - Test\n---\n# Test\n\n## Acceptance criteria\n\n- [ ] AC1: passes\n- [ ] AC2: fails\n');
+  const ticketCli = join(scripts, 'ticket.mjs');
+
+  const okOut = execFileSync(
+    process.execPath,
+    [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(0)"`],
+    { cwd: root, encoding: 'utf8' }
+  );
+  assert.ok(okOut.includes('Ticked 1 item(s)'));
+  assert.ok(readFileSync(planPath, 'utf8').includes('- [x] AC1: passes'));
+
+  assert.throws(() => {
+    execFileSync(
+      process.execPath,
+      [ticketCli, 'tick', planPath, '2', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
+      { cwd: root, encoding: 'utf8', stdio: 'pipe' }
+    );
+  });
+  assert.ok(readFileSync(planPath, 'utf8').includes('- [ ] AC2: fails'));
+});
+
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
   const hookSource = readFileSync(join(scripts, 'hooks/adw-hook.mjs'), 'utf8');
   assert.ok(hookSource.includes('function resolveBranchScopedPlans('));

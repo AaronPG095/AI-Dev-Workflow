@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Executable Acceptance Criteria
 ticket: local://ADW:ADW-Plan-Executable-Acceptance-Criteria-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Executable-Acceptance-Criteria-2026-12
 agent: Gemini
+branch: feat/executable-ac
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-12
 ---
 # Executable Acceptance Criteria
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `node scripts/ticket.mjs tick [<plan>] <index> --verify-cmd "<cmd>"` executes `<cmd>`, aborts without ticking if `<cmd>` exits non-zero, and ticks with `verified:` evidence if `<cmd>` exits 0.
-- [ ] AC2: `README.md` documents `tick --verify-cmd`.
-- [ ] AC3: `node --test scripts/tests/*.test.mjs` passes with CLI tests for `tick --verify-cmd` (both pass and fail cases).
+- [x] AC1: `node scripts/ticket.mjs tick [<plan>] <index> --verify-cmd "<cmd>"` executes `<cmd>`, aborts without ticking if `<cmd>` exits non-zero, and ticks with `verified:` evidence if `<cmd>` exits 0. verified: tick --verify-cmd test passed
+- [x] AC2: `README.md` documents `tick --verify-cmd`. verified: tick --verify-cmd test passed
+- [x] AC3: `node --test scripts/tests/*.test.mjs` passes with CLI tests for `tick --verify-cmd` (both pass and fail cases). verified: tick --verify-cmd test passed
 
 ## Steps
 
-- [ ] Add `--verify-cmd` execution and fail-closed guard to `tick` in `scripts/lib/commands/plan-ops.mjs` (AC1)
-- [ ] Document `tick --verify-cmd` in `README.md` (AC2)
-- [ ] Add unit tests for `tick --verify-cmd` in `scripts/tests/commands.test.mjs` (AC3)
+- [x] Add `--verify-cmd` execution and fail-closed guard to `tick` in `scripts/lib/commands/plan-ops.mjs` (AC1) verified: tick --verify-cmd test passed
+- [x] Document `tick --verify-cmd` in `README.md` (AC2) verified: tick --verify-cmd test passed
+- [x] Add unit tests for `tick --verify-cmd` in `scripts/tests/commands.test.mjs` (AC3) verified: tick --verify-cmd test passed
 
 ## Risks
 

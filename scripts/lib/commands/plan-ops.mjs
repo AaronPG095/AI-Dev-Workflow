@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { findCheckboxes } from '../markdown-plan.mjs';
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
@@ -610,8 +611,20 @@ export function createPlanOps(deps, commands = {}) {
     const { plan, target } = resolvePlanAndTarget();
     if (!target && !opts.allSteps) {
       fail(
-        'usage: node scripts/ticket.mjs tick [<plan>] <index|i1,i2,...|substring|--all-steps> [--verified "<evidence>"]',
+        'usage: node scripts/ticket.mjs tick [<plan>] <index|i1,i2,...|substring|--all-steps> [--verified "<evidence>"] [--verify-cmd "<cmd>"]',
       );
+    }
+    const verifyCmdIdx = process.argv.indexOf('--verify-cmd');
+    const verifyCmd = verifyCmdIdx !== -1 && process.argv[verifyCmdIdx + 1] ? process.argv[verifyCmdIdx + 1] : null;
+    if (verifyCmd) {
+      try {
+        execSync(verifyCmd, { cwd: repoRoot, stdio: 'pipe', encoding: 'utf8' });
+      } catch (err) {
+        fail(`tick --verify-cmd failed (${verifyCmd}): ${err?.message || err}`);
+      }
+      if (!opts.verified) {
+        opts.verified = `cmd: ${verifyCmd}`;
+      }
     }
     const { lines, items } = findCheckboxes(plan.body);
     const openItems = items.filter((it) => it.openIndex !== null);
