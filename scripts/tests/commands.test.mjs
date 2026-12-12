@@ -237,6 +237,27 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
   assert.equal(readFileSync(planPath, 'utf8'), afterPass);
 });
 
+test('computeMeaningfulTelemetry computes rework, escaped defects, disagreement, and tokens/PR', async () => {
+  const { computeMeaningfulTelemetry } = await import('../lib/commands/stats.mjs');
+  const t = computeMeaningfulTelemetry({
+    mergedPrs: 4,
+    reworkCommits: 2,
+    escapedDefects: 1,
+    reviewerBlocks: 2,
+    totalReviews: 8,
+    totalTokens: 4000,
+  });
+  assert.equal(t.reworkRate, 0.5);
+  assert.equal(t.escapedDefects, 1);
+  assert.equal(t.reviewerDisagreementRate, 0.25);
+  assert.equal(t.tokenCostPerMergedPr, 1000);
+
+  const statsJson = JSON.parse(execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--json'], { cwd: join(scripts, '..'), encoding: 'utf8' }));
+  assert.ok(statsJson.telemetry);
+  assert.equal(typeof statsJson.telemetry.reworkRate, 'number');
+  assert.equal(typeof statsJson.telemetry.tokenCostPerMergedPr, 'number');
+});
+
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
   const hookSource = readFileSync(join(scripts, 'hooks/adw-hook.mjs'), 'utf8');
   assert.ok(hookSource.includes('function resolveBranchScopedPlans('));

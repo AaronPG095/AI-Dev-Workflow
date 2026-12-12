@@ -3,6 +3,29 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { readLoopLedger } from '../roadmap-loop.mjs';
 
+/**
+ * Compute meaningful engineering telemetry per merged PR.
+ * @param {{ mergedPrs?: number, reworkCommits?: number, escapedDefects?: number, reviewerBlocks?: number, totalReviews?: number, totalTokens?: number }} opts
+ */
+export function computeMeaningfulTelemetry({
+  mergedPrs = 0,
+  reworkCommits = 0,
+  escapedDefects = 0,
+  reviewerBlocks = 0,
+  totalReviews = 0,
+  totalTokens = 0,
+} = {}) {
+  const prs = Math.max(0, Number(mergedPrs) || 0);
+  const reviews = Math.max(0, Number(totalReviews) || 0);
+  return {
+    mergedPrs: prs,
+    reworkRate: prs > 0 ? Number((reworkCommits / prs).toFixed(2)) : 0,
+    escapedDefects: Number(escapedDefects) || 0,
+    reviewerDisagreementRate: reviews > 0 ? Number((reviewerBlocks / reviews).toFixed(2)) : 0,
+    tokenCostPerMergedPr: prs > 0 ? Math.round(totalTokens / prs) : 0,
+  };
+}
+
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
     ? `=== Fleet Workflow Stats (${s.repoCount} repos, window: ${s.days || 'all'}d) ===`
@@ -27,6 +50,12 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
     `Cycle time:      ${ct.sampleSize ? `median ${ct.median}d, p90 ${ct.p90}d (n=${ct.sampleSize})` : 'n/a'}`,
   );
   const rv = s.reviews;
+  if (s.telemetry) {
+    const t = s.telemetry;
+    console.log(
+      `Telemetry:       rework=${t.reworkRate}/PR, escapedDefects=${t.escapedDefects}, disagreement=${t.reviewerDisagreementRate}, tokens/PR=${t.tokenCostPerMergedPr}`,
+    );
+  }
   console.log(
     `Reviews:         ${rv.total} total (pass ${rv.passRate}%, warn ${rv.warnRate}%, block ${rv.blockRate}%, self-review ${rv.selfReviewRate}%)`,
   );
@@ -98,6 +127,13 @@ export async function stats(ctx) {
   
   if (perRepo.length === 1) {
     const s = perRepo[0];
+    s.telemetry = computeMeaningfulTelemetry({
+      mergedPrs: (s.reviews?.pass || 0) + (s.reviews?.warn || 0),
+      escapedDefects: (s.escapedDefects || []).length,
+      reviewerBlocks: s.reviews?.block || 0,
+      totalReviews: s.reviews?.total || 0,
+      totalTokens: codexStats?.codex?.sessions?.totalTokens || 0,
+    });
     if (opts.json) {
       return console.log(JSON.stringify({ ...s, ...telemetry, ...codexStats }, null, 2));
     }
@@ -199,6 +235,12 @@ export async function stats(ctx) {
       blockRate: reviewsTotal ? round1((reviewsBlock / reviewsTotal) * 100) : 0,
       selfReviewRate: reviewsTotal ? round1((selfReviews / reviewsTotal) * 100) : 0,
     },
+    telemetry: computeMeaningfulTelemetry({
+      mergedPrs: reviewsPass + reviewsWarn,
+      escapedDefects: (allEscaped || []).length,
+      reviewerBlocks: reviewsBlock,
+      totalReviews: reviewsTotal,
+    }),
     checkboxes: {
       total: cbTotal,
       checked: cbChecked,
