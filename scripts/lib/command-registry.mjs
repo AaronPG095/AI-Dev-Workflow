@@ -13,7 +13,7 @@ export const SLASH_COMMANDS = [
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
-  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Run `node scripts/ticket.mjs pack $ARGUMENTS` and perform a single-pass review, then stamp with `node scripts/ticket.mjs review <plan> --agent <client> --reviewer-id <id> --verdict <pass|warn|block> --summary "<findings>"`.' },
+  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Run `node scripts/ticket.mjs pack $ARGUMENTS` and delegate to an independent reviewer, or run `node scripts/ticket.mjs review <plan-from-pack> --codex`.' },
   { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
 ];
 
