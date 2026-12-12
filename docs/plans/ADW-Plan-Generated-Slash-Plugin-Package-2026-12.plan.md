@@ -54,3 +54,4 @@ None
 ## Progress log
 
 - 2026-12-09 11:44 UTC, Codex (review: block): The generator writes both mirrors, but two generated skills invoke nonexistent CLI commands and invalidate the recorded eval result. (model: gpt-6.2-sol)
+- 2026-12-12 09:39 UTC, Codex (review: block): The generator creates both mirrors for all nine commands, and the unit test checks the output count and `/adw-help` parity. The review wrapper can stamp the wrong plan, and AC2’s runtime results were not independently verified in this static review. (model: gpt-6.2-sol)
