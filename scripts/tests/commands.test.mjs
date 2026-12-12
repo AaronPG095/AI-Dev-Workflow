@@ -232,7 +232,7 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
         { cwd: root, encoding: 'utf8', stdio: 'pipe' }
       );
     },
-    (err) => err?.status !== 0 && /verify-cmd|verification/i.test(String(err?.stderr || ''))
+    (err) => err?.status !== 0 && /verify command failed/i.test(String(err?.stderr || ''))
   );
   assert.equal(readFileSync(planPath, 'utf8'), afterPass);
 });
