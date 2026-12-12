@@ -13,8 +13,8 @@ export const SLASH_COMMANDS = [
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
-  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)' },
-  { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)' },
+  { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Run `node scripts/ticket.mjs pack $ARGUMENTS` and perform a single-pass review, then stamp with `node scripts/ticket.mjs review`.' },
+  { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
 ];
 
 export const KNOWN_COMMANDS = new Set(Object.values(COMMAND_GROUPS).flat());
@@ -30,7 +30,8 @@ export function generateSlashSkills({ rootDir }) {
   const written = [];
   for (const s of SLASH_COMMANDS) {
     const cli = s.name.replace(/^adw-/, '');
-    const content = `---\nname: ${s.name}\ndescription: ${s.summary}\n---\n\n# /${s.name}\n\n${s.summary}\n\nRun \`node scripts/ticket.mjs ${cli} $ARGUMENTS\`.\n`;
+    const actionLine = s.instruction || `Run \`node scripts/ticket.mjs ${cli} $ARGUMENTS\`.`;
+    const content = `---\nname: ${s.name}\ndescription: ${s.summary}\n---\n\n# /${s.name}\n\n${s.summary}\n\n${actionLine}\n`;
     for (const base of ['.agents/skills', '.claude/skills']) {
       const dir = join(rootDir, base, s.name);
       mkdirSync(dir, { recursive: true });

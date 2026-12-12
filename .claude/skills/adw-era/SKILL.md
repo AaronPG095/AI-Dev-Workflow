@@ -7,4 +7,4 @@ description: Blueprint next-era roadmap (`era-architect`)
 
 Blueprint next-era roadmap (`era-architect`)
 
-Run `node scripts/ticket.mjs era $ARGUMENTS`.
+Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.
