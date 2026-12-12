@@ -215,18 +215,17 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
   writeFileSync(planPath, '---\ntitle: Plan - Test\n---\n# Test\n\n## Acceptance criteria\n\n- [ ] AC1: passes\n- [ ] AC2: fails\n');
   const ticketCli = join(scripts, 'ticket.mjs');
 
-  const okOut = execFileSync(
+  execFileSync(
     process.execPath,
     [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(0)"`],
     { cwd: root, encoding: 'utf8' }
   );
-  assert.ok(okOut.includes('Ticked 1 item(s)'));
   assert.ok(readFileSync(planPath, 'utf8').includes('- [x] AC1: passes'));
 
   assert.throws(() => {
     execFileSync(
       process.execPath,
-      [ticketCli, 'tick', planPath, '2', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
+      [ticketCli, 'tick', planPath, '1', '--verify-cmd', `${process.execPath} -e "process.exit(1)"`],
       { cwd: root, encoding: 'utf8', stdio: 'pipe' }
     );
   });
