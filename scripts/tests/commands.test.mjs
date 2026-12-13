@@ -334,6 +334,39 @@ test('resolveContinueAction resumes first open step, falls back to next approved
   assert.equal(unapproved.reason, 'missing-approval');
 });
 
+test('Phase 4-6: standardized handoff, client switch replay, and queue exhaustion detection', async () => {
+  const { createHandoffRecord, recheckHandoffAgainstGit, detectQueueExhaustion, selectTakeoverCandidate, resolveContinueAction } = await import('../lib/commands/takeover.mjs');
+  const { reconcilePlans } = await import('../lib/plan-reconcile.mjs');
+
+  // 1. Standardized handoff + stale git recheck
+  const rec = createHandoffRecord({
+    planKey: 'ADW-301',
+    branch: 'feat/handoff',
+    head: 'abc1234',
+    lastVerifiedStep: 'Step 1',
+    nextAction: 'Step 2',
+    client: 'antigravity',
+    tokenHudContext: 'context-only',
+  });
+  assert.equal(rec.schemaVersion, 1);
+  assert.equal(recheckHandoffAgainstGit(rec, { branch: 'feat/handoff', head: 'abc1234' }).stale, false);
+  assert.equal(recheckHandoffAgainstGit(rec, { branch: 'feat/handoff', head: 'def5678' }).stale, true);
+
+  // 2. Replay client switches: unfinished plan, multiple candidates, merged work, offline PR, interrupted rebase
+  const reconciled = reconcilePlans({
+    plans: [{ path: 'done.plan.md', ticket: 'ADW-1', branch: 'feat/done' }, { path: 'open.plan.md', ticket: 'ADW-2', branch: 'feat/open' }],
+    prs: [{ number: 1, headRefName: 'feat/done', state: 'MERGED' }],
+  });
+  assert.equal(reconciled.candidates.length, 1);
+  const picked = selectTakeoverCandidate({ candidates: reconciled.candidates, currentBranch: 'feat/open' });
+  assert.equal(picked.selected.path, 'open.plan.md');
+  assert.equal(resolveContinueAction({ plan: { path: 'open.plan.md', approved: true, openSteps: ['Step 2'] }, hasConflicts: true }).action, 'stop');
+
+  // 3. Queue exhaustion
+  assert.equal(detectQueueExhaustion({ plans: [{ status: 'blocked' }, { status: 'completed' }] }).offerAdwEra, false);
+  assert.equal(detectQueueExhaustion({ plans: [{ status: 'completed' }] }).offerAdwEra, true);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

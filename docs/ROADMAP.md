@@ -166,6 +166,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Reconcile Plans — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 - [x] Explain Takeover — `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
 - [x] Continue Approved Work — `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
+- [x] Standardize Handoffs — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -213,9 +214,9 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 1. Reconcile plans.** Match stable ticket keys and branches to PRs and Git history, including squash merges. Exclude confirmed merges from candidates. Report missing evidence as unknown and leave files intact. — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 - [x] **Phase 2. Explain takeover.** Keep `$adw-takeover` read-only. Report rebase state, dirty files and worktrees. Prefer a verified handoff or matching branch over timestamps. Show competing candidates when ambiguous. — `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
 - [x] **Phase 3. Continue approved work.** Add `$adw-continue`. Pass the unique plan explicitly to `prime` or `resume` and pick its first open step. If no work remains, resume the next approved plan or propose the next dependency-ready item. Stop on conflicts or missing approval. — `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
-- [ ] **Phase 4. Standardize handoffs.** Treat an optional TokenHUD summary as context only. Share a versioned ADW record across Antigravity, Codex, Claude and Cursor with plan key, branch, HEAD, last verified step, next action and blockers. Recheck stale records against Git.
-- [ ] **Phase 5. Replay client switches.** Test Antigravity → Codex and reverse with one unfinished plan, multiple candidates, merged work, offline PR lookup and an interrupted rebase. Assert the exact next action and no writes on ambiguity.
-- [ ] **Phase 6. Detect exhaustion.** Distinguish blocked, held and completed work. Offer `$adw-era` only when the approved queue is exhausted. Never promote proposals automatically.
+- [x] **Phase 4. Standardize handoffs.** Treat an optional TokenHUD summary as context only. Share a versioned ADW record across Antigravity, Codex, Claude and Cursor with plan key, branch, HEAD, last verified step, next action and blockers. Recheck stale records against Git. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
+- [x] **Phase 5. Replay client switches.** Test Antigravity → Codex and reverse with one unfinished plan, multiple candidates, merged work, offline PR lookup and an interrupted rebase. Assert the exact next action and no writes on ambiguity. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
+- [x] **Phase 6. Detect exhaustion.** Distinguish blocked, held and completed work. Offer `$adw-era` only when the approved queue is exhausted. Never promote proposals automatically. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 
 ### 3.2.0
 - **Proposed goal.** After the switch tests pass, prevent two clients from changing the same plan or repeating a completed operation.

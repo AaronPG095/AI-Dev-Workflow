@@ -50,6 +50,75 @@ export function resolveContinueAction({
   return { action: 'stop', reason: 'no-approved-work' };
 }
 
+/**
+ * Create a versioned ADW handoff record shared across Antigravity, Codex, Claude, and Cursor.
+ */
+export function createHandoffRecord({
+  planKey,
+  branch,
+  head,
+  lastVerifiedStep = null,
+  nextAction = '',
+  blockers = [],
+  client = 'codex',
+  tokenHudContext = null,
+} = {}) {
+  return {
+    schemaVersion: 1,
+    client,
+    planKey: String(planKey || ''),
+    branch: String(branch || ''),
+    head: String(head || ''),
+    lastVerifiedStep,
+    nextAction: String(nextAction || ''),
+    blockers: Array.isArray(blockers) ? blockers : [],
+    ...(tokenHudContext ? { tokenHudContext } : {}),
+    createdAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Recheck a handoff record against current Git branch and HEAD.
+ */
+export function recheckHandoffAgainstGit(record, { branch = '', head = '' } = {}) {
+  if (!record || typeof record !== 'object') {
+    return { valid: false, stale: true, reason: 'missing-record' };
+  }
+  const staleBranch = Boolean(record.branch && branch && record.branch !== branch);
+  const staleHead = Boolean(record.head && head && record.head !== head);
+  if (staleBranch || staleHead) {
+    return {
+      valid: false,
+      stale: true,
+      reason: staleBranch ? 'branch-mismatch' : 'head-mismatch',
+    };
+  }
+  return { valid: true, stale: false, reason: 'ok' };
+}
+
+/**
+ * Detect queue exhaustion: distinguish blocked, held, and completed work.
+ * Offer `$adw-era` only when the approved queue is exhausted.
+ */
+export function detectQueueExhaustion({ plans = [] } = {}) {
+  const blocked = plans.filter((p) => p.status === 'blocked');
+  const held = plans.filter((p) => p.status === 'held');
+  const completed = plans.filter((p) => p.status === 'completed' || p.status === 'merged');
+  const active = plans.filter((p) => p.status === 'approved' || p.status === 'in-progress');
+  const exhausted = active.length === 0 && blocked.length === 0 && held.length === 0;
+  return {
+    exhausted,
+    offerAdwEra: exhausted,
+    autoPromote: false,
+    counts: {
+      active: active.length,
+      blocked: blocked.length,
+      held: held.length,
+      completed: completed.length,
+    },
+  };
+}
+
 export async function takeover(ctx) {
   const { git, allPlans, architectureBlueprints, section, execFileSync, repoRoot } = ctx;
   const branch = git(['symbolic-ref', '--short', 'HEAD'], { allowFail: true }) || '(detached)';
