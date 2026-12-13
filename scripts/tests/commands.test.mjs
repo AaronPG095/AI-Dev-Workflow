@@ -274,6 +274,14 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   assert.equal(tasksJson.passed, 6);
 });
 
+test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
+  const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
+  assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
+  assert.equal(evaluateResponseStyle('Sure! Here is the result.').ok, false);
+  assert.equal(evaluateResponseStyle('Updated scripts/lib/eval-harness.mjs directly.').ok, false);
+  assert.equal(evaluateResponseStyle('[TODO]').ok, false);
+});
+
 test('verifyLoopGuardrails enforces CI, independent review, Stop-hook, and forbids --admin/-X ours', async () => {
   const { verifyLoopGuardrails } = await import('../lib/roadmap-loop.mjs');
   const ok = verifyLoopGuardrails({

@@ -141,6 +141,13 @@ export function evaluateResponseStyle(text) {
   if (/\[(?:TODO|TBD|PLACEHOLDER)\]/i.test(body)) {
     violations.push('Response contains placeholder token');
   }
+  if (/^(?:Sure!|Certainly!|Of course!|Great question!)/i.test(body)) {
+    violations.push('Response starts with filler opening');
+  }
+  const withoutLinks = body.replace(/\[[^\]]*\]\([^)]+\)/g, '');
+  if (/(?:^|\s)(?:scripts|docs|\.agents|\.claude)\/[\w./-]+\.(?:mjs|md|json)\b/.test(withoutLinks)) {
+    violations.push('Response cites unlinked local file path');
+  }
   return { ok: violations.length === 0, violations };
 }
 
