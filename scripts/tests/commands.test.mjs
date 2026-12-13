@@ -296,6 +296,25 @@ test('reconcilePlans matches ticket/branch to merged PRs and squash commits, exc
   assert.equal(noEvidence.unknown.length, 1);
 });
 
+test('selectTakeoverCandidate prefers verified handoff or matching branch and flags ambiguity', async () => {
+  const { selectTakeoverCandidate } = await import('../lib/commands/takeover.mjs');
+  const candidates = [
+    { path: 'a.plan.md', branch: 'feat/a', updatedAt: '2026-12-01' },
+    { path: 'b.plan.md', branch: 'feat/b', updatedAt: '2026-12-10' },
+  ];
+  const byHandoff = selectTakeoverCandidate({ candidates, handoff: { verified: true, plan: 'a.plan.md' }, currentBranch: 'feat/b' });
+  assert.equal(byHandoff.selected.path, 'a.plan.md');
+  assert.equal(byHandoff.ambiguous, false);
+
+  const byBranch = selectTakeoverCandidate({ candidates, currentBranch: 'feat/a' });
+  assert.equal(byBranch.selected.path, 'a.plan.md');
+
+  const amb = selectTakeoverCandidate({ candidates, currentBranch: 'main' });
+  assert.equal(amb.selected, null);
+  assert.equal(amb.ambiguous, true);
+  assert.equal(amb.candidates.length, 2);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
