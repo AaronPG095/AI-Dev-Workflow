@@ -26,6 +26,29 @@ export function computeMeaningfulTelemetry({
   };
 }
 
+/**
+ * Measure continuation attempts: deduplicate by attemptId, group by status and reason,
+ * and exclude prompts/handoff text from exports.
+ */
+export function computeContinuationStats({ attempts = [] } = {}) {
+  const seen = new Set();
+  const byReason = {};
+  let completed = 0;
+  let blocked = 0;
+  let recovered = 0;
+  for (const a of attempts) {
+    const id = a?.attemptId;
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
+    if (a?.status === 'completed') completed += 1;
+    else if (a?.status === 'blocked') blocked += 1;
+    else if (a?.status === 'recovered') recovered += 1;
+    const reason = String(a?.reason || 'unspecified');
+    byReason[reason] = (byReason[reason] || 0) + 1;
+  }
+  return { total: completed + blocked + recovered, completed, blocked, recovered, byReason };
+}
+
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
     ? `=== Fleet Workflow Stats (${s.repoCount} repos, window: ${s.days || 'all'}d) ===`
