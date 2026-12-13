@@ -13,6 +13,7 @@ export const SLASH_COMMANDS = [
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
+  { name: 'adw-continue', summary: 'Continue approved work (`adw resume <plan>`)', instruction: 'Run `node scripts/ticket.mjs takeover` then `node scripts/ticket.mjs resume <plan>` for the unique approved plan, or propose the next dependency-ready item. Stop on conflicts or missing approval. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` (passing any `--base` through to `review`) to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
 ];

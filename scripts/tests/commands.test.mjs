@@ -315,6 +315,25 @@ test('selectTakeoverCandidate prefers verified handoff or matching branch and fl
   assert.equal(amb.candidates.length, 2);
 });
 
+test('resolveContinueAction resumes first open step, falls back to next approved, and stops on conflicts/unapproved', async () => {
+  const { resolveContinueAction } = await import('../lib/commands/takeover.mjs');
+  const res = resolveContinueAction({ plan: { path: 'a.plan.md', approved: true, openSteps: ['Step 1', 'Step 2'] } });
+  assert.equal(res.action, 'resume');
+  assert.equal(res.nextStep, 'Step 1');
+
+  const next = resolveContinueAction({ plan: { path: 'a.plan.md', approved: true, openSteps: [] }, nextApprovedPlan: { path: 'b.plan.md' } });
+  assert.equal(next.action, 'resume-next');
+  assert.equal(next.plan, 'b.plan.md');
+
+  const conflict = resolveContinueAction({ plan: { path: 'a.plan.md', approved: true, openSteps: ['Step 1'] }, hasConflicts: true });
+  assert.equal(conflict.action, 'stop');
+  assert.equal(conflict.reason, 'git-conflicts');
+
+  const unapproved = resolveContinueAction({ plan: { path: 'a.plan.md', approved: false, openSteps: ['Step 1'] } });
+  assert.equal(unapproved.action, 'stop');
+  assert.equal(unapproved.reason, 'missing-approval');
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
