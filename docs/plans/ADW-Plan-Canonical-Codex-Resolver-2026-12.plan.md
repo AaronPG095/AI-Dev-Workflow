@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Canonical Codex Resolver
 ticket: local://ADW:ADW-Plan-Canonical-Codex-Resolver-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -22,6 +22,7 @@ reviewSession: 01a26f11-a219-70a3-afb7-7b6416ba89de
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 2c55415024467750dcc1b34850a65b5bd58732caa1796036feac9a95936b9ba9
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/131
 ---
 # Canonical Codex Resolver
 
