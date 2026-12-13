@@ -170,6 +170,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Auto Update README on Ship — `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
 - [x] Milestone 3.2 — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
 - [x] Milestone 3.3 — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
+- [x] Milestone 3.4 — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -234,11 +235,12 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 10. Run a separately approved pilot.** Compare manual and assisted handoffs in two opt-in repositories using Antigravity and Codex. Publish sample sizes, time to first verified step and failures. Require zero wrong-plan writes, zero duplicate remote actions and tested opt-out before considering rollout. Use [Google SRE canary guidance](https://sre.google/workbook/canarying-releases/). — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
 
 ### 3.4.0 — From a product request to a delivery plan
+- **Status:** Shipped
 - **Proposed goal.** Give ADW one request such as “add a new API field, migrate both clients and retire the old field.” Get a reviewable proposal before any repository changes.
-- [ ] **Phase 11. Capture the outcome.** Draft a specification with user scenarios, exclusions, constraints and unresolved decisions. Surface incompatible requirements before splitting work. Adapt [Spec Kit’s clarification process](https://github.com/github/spec-kit).
-- [ ] **Phase 12. Map the impact.** Combine declared dependencies with ContextPlane's federated impact results when available. Record source revisions and test incomplete coverage. Show why each repository is affected, distinguish guesses from confirmed edges and flag missing coverage. Test a transitive consumer using [Nx’s affected-project approach](https://nx.dev/docs/features/ci-features/affected).
-- [ ] **Phase 13. Compare delivery strategies.** Simulate a coordinated release and a backward-compatible migration. Show the critical path, parallel work, approval points and rollback limits. Reject cycles and unsafe removal order.
-- [ ] **Phase 14. Draft the work breakdown.** Map each scenario to a proposed PR, dependency and executable check. Report orphan requirements. Changing a requirement must identify precisely which drafts need reconsideration without creating tickets.
+- [x] **Phase 11. Capture the outcome.** Draft a specification with user scenarios, exclusions, constraints and unresolved decisions. Surface incompatible requirements before splitting work. Adapt [Spec Kit’s clarification process](https://github.com/github/spec-kit). — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
+- [x] **Phase 12. Map the impact.** Combine declared dependencies with ContextPlane's federated impact results when available. Record source revisions and test incomplete coverage. Show why each repository is affected, distinguish guesses from confirmed edges and flag missing coverage. Test a transitive consumer using [Nx’s affected-project approach](https://nx.dev/docs/features/ci-features/affected). — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
+- [x] **Phase 13. Compare delivery strategies.** Simulate a coordinated release and a backward-compatible migration. Show the critical path, parallel work, approval points and rollback limits. Reject cycles and unsafe removal order. — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
+- [x] **Phase 14. Draft the work breakdown.** Map each scenario to a proposed PR, dependency and executable check. Report orphan requirements. Changing a requirement must identify precisely which drafts need reconsideration without creating tickets. — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
 
 ### 3.5.0 — Work that survives a lost session
 - **Proposed goal.** Make the same execution history useful to a human, the CLI and any supported AI client. Build on phases 4, 7 and 8.
