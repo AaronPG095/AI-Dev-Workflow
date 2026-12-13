@@ -79,6 +79,7 @@ import { release as releaseCommand } from './lib/commands/release.mjs';
 import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
 import { evaluateSkills, formatEvalReport } from './lib/eval-harness.mjs';
 import { isPlaceholderReviewerId } from './lib/codex-review.mjs';
+import { resolveCodexProfile } from './lib/codex-routing.mjs';
 import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
@@ -2153,6 +2154,13 @@ function codexModelCheckDueHint() {
 function resolveModelProfile(cfg = config) {
   const client = (opts.client || '').trim().toLowerCase();
   if (!client) return null;
+  if (client === 'codex') {
+    try {
+      return resolveCodexProfile({ targetConfig: cfg });
+    } catch (error) {
+      fail(error.message);
+    }
+  }
   const profiles = cfg?.agentic?.modelProfiles;
   if (profiles && Object.hasOwn(profiles, client) && profiles[client]?.models) {
     return profiles[client];

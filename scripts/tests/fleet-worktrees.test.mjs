@@ -575,7 +575,11 @@ test('fleet/overview active-plan parity, ci-check archive validation/exemption, 
 test('Codex model check is due at startup and shares the completion date across worktrees', (t) => {
   const f = fixture(t, '', [], {
     tracker: 'local',
-    agentic: { modelProfiles: { codex: { models: { planner: 'test-model' } } } },
+    agentic: { modelProfiles: { codex: {
+      models: { planner: 'gpt-6.3-astra', builder: 'gpt-6-luna', fixer: 'gpt-6-luna', reviewer: 'gpt-6.3-astra' },
+      reasoning: { planner: 'medium', builder: 'medium', fixer: 'medium', reviewer: 'medium' },
+      offload: { privacy: 'local', tasks: ['commit_msg', 'log_trim', 'classify'] },
+    } } },
   });
   f.git('init', '-b', 'main');
   f.git('add', '.');

@@ -10,6 +10,7 @@
     "scripts/lib/eval-harness.mjs",
     "scripts/lib/offload-router.mjs",
     "scripts/lib/codex-review.mjs",
+    "scripts/lib/codex-routing.mjs",
     "scripts/lib/command-registry.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",
@@ -119,28 +120,16 @@
       "modelProfiles": {
         "codex": {
           "models": {
-            "planner": "gpt-6.2-sol",
             "builder": "gpt-6-luna",
+            "planner": "gpt-6.3-astra",
             "fixer": "gpt-6-luna",
-            "reviewer": "gpt-6.2-sol"
+            "reviewer": "gpt-6.3-astra"
           },
           "reasoning": {
+            "builder": "medium",
             "planner": "medium",
-            "builder": "high",
-            "fixer": "high",
+            "fixer": "medium",
             "reviewer": "medium"
-          },
-          "complexExecution": {
-            "model": "gpt-6.2-sol",
-            "reasoning": "medium"
-          },
-          "escalation": {
-            "model": "gpt-6.2-sol",
-            "reasoning": "xhigh"
-          },
-          "optIn": {
-            "model": "gpt-6.2-astra",
-            "reasoning": "low"
           },
           "offload": {
             "privacy": "local",
@@ -159,12 +148,24 @@
         "\\bghp_[A-Za-z0-9]{20,}",
         "\\bgithub_pat_[A-Za-z0-9_]{20,}"
       ],
-      "excludePaths": ["scripts/tests/quality-gates.test.mjs", "scripts/ticket.config.json"]
+      "excludePaths": [
+        "scripts/tests/quality-gates.test.mjs",
+        "scripts/ticket.config.json"
+      ]
     },
     "appetite": {
-      "S": { "maxLines": 150, "maxFiles": 5 },
-      "M": { "maxLines": 450, "maxFiles": 12 },
-      "L": { "maxLines": 1000, "maxFiles": 25 }
+      "S": {
+        "maxLines": 150,
+        "maxFiles": 5
+      },
+      "M": {
+        "maxLines": 450,
+        "maxFiles": 12
+      },
+      "L": {
+        "maxLines": 1000,
+        "maxFiles": 25
+      }
     },
     "versioning": {
       "enabled": false,
@@ -177,7 +178,9 @@
     },
     "noPlan": {
       "maxChangedLines": 40,
-      "noNewFilesUnder": ["src"]
+      "noNewFilesUnder": [
+        "src"
+      ]
     }
   }
 }

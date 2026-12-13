@@ -46,28 +46,16 @@
     "modelProfiles": {
       "codex": {
         "models": {
-          "planner": "gpt-6.2-sol",
           "builder": "gpt-6-luna",
+          "planner": "gpt-6.3-astra",
           "fixer": "gpt-6-luna",
-          "reviewer": "gpt-6.2-sol"
+          "reviewer": "gpt-6.3-astra"
         },
         "reasoning": {
+          "builder": "medium",
           "planner": "medium",
-          "builder": "high",
-          "fixer": "high",
+          "fixer": "medium",
           "reviewer": "medium"
-        },
-        "complexExecution": {
-          "model": "gpt-6.2-sol",
-          "reasoning": "medium"
-        },
-        "escalation": {
-          "model": "gpt-6.2-sol",
-          "reasoning": "xhigh"
-        },
-        "optIn": {
-          "model": "gpt-6.2-astra",
-          "reasoning": "low"
         },
         "offload": {
           "privacy": "local",
@@ -87,6 +75,8 @@
   },
   "noPlan": {
     "maxChangedLines": 40,
-    "noNewFilesUnder": ["src"]
+    "noNewFilesUnder": [
+      "src"
+    ]
   }
 }
