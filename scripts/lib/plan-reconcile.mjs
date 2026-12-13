@@ -14,6 +14,16 @@
  * @param {{ plans: PlanRef[], prs?: PrRef[], gitLog?: GitCommitRef[] }} opts
  * @returns {{ merged: Array<any>, candidates: Array<any>, unknown: Array<any> }}
  */
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasExactToken(haystack, token) {
+  if (!haystack || !token) return false;
+  const re = new RegExp(`(?:^|[^A-Za-z0-9_-])${escapeRegExp(token)}(?=$|[^A-Za-z0-9_-])`);
+  return re.test(String(haystack));
+}
+
 export function reconcilePlans({ plans = [], prs = [], gitLog = [] } = {}) {
   const merged = [];
   const candidates = [];
@@ -21,24 +31,22 @@ export function reconcilePlans({ plans = [], prs = [], gitLog = [] } = {}) {
   const hasEvidence = prs.length > 0 || gitLog.length > 0;
 
   for (const plan of plans) {
-    const ticket = String(plan.ticket || '').trim();
+    const ticket = String(plan.devTicketKey || plan.ticket || '').trim();
     const branch = String(plan.branch || '').trim();
 
     const matchedPr = prs.find((pr) => {
       const isMerged = pr.state === 'MERGED' || Boolean(pr.mergedAt);
       if (!isMerged) return false;
       if (branch && pr.headRefName === branch) return true;
-      if (ticket && pr.title && pr.title.includes(ticket)) return true;
+      if (ticket && hasExactToken(pr.title, ticket)) return true;
       return false;
     });
 
     const matchedCommit = !matchedPr
       ? gitLog.find((c) => {
           const subj = String(c.subject || '');
-          if (ticket && subj.includes(ticket)) return true;
-          if (branch && subj.includes(branch)) return true;
-          // Squash-merge subject pattern: "feat(scope): title (#123)"
-          if (branch && subj.includes(branch.replace(/^(?:feat|fix|chore|docs)\//, '').replace(/-/g, ' '))) return true;
+          if (ticket && hasExactToken(subj, ticket)) return true;
+          if (branch && hasExactToken(subj, branch)) return true;
           return false;
         })
       : null;
