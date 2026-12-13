@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Reconcile Plans
 ticket: local://ADW:ADW-Plan-Reconcile-Plans-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Reconcile-Plans-2026-12
 agent: Codex
+branch: feat/reconcile-plans
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-13
 ---
 # Reconcile Plans
 
@@ -28,14 +31,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `reconcilePlans()` matches stable ticket keys (`devTicketKey` / `ticket`) and branches to PRs and Git history (including squash-merge commit subjects).
-- [ ] AC2: Confirmed merges are excluded from active `candidates`; missing evidence is reported as `unknown` and files are left intact (read-only).
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests covering squash merges, branch/ticket matching, and `unknown` evidence.
+- [x] AC1: `reconcilePlans()` matches stable ticket keys (`devTicketKey` / `ticket`) and branches to PRs and Git history (including squash-merge commit subjects). verified: reconcilePlans unit test
+- [x] AC2: Confirmed merges are excluded from active `candidates`; missing evidence is reported as `unknown` and files are left intact (read-only). verified: reconcilePlans unit test
+- [x] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests covering squash merges, branch/ticket matching, and `unknown` evidence. verified: reconcilePlans unit test
 
 ## Steps
 
-- [ ] Implement `reconcilePlans()` in `scripts/lib/plan-reconcile.mjs` (AC1, AC2)
-- [ ] Add unit tests in `scripts/tests/commands.test.mjs` and run tests (AC3)
+- [x] Implement `reconcilePlans()` in `scripts/lib/plan-reconcile.mjs` (AC1, AC2) verified: reconcilePlans unit test
+- [x] Add unit tests in `scripts/tests/commands.test.mjs` and run tests (AC3) verified: reconcilePlans unit test
 
 ## Risks
 

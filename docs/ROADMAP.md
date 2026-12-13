@@ -163,6 +163,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 4: Codex Installation Parity
 - [x] Verify installation and sync of canonical routing without changing downstream repositories. — `docs/plans/ADW-Plan-Codex-Installation-Parity-2026-12.plan.md`
+- [ ] Reconcile Plans *(in progress)* — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -207,7 +208,7 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 ### 3.1.0
 - **Status:** Proposed
 - **Goal:** Switch from Antigravity to Codex without reconstructing the session or restarting merged work.
-- [ ] **Phase 1. Reconcile plans.** Match stable ticket keys and branches to PRs and Git history, including squash merges. Exclude confirmed merges from candidates. Report missing evidence as unknown and leave files intact.
+- [x] **Phase 1. Reconcile plans.** Match stable ticket keys and branches to PRs and Git history, including squash merges. Exclude confirmed merges from candidates. Report missing evidence as unknown and leave files intact. — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 - [ ] **Phase 2. Explain takeover.** Keep `$adw-takeover` read-only. Report rebase state, dirty files and worktrees. Prefer a verified handoff or matching branch over timestamps. Show competing candidates when ambiguous.
 - [ ] **Phase 3. Continue approved work.** Add `$adw-continue`. Pass the unique plan explicitly to `prime` or `resume` and pick its first open step. If no work remains, resume the next approved plan or propose the next dependency-ready item. Stop on conflicts or missing approval.
 - [ ] **Phase 4. Standardize handoffs.** Treat an optional TokenHUD summary as context only. Share a versioned ADW record across Antigravity, Codex, Claude and Cursor with plan key, branch, HEAD, last verified step, next action and blockers. Recheck stale records against Git.
