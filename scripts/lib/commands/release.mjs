@@ -1,3 +1,22 @@
+import fs from 'node:fs';
+
+/**
+ * Idempotently update the `**Release status:**` line in README.md when a milestone ships.
+ */
+export function updateReadmeMilestone({ readmePath, version, goal = '' } = {}) {
+  if (!readmePath || !version || !fs.existsSync(readmePath)) return { updated: false };
+  const raw = fs.readFileSync(readmePath, 'utf8');
+  const nextLine = `**Release status:** \`${version}\` is shipped${goal ? ` — ${goal}` : '.'}`;
+  const updated = /\*\*Release status:\*\*[^\r\n]*/.test(raw)
+    ? raw.replace(/\*\*Release status:\*\*[^\r\n]*/, nextLine)
+    : `${raw.trimEnd()}\n\n${nextLine}\n`;
+  if (updated !== raw) {
+    fs.writeFileSync(readmePath, updated, 'utf8');
+    return { updated: true, line: nextLine };
+  }
+  return { updated: false, line: nextLine };
+}
+
 export async function release(ctx) {
   const { opts, config, repoRoot, today, existsSync, fail, readFileSync, writeFileSync, mkdirSync, dirname, join, renderRoadmap, openInEditor, scanPlansIncludingArchive, git, findCheckboxes, parsePlanTypeFromMeta, section, basename } = ctx;
   const rawSub = (opts.files[0] || '').trim().toLowerCase();
