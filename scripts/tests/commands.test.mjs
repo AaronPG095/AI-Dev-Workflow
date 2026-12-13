@@ -270,8 +270,8 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const lintOut = execFileSync(process.execPath, [ticketCli, 'eval', '--lint'], { cwd: repoRootDir, encoding: 'utf8' });
   assert.ok(lintOut.includes('Skill Eval:'));
   const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
-  assert.equal(tasksJson.total, 5);
-  assert.equal(tasksJson.passed, 5);
+  assert.equal(tasksJson.total, 6);
+  assert.equal(tasksJson.passed, 6);
 });
 
 test('verifyLoopGuardrails enforces CI, independent review, Stop-hook, and forbids --admin/-X ours', async () => {
