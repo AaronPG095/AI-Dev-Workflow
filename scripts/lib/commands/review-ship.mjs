@@ -271,6 +271,7 @@ export function createReviewShip(deps, commands = {}) {
       }
       const dispatch = resolveCodexDispatch({
         role: 'reviewer', task: plan.rel, targetConfig: config, approval,
+        requested: reviewModel ? { model: reviewModel, reasoning: approval?.reasoning } : undefined,
         adapter: 'codex-exec', revision: git(['rev-parse', 'HEAD'], { allowFail: true }),
       });
       if (reviewModel && reviewModel !== dispatch.model && !dispatch.exception) {
