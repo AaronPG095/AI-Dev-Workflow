@@ -19,6 +19,37 @@ export function selectTakeoverCandidate({ candidates = [], handoff = null, curre
   return { selected: null, ambiguous: false, reason: 'none', candidates: [] };
 }
 
+/**
+ * Resolve the next action for `$adw-continue`.
+ * @param {{ plan?: { path: string, approved?: boolean, openSteps?: string[] } | null, nextApprovedPlan?: { path: string } | null, nextReadyItem?: string | null, hasConflicts?: boolean }} opts
+ */
+export function resolveContinueAction({
+  plan = null,
+  nextApprovedPlan = null,
+  nextReadyItem = null,
+  hasConflicts = false,
+} = {}) {
+  if (hasConflicts) {
+    return { action: 'stop', reason: 'git-conflicts' };
+  }
+  if (plan) {
+    if (plan.approved === false) {
+      return { action: 'stop', reason: 'missing-approval', plan: plan.path };
+    }
+    const openSteps = Array.isArray(plan.openSteps) ? plan.openSteps : [];
+    if (openSteps.length > 0) {
+      return { action: 'resume', plan: plan.path, command: `node scripts/ticket.mjs resume ${plan.path}`, nextStep: openSteps[0] };
+    }
+  }
+  if (nextApprovedPlan) {
+    return { action: 'resume-next', plan: nextApprovedPlan.path, command: `node scripts/ticket.mjs resume ${nextApprovedPlan.path}` };
+  }
+  if (nextReadyItem) {
+    return { action: 'propose', item: nextReadyItem };
+  }
+  return { action: 'stop', reason: 'no-approved-work' };
+}
+
 export async function takeover(ctx) {
   const { git, allPlans, architectureBlueprints, section, execFileSync, repoRoot } = ctx;
   const branch = git(['symbolic-ref', '--short', 'HEAD'], { allowFail: true }) || '(detached)';
