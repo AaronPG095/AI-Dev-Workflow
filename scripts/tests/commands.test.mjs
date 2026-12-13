@@ -258,11 +258,11 @@ test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) =
 test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const repoRootDir = join(scripts, '..');
   const report = runTaskEvals({ rootDir: repoRootDir });
-  assert.equal(report.total, 5);
-  assert.equal(report.passed, 5);
+  assert.equal(report.total, 6);
+  assert.equal(report.passed, 6);
   assert.equal(report.failed, 0);
   const text = formatTaskEvalReport(report);
-  assert.ok(text.includes('Task Eval: 5/5 passed, 0 failed'));
+  assert.ok(text.includes('Task Eval: 6/6 passed, 0 failed'));
 
   const ticketCli = join(scripts, 'ticket.mjs');
   const defaultOut = execFileSync(process.execPath, [ticketCli, 'eval'], { cwd: repoRootDir, encoding: 'utf8' });
@@ -270,8 +270,16 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const lintOut = execFileSync(process.execPath, [ticketCli, 'eval', '--lint'], { cwd: repoRootDir, encoding: 'utf8' });
   assert.ok(lintOut.includes('Skill Eval:'));
   const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
-  assert.equal(tasksJson.total, 5);
-  assert.equal(tasksJson.passed, 5);
+  assert.equal(tasksJson.total, 6);
+  assert.equal(tasksJson.passed, 6);
+});
+
+test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
+  const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
+  assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
+  assert.equal(evaluateResponseStyle('Sure! Here is the result.').ok, false);
+  assert.equal(evaluateResponseStyle('Updated scripts/lib/eval-harness.mjs directly.').ok, false);
+  assert.equal(evaluateResponseStyle('[TODO]').ok, false);
 });
 
 test('verifyLoopGuardrails enforces CI, independent review, Stop-hook, and forbids --admin/-X ours', async () => {

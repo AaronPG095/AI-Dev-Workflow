@@ -126,6 +126,31 @@ export function formatEvalReport(report) {
   return lines.join('\n');
 }
 
+/**
+ * Evaluate an observable assistant response against response-style rules.
+ * @param {string} text
+ * @returns {{ ok: boolean, violations: string[] }}
+ */
+export function evaluateResponseStyle(text) {
+  const violations = [];
+  const body = String(text || '').trim();
+  if (!body) {
+    violations.push('Response is empty');
+    return { ok: false, violations };
+  }
+  if (/\[(?:TODO|TBD|PLACEHOLDER)\]/i.test(body)) {
+    violations.push('Response contains placeholder token');
+  }
+  if (/^(?:Sure[,!]|Certainly[,!]|Of course[,!]|Great question[,!])/i.test(body)) {
+    violations.push('Response starts with filler opening');
+  }
+  const withoutLinks = body.replace(/\[[^\]]*\]\(file:\/\/[^)]+\)/g, '');
+  if (/(?:^|[\s`])(?:scripts|docs|\.agents|\.claude)\/[\w./-]+\.(?:mjs|md|json)\b/.test(withoutLinks)) {
+    violations.push('Response cites unlinked local file path');
+  }
+  return { ok: violations.length === 0, violations };
+}
+
 export const GOLDEN_TASKS = [
   {
     name: 'unified-command-registry',
@@ -207,6 +232,22 @@ export const GOLDEN_TASKS = [
         return { pass: false, detail: 'route --json unexpected response' };
       }
       return { pass: true, detail: `CLI replay passed (model=${parsed.model})` };
+    },
+  },
+  {
+    name: 'response-style-enforcement',
+    description: 'Verifies response-style skill and evaluateResponseStyle() behavior',
+    run: ({ rootDir }) => {
+      const skillPath = path.join(rootDir, '.agents', 'skills', 'response-style', 'SKILL.md');
+      if (!fs.existsSync(skillPath)) {
+        return { pass: false, detail: 'Missing response-style SKILL.md' };
+      }
+      const ok = evaluateResponseStyle('Done. Updated [eval-harness.mjs](file:///c:/repo/eval-harness.mjs).');
+      const bad = evaluateResponseStyle('[TODO]');
+      if (!ok.ok || bad.ok) {
+        return { pass: false, detail: 'evaluateResponseStyle() failed validation' };
+      }
+      return { pass: true, detail: 'response-style enforcement verified' };
     },
   },
 ];
