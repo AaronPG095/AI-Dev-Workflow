@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const ROLES = ['planner', 'builder', 'fixer', 'reviewer'];
+const REASONING_EFFORTS = new Set(['low', 'medium', 'high', 'xhigh']);
 
 export function loadCanonicalCodexProfile(configPath = join(scriptDir, '..', 'ticket.config.json')) {
   let config;
@@ -54,4 +55,78 @@ export function resolveCodexProfile({ targetConfig, canonicalConfigPath } = {}) 
     throw new Error(`Codex profile conflict: agentic.modelProfiles.codex.offload from target scripts/ticket.config.json is ${JSON.stringify(target.offload)}; expected ${JSON.stringify(expected.offload)} from bundled scripts/ticket.config.json`);
   }
   return expected;
+}
+
+export function resolveCodexDispatch({
+  role, task = '', targetConfig, canonicalConfigPath, approval, requested, observed, adapter = 'unknown', revision = 'unknown', now = Date.now(),
+} = {}) {
+  const normalizedRole = String(role || '').trim().toLowerCase();
+  if (!ROLES.includes(normalizedRole)) throw new Error(`unknown Codex role ${JSON.stringify(role)}`);
+  const profile = resolveCodexProfile({ targetConfig, canonicalConfigPath });
+  const canonicalModel = profile.models[normalizedRole];
+  const canonicalReasoning = profile.reasoning[normalizedRole];
+  const requestedModel = requested?.model ?? canonicalModel;
+  const requestedReasoning = requested?.reasoning ?? canonicalReasoning;
+  if ((requestedModel !== canonicalModel || requestedReasoning !== canonicalReasoning) && approval == null) {
+    throw new Error('Codex dispatch override denied: model and reasoning require a matching scoped user approval');
+  }
+  let model = canonicalModel;
+  let reasoning = canonicalReasoning;
+  let exception = null;
+
+  if (approval !== undefined && approval !== null) {
+    const taskId = String(task || '').trim();
+    const expiresAt = typeof approval.expiresAt === 'string' ? Date.parse(approval.expiresAt) : NaN;
+    const nowMs = now instanceof Date ? now.getTime() : typeof now === 'string' ? Date.parse(now) : Number(now);
+    const allowedModels = new Set(Object.values(profile.models));
+    if (!taskId || approval.task !== taskId || approval.role !== normalizedRole ||
+        approval.approvedBy !== 'user' || typeof approval.approvalId !== 'string' || !approval.approvalId.trim() ||
+        typeof approval.model !== 'string' || !allowedModels.has(approval.model) ||
+        !REASONING_EFFORTS.has(approval.reasoning) || !Number.isFinite(expiresAt) || !Number.isFinite(nowMs) || expiresAt <= nowMs) {
+      throw new Error(`Codex dispatch exception denied: approval must match task, role, an available canonical model and supported effort, identify user approval, and have a future expiry`);
+    }
+    model = approval.model;
+    reasoning = approval.reasoning;
+    if (requestedModel !== model || requestedReasoning !== reasoning) {
+      throw new Error('Codex dispatch exception denied: requested model and effort must exactly match the scoped approval');
+    }
+    if (model !== canonicalModel || reasoning !== canonicalReasoning) {
+      exception = {
+        approvalId: approval.approvalId,
+        approvedBy: approval.approvedBy,
+        task: taskId,
+        role: normalizedRole,
+        model,
+        reasoning,
+        expiresAt: new Date(expiresAt).toISOString(),
+      };
+    }
+  }
+
+  const observedModel = typeof observed?.model === 'string' && observed.model.trim() ? observed.model : null;
+  const observedReasoning = typeof observed?.reasoning === 'string' && observed.reasoning.trim() ? observed.reasoning : null;
+  const observedSource = typeof observed?.source === 'string' && observed.source.trim() ? observed.source : 'none';
+  const hasObservation = observedModel !== null || observedReasoning !== null;
+  const observedMismatch = (observedModel !== null && observedModel !== model) ||
+    (observedReasoning !== null && observedReasoning !== reasoning);
+  const result = {
+    role: normalizedRole,
+    task: String(task || ''),
+    model,
+    reasoning,
+    requested: { model, reasoning },
+    observed: {
+      model: observedModel,
+      reasoning: observedReasoning,
+      source: observedSource,
+      status: observedMismatch ? 'mismatch' : hasObservation ? 'reported' : 'unavailable',
+    },
+    adapter,
+    revision,
+    exception,
+  };
+  if (observedMismatch) {
+    result.mismatch = { requested: result.requested, observed: result.observed };
+  }
+  return result;
 }

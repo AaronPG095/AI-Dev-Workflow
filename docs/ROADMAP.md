@@ -156,7 +156,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Use one bundled Codex policy and diagnose downstream drift. — `docs/plans/ADW-Plan-Canonical-Codex-Resolver-2026-12.plan.md`
 
 #### Phase 2: Codex Dispatch Evidence
-- [ ] Apply approved role assignments to native, CLI, review and MCP dispatch. — `docs/plans/ADW-Plan-Codex-Dispatch-Evidence-2026-12.plan.md`
+- [x] Apply approved role assignments to native, CLI, review and MCP dispatch. — `docs/plans/ADW-Plan-Codex-Dispatch-Evidence-2026-12.plan.md`
 
 #### Phase 3: Response Style Enforcement
 - [ ] Carry mandatory response style through execution and evaluate observable messages. — `docs/plans/ADW-Plan-Response-Style-Enforcement-2026-12.plan.md`

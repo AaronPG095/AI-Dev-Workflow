@@ -9,7 +9,7 @@ import { resolveOffloadTier } from '../offload-router.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
-import { isPlaceholderReviewerId, findLocalCodexSession, runCodexExecReview } from '../codex-review.mjs';
+import { isPlaceholderReviewerId, findLocalCodexSession, runCodexExecReview, resolveCodexDispatch } from '../codex-review.mjs';
 import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
@@ -264,9 +264,21 @@ export function createReviewShip(deps, commands = {}) {
         diffText ? `Diff (truncated to 24k chars):\n${diffText}` : 'No diff.',
         'Evaluate the diff and acceptance criteria statically (do not run tests that create temp files in the read-only sandbox; the caller runs the full test suite outside the sandbox). Reply concisely ending with:\nVERDICT: pass|warn|block\nSUMMARY: <1-2 sentences>',
       ].filter(Boolean).join('\n\n');
-      const codexProfile = config?.agentic?.modelProfiles?.codex || {};
-      const modelToUse = reviewModel || codexProfile.models?.reviewer || '';
-      const reasoningToUse = codexProfile.reasoning?.reviewer || '';
+      let approval;
+      if (opts.codexApproval) {
+        try { approval = JSON.parse(opts.codexApproval); }
+        catch { fail('--codex-approval must be a JSON approval record'); }
+      }
+      const dispatch = resolveCodexDispatch({
+        role: 'reviewer', task: plan.rel, targetConfig: config, approval,
+        requested: reviewModel ? { model: reviewModel, reasoning: approval?.reasoning } : undefined,
+        adapter: 'codex-exec', revision: git(['rev-parse', 'HEAD'], { allowFail: true }),
+      });
+      if (reviewModel && reviewModel !== dispatch.model && !dispatch.exception) {
+        fail('--model cannot override the canonical Codex reviewer model; provide a valid --codex-approval scoped to this task, role, model, and effort');
+      }
+      const modelToUse = dispatch.model;
+      const reasoningToUse = dispatch.reasoning;
       const res = runCodexExecReview({
         repoRoot,
         prompt: codexPrompt,
@@ -290,6 +302,16 @@ export function createReviewShip(deps, commands = {}) {
       summary = (res.summary || `Codex exec review (${verdict})`).replace(/\s+/g, ' ').trim();
       reviewerId = res.sessionId;
       reviewModel = modelToUse || '';
+      plan.meta.reviewRole = dispatch.role;
+      plan.meta.reviewAdapter = dispatch.adapter;
+      plan.meta.reviewRevision = dispatch.revision;
+      plan.meta.reviewRequestedModel = dispatch.requested.model;
+      plan.meta.reviewRequestedReasoning = dispatch.requested.reasoning;
+      plan.meta.reviewObservedModel = res.observed.model;
+      plan.meta.reviewObservedReasoning = res.observed.reasoning;
+      plan.meta.reviewObservedStatus = res.observed.status;
+      plan.meta.reviewObservedSource = res.observed.source;
+      if (dispatch.exception) plan.meta.reviewDispatchException = dispatch.exception;
       if (verdict !== 'pass' && res.stdout) {
         console.error(res.stdout.trim());
       }

@@ -117,7 +117,10 @@ function buildCommand(name, input) {
 
 function runTicket(cwd, args, action) {
   const localCli = join(cwd, 'scripts', 'ticket.mjs');
-  const cli = existsSync(localCli) ? localCli : join(workflowRoot, 'scripts', 'ticket.mjs');
+  const routeClientIndex = args.indexOf('--client');
+  const policyDispatch = (action === 'route' && routeClientIndex >= 0 && args[routeClientIndex + 1]?.toLowerCase() === 'codex') ||
+    (action === 'review' && args.includes('--codex'));
+  const cli = !policyDispatch && existsSync(localCli) ? localCli : join(workflowRoot, 'scripts', 'ticket.mjs');
   const env = { ...process.env };
   delete env.ADW_REPO_ROOT;
   delete env.ADW_GLOBAL;
