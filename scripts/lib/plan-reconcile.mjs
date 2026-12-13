@@ -20,7 +20,7 @@ function escapeRegExp(s) {
 
 function hasExactToken(haystack, token) {
   if (!haystack || !token) return false;
-  const re = new RegExp(`(?:^|[^A-Za-z0-9_-])${escapeRegExp(token)}(?=$|[^A-Za-z0-9_-])`);
+  const re = new RegExp(`(?:^|[^A-Za-z0-9_./-])${escapeRegExp(token)}(?=$|[^A-Za-z0-9_./-])`);
   return re.test(String(haystack));
 }
 
