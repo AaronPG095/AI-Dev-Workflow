@@ -14,6 +14,21 @@ agent: Codex
 branch: feat/codex-installation-parity
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-13
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: 09001f86345f427807f2495da3815f8f61a42802
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: task-3416-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: fa5fa5683fd1031eba9ff07d7812ab75511b23be4d0d1b9d751418944f18d494
 ---
 # Codex Installation Parity
 
@@ -55,3 +70,6 @@ Approved by user ("loop through the next milestone using Codex usage").
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:01 UTC, Codex (review: block): The incorrect configuration path prevents the golden task from passing. Require exact manifest membership and targeted regression coverage before approval. (model: gpt-6.3-astra)
+- 2026-12-13 21:02 UTC, Codex (review: block): Exact manifest membership is verified, but malformed Codex routing can still pass the golden task. Require canonical profile validation and regression coverage. (model: gpt-6.3-astra)
+- 2026-12-13 21:02 UTC, Gemini (review: warn): AC1-AC3 satisfied: manifest.copy and agentic.modelProfiles.codex verified, sync --check --bundle-only . and eval --tasks (7/7) pass. [reviewer: task-3416-verify]
