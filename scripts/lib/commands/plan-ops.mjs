@@ -126,7 +126,7 @@ export function createPlanOps(deps, commands = {}) {
       ...(profile?.optIn ? { optIn: profile.optIn } : {}),
       ...(profile?.offload ? { offload: profile.offload } : {}),
     };
-    if (result.client === 'codex') result.cliModelFlag = `-m ${model}${reasoning ? ` -c model_reasoning_effort=${reasoning}` : ''}`;
+    if (result.client === 'codex') result.cliModelFlag = '-m ' + model;
     if (opts.text) {
       if (result.client !== 'codex' || codexDispatch || opts.json) {
         fail('route --text requires --client codex without --file or --json');
