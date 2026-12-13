@@ -261,8 +261,8 @@ export const GOLDEN_TASKS = [
       }
       const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
       const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-      const hasRouting = JSON.stringify(manifest).includes('codex-routing.mjs');
-      if (!hasRouting || !config?.models?.codex) {
+      const hasRouting = Array.isArray(manifest.copy) && manifest.copy.includes('scripts/lib/codex-routing.mjs');
+      if (!hasRouting || !config?.agentic?.modelProfiles?.codex) {
         return { pass: false, detail: 'Canonical Codex routing missing from manifest or config' };
       }
       return { pass: true, detail: 'Codex installation parity verified' };

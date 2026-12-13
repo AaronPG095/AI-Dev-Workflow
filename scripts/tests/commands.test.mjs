@@ -272,6 +272,7 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
   assert.equal(tasksJson.total, 7);
   assert.equal(tasksJson.passed, 7);
+  assert.ok(tasksJson.results.some((r) => r.task === 'codex-installation-parity' && r.status === 'pass'));
 });
 
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
