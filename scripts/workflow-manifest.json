@@ -11,6 +11,7 @@
     "scripts/lib/offload-router.mjs",
     "scripts/lib/codex-review.mjs",
     "scripts/lib/codex-routing.mjs",
+    "scripts/lib/plan-reconcile.mjs",
     "scripts/lib/command-registry.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",
