@@ -78,6 +78,47 @@ export function verifyLoopGuardrails({
   return { ok: violations.length === 0, violations };
 }
 
+const activePlanWriters = new Map();
+
+/**
+ * Coordinate worktrees: enforce one writer per plan key per clone.
+ */
+export function claimPlanWriter({ planKey, client = 'codex', worktree = 'main', registry = activePlanWriters } = {}) {
+  const key = String(planKey || '').trim();
+  if (!key) return { claimed: false, reason: 'missing-plan-key' };
+  const existing = registry.get(key);
+  if (existing && existing.client !== client) {
+    return { claimed: false, reason: 'already-claimed', owner: existing };
+  }
+  const entry = { planKey: key, client, worktree, claimedAt: new Date().toISOString() };
+  registry.set(key, entry);
+  return { claimed: true, owner: entry };
+}
+
+export function releasePlanWriter({ planKey, client, registry = activePlanWriters } = {}) {
+  const existing = registry.get(planKey);
+  if (!existing) return { released: false };
+  if (client && existing.client !== client) return { released: false, reason: 'not-owner' };
+  registry.delete(planKey);
+  return { released: true };
+}
+
+/**
+ * Recover interrupted closeout: verify PR/commit state, retry only missing tracker updates, stop if unknown.
+ */
+export function recoverInterruptedCloseout({ prMerged = null, commitSha = '', trackerUpdated = false } = {}) {
+  if (prMerged === null || !commitSha) {
+    return { action: 'stop', reason: 'unknown-remote-state' };
+  }
+  if (!prMerged) {
+    return { action: 'stop', reason: 'pr-not-merged' };
+  }
+  if (!trackerUpdated) {
+    return { action: 'retry-tracker-update', commitSha };
+  }
+  return { action: 'noop', reason: 'already-closed-out' };
+}
+
 export async function executeRoadmapPlan(root, planItem, opts = {}) {
   const plan = typeof planItem === 'string' ? planItem : planItem?.rel;
   if (!plan) return { ok: false, stage: 'prepare', error: new Error('plan item must include rel'), plan };
