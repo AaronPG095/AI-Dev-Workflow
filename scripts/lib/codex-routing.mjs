@@ -77,12 +77,12 @@ export function resolveCodexDispatch({
   if (approval !== undefined && approval !== null) {
     const taskId = String(task || '').trim();
     const expiresAt = typeof approval.expiresAt === 'string' ? Date.parse(approval.expiresAt) : NaN;
-    const nowMs = now instanceof Date ? now.getTime() : Number(now);
+    const nowMs = now instanceof Date ? now.getTime() : typeof now === 'string' ? Date.parse(now) : Number(now);
     const allowedModels = new Set(Object.values(profile.models));
     if (!taskId || approval.task !== taskId || approval.role !== normalizedRole ||
         approval.approvedBy !== 'user' || typeof approval.approvalId !== 'string' || !approval.approvalId.trim() ||
         typeof approval.model !== 'string' || !allowedModels.has(approval.model) ||
-        !REASONING_EFFORTS.has(approval.reasoning) || !Number.isFinite(expiresAt) || expiresAt <= nowMs) {
+        !REASONING_EFFORTS.has(approval.reasoning) || !Number.isFinite(expiresAt) || !Number.isFinite(nowMs) || expiresAt <= nowMs) {
       throw new Error(`Codex dispatch exception denied: approval must match task, role, an available canonical model and supported effort, identify user approval, and have a future expiry`);
     }
     model = approval.model;
