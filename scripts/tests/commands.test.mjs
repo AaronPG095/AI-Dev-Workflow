@@ -13,6 +13,43 @@ import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
 import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS, generateSlashSkills } from '../lib/command-registry.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
+import { loadCanonicalCodexProfile, resolveCodexProfile } from '../lib/codex-routing.mjs';
+
+test('canonical Codex resolver inherits exact policy and blocks drift', () => {
+  const canonical = loadCanonicalCodexProfile();
+  assert.deepEqual(canonical.models, {
+    planner: 'gpt-6.3-astra', builder: 'gpt-6-luna', fixer: 'gpt-6-luna', reviewer: 'gpt-6.3-astra',
+  });
+  assert.deepEqual(canonical.reasoning, {
+    planner: 'medium', builder: 'medium', fixer: 'medium', reviewer: 'medium',
+  });
+  assert.equal(Object.hasOwn(canonical, 'complexExecution'), false);
+  assert.equal(Object.hasOwn(canonical, 'escalation'), false);
+  assert.equal(Object.hasOwn(canonical, 'optIn'), false);
+
+  const inherited = resolveCodexProfile({ targetConfig: { agentic: { models: { planner: 'unrelated' } } } });
+  assert.deepEqual(inherited, canonical);
+  assert.deepEqual(resolveCodexProfile({ targetConfig: { agentic: { modelProfiles: { codex: structuredClone(canonical) } } } }), canonical);
+  for (const malformed of [null, 'invalid', []]) {
+    assert.throws(
+      () => resolveCodexProfile({ targetConfig: { agentic: { modelProfiles: { codex: malformed } } } }),
+      /agentic\.modelProfiles\.codex.*target scripts\/ticket\.config\.json.*expected an object with models, reasoning and offload/,
+    );
+  }
+
+  const partial = structuredClone(canonical);
+  delete partial.reasoning.builder;
+  assert.throws(() => resolveCodexProfile({ targetConfig: { agentic: { modelProfiles: { codex: partial } } } }), /reasoning\.builder.*target scripts\/ticket\.config\.json.*expected "medium"/);
+  const conflict = structuredClone(canonical);
+  conflict.models.reviewer = 'gpt-6.2-sol';
+  assert.throws(() => resolveCodexProfile({ targetConfig: { agentic: { modelProfiles: { codex: conflict } } } }), /models\.reviewer.*expected "gpt-6\.3-astra"/);
+  for (const field of ['complexExecution', 'escalation', 'optIn']) {
+    const legacy = { ...structuredClone(canonical), [field]: { model: 'gpt-6.2-sol', reasoning: 'high' } };
+    assert.throws(() => resolveCodexProfile({ targetConfig: { agentic: { modelProfiles: { codex: legacy } } } }), new RegExp(`\\.${field}.*expected absent`));
+  }
+  assert.throws(() => resolveCodexProfile({ targetConfig: {}, canonicalConfigPath: join(tmpdir(), 'missing-codex-policy.json') }), /canonical Codex policy unavailable/);
+  assert.throws(() => loadCanonicalCodexProfile(join(tmpdir(), 'missing-codex-policy.json')), /canonical Codex policy unavailable/);
+});
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {
   const mcpSource = readFileSync(join(scripts, 'mcp/adw-mcp.mjs'), 'utf8');
@@ -1617,15 +1654,19 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
 });
 
 test('route --client codex exposes the -m flag in JSON and text', (t) => {
-  const f = fixture(t, '', [], { agentic: { modelProfiles: { codex: { models: { planner: 'test-model' } } } } });
+  const f = fixture(t, '', [], { agentic: { modelProfiles: { codex: {
+    models: { planner: 'gpt-6.3-astra', builder: 'gpt-6-luna', fixer: 'gpt-6-luna', reviewer: 'gpt-6.3-astra' },
+    reasoning: { planner: 'medium', builder: 'medium', fixer: 'medium', reviewer: 'medium' },
+    offload: { privacy: 'local', tasks: ['commit_msg', 'log_trim', 'classify'] },
+  } } } });
   const args = ['--client', 'codex', '--role', 'planner'];
   const options = { omitPlan: true };
   const json = f.run('route', [...args, '--json'], [], options);
   assert.equal(json.status, 0, json.stderr);
-  assert.equal(JSON.parse(json.stdout).cliModelFlag, '-m test-model');
+  assert.equal(JSON.parse(json.stdout).cliModelFlag, '-m gpt-6.3-astra');
   const text = f.run('route', [...args, '--text'], [], options);
   assert.equal(text.status, 0, text.stderr);
-  assert.equal(text.stdout.trim(), '-m test-model');
+  assert.equal(text.stdout.trim(), '-m gpt-6.3-astra');
 });
 
 test('role-to-model routing: config defaults, step/prime/review --prompt/run --dry-run, ADW_MODEL, and review --model', (t) => {
@@ -1638,15 +1679,12 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
   };
   const codex = {
     models: {
-      planner: 'gpt-6.2-sol',
+      planner: 'gpt-6.3-astra',
       builder: 'gpt-6-luna',
       fixer: 'gpt-6-luna',
-      reviewer: 'gpt-6.2-sol',
+      reviewer: 'gpt-6.3-astra',
     },
-    reasoning: { planner: 'medium', builder: 'high', fixer: 'high', reviewer: 'medium' },
-    complexExecution: { model: 'gpt-6.2-sol', reasoning: 'medium' },
-    escalation: { model: 'gpt-6.2-sol', reasoning: 'xhigh' },
-    optIn: { model: 'gpt-6.2-astra', reasoning: 'low' },
+    reasoning: { planner: 'medium', builder: 'medium', fixer: 'medium', reviewer: 'medium' },
     offload: { privacy: 'local', tasks: ['commit_msg', 'log_trim', 'classify'] },
   };
   for (const relCfg of ['scripts/ticket.config.json', 'ticket.config.example.json']) {
@@ -1717,9 +1755,6 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
       model,
       cliModelFlag: '-m ' + model,
       reasoning: codex.reasoning[role],
-      ...(['builder', 'fixer'].includes(role) ? { complexExecution: codex.complexExecution } : {}),
-      escalation: codex.escalation,
-      optIn: codex.optIn,
       offload: codex.offload,
     });
   }
@@ -1787,12 +1822,8 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
     '--task-name', 'builder_05',
     '--escalate', '--reason', 'Routine route hit a documented blocker.',
   ], undefined, { omitPlan: true });
-  assert.equal(escalated.status, 0, escalated.stderr);
-  const escalationResult = JSON.parse(escalated.stdout);
-  assert.equal(escalationResult.model, codex.escalation.model);
-  assert.equal(escalationResult.cliModelFlag, '-m ' + codex.escalation.model);
-  assert.equal(escalationResult.reasoning, codex.escalation.reasoning);
-  assert.equal(escalationResult.receipt.exceptionReason, 'Routine route hit a documented blocker.');
+  assert.notEqual(escalated.status, 0);
+  assert.match(escalated.stderr, /no escalation model configured/);
   const unsupportedDispatch = f.run('route', [
     '--client', 'antigravity', '--role', 'builder', '--file', dispatchFile,
     '--task-name', 'builder_06',
