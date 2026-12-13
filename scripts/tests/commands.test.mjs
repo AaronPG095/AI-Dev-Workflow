@@ -367,6 +367,19 @@ test('Phase 4-6: standardized handoff, client switch replay, and queue exhaustio
   assert.equal(detectQueueExhaustion({ plans: [{ status: 'completed' }] }).offerAdwEra, true);
 });
 
+test('updateReadmeMilestone idempotently updates Release status in README.md', async () => {
+  const { updateReadmeMilestone } = await import('../lib/commands/release.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-readme-'));
+  const readmePath = join(root, 'README.md');
+  writeFileSync(readmePath, '# Repo\n\n**Release status:** `0.9.0` is shipped.\n');
+  const first = updateReadmeMilestone({ readmePath, version: '3.1.0', goal: 'Switch clients cleanly.' });
+  assert.equal(first.updated, true);
+  assert.ok(readFileSync(readmePath, 'utf8').includes('`3.1.0` is shipped — Switch clients cleanly.'));
+  const second = updateReadmeMilestone({ readmePath, version: '3.1.0', goal: 'Switch clients cleanly.' });
+  assert.equal(second.updated, false);
+  rmSync(root, { recursive: true, force: true });
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

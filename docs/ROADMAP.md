@@ -167,6 +167,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Explain Takeover — `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
 - [x] Continue Approved Work — `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
 - [x] Standardize Handoffs — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
+- [x] Auto Update README on Ship — `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -209,7 +210,7 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 **Per-PR gates.** Record approval under Notes, create the plan and ticket, branch and start, then track verified steps. Run `node --test scripts/tests/*.test.mjs`, verify skill parity and package checks, and collect a review packet. Require a fresh independent review and recorded verdict, passing `check`, linked PR and merge gates. Close the ticket only after merge.
 
 ### 3.1.0
-- **Status:** Proposed
+- **Status:** Shipped
 - **Goal:** Switch from Antigravity to Codex without reconstructing the session or restarting merged work.
 - [x] **Phase 1. Reconcile plans.** Match stable ticket keys and branches to PRs and Git history, including squash merges. Exclude confirmed merges from candidates. Report missing evidence as unknown and leave files intact. — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 - [x] **Phase 2. Explain takeover.** Keep `$adw-takeover` read-only. Report rebase state, dirty files and worktrees. Prefer a verified handoff or matching branch over timestamps. Show competing candidates when ambiguous. — `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
