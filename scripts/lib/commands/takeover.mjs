@@ -1,3 +1,24 @@
+/**
+ * Select takeover candidate deterministically:
+ * 1. Verified handoff plan
+ * 2. Matching current branch
+ * 3. Single candidate; otherwise report ambiguous competing candidates
+ */
+export function selectTakeoverCandidate({ candidates = [], handoff = null, currentBranch = '' } = {}) {
+  if (handoff?.verified && handoff?.plan) {
+    const byHandoff = candidates.find((c) => c.path === handoff.plan || (handoff.ticket && c.ticket === handoff.ticket));
+    if (byHandoff) return { selected: byHandoff, ambiguous: false, reason: 'verified-handoff', candidates };
+  }
+  if (currentBranch && currentBranch !== '(detached)') {
+    const byBranch = candidates.filter((c) => c.branch === currentBranch);
+    if (byBranch.length === 1) return { selected: byBranch[0], ambiguous: false, reason: 'matching-branch', candidates };
+    if (byBranch.length > 1) return { selected: null, ambiguous: true, reason: 'multiple-branch-matches', candidates: byBranch };
+  }
+  if (candidates.length === 1) return { selected: candidates[0], ambiguous: false, reason: 'single-candidate', candidates };
+  if (candidates.length > 1) return { selected: null, ambiguous: true, reason: 'competing-candidates', candidates };
+  return { selected: null, ambiguous: false, reason: 'none', candidates: [] };
+}
+
 export async function takeover(ctx) {
   const { git, allPlans, architectureBlueprints, section, execFileSync, repoRoot } = ctx;
   const branch = git(['symbolic-ref', '--short', 'HEAD'], { allowFail: true }) || '(detached)';
@@ -14,7 +35,10 @@ export async function takeover(ctx) {
   const activeBlueprints = architectureBlueprints().filter((blueprint) => blueprint.status === 'active');
   
   console.log('=== Session Takeover Brief ===');
+  const rebaseMerge = git(['rev-parse', '--git-path', 'rebase-merge'], { allowFail: true });
+  const rebaseApply = git(['rev-parse', '--git-path', 'rebase-apply'], { allowFail: true });
   console.log(`Branch: ${branch}`);
+  console.log(`Rebase paths: merge=${rebaseMerge || 'none'}, apply=${rebaseApply || 'none'}`);
   console.log(`origin/main: ${divergence ? `${behind} behind, ${ahead} ahead` : 'comparison unavailable'}`);
   console.log(`Worktrees:\n${worktrees || '  (unavailable)'}`);
   console.log(`Dirty files: ${dirtyCount}`);
