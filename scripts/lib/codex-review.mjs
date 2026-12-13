@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { resolveCodexDispatch } from './codex-routing.mjs';
+
+export { resolveCodexDispatch };
 
 export const PLACEHOLDER_REVIEWER_IDS = new Set([
   'codex-sol',
@@ -130,6 +133,7 @@ export function runCodexExecReview({
     stdout: res.stdout || '',
     stderr: res.stderr || '',
     error: res.error || null,
+    observed: { model: null, reasoning: null, status: 'unavailable', source: 'codex-exec' },
     ...parseCodexReviewOutput(res.stdout || '', { sessionSource: combined }),
   };
 }

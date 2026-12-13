@@ -13,7 +13,7 @@ import { resolveOffloadTier } from '../lib/offload-router.mjs';
 import { isPlaceholderReviewerId, findLocalCodexSession, parseCodexReviewOutput } from '../lib/codex-review.mjs';
 import { COMMAND_GROUPS, SLASH_COMMANDS, KNOWN_COMMANDS, generateSlashSkills } from '../lib/command-registry.mjs';
 import { renderStatsDashboardHtml } from '../lib/commands/stats.mjs';
-import { loadCanonicalCodexProfile, resolveCodexProfile } from '../lib/codex-routing.mjs';
+import { loadCanonicalCodexProfile, resolveCodexProfile, resolveCodexDispatch } from '../lib/codex-routing.mjs';
 
 test('canonical Codex resolver inherits exact policy and blocks drift', () => {
   const canonical = loadCanonicalCodexProfile();
@@ -49,6 +49,56 @@ test('canonical Codex resolver inherits exact policy and blocks drift', () => {
   }
   assert.throws(() => resolveCodexProfile({ targetConfig: {}, canonicalConfigPath: join(tmpdir(), 'missing-codex-policy.json') }), /canonical Codex policy unavailable/);
   assert.throws(() => loadCanonicalCodexProfile(join(tmpdir(), 'missing-codex-policy.json')), /canonical Codex policy unavailable/);
+});
+
+test('Codex dispatch resolver requires scoped current approval and separates requested from observed evidence', () => {
+  const targetConfig = JSON.parse(readFileSync(join(scripts, 'ticket.config.json'), 'utf8'));
+  const base = {
+    role: 'builder', task: 'implement parser change', targetConfig,
+    adapter: 'native_subagent', revision: 'abc1234', now: '2026-12-13T10:00:00.000Z',
+  };
+  const canonical = resolveCodexDispatch(base);
+  assert.equal(canonical.model, 'gpt-6-luna');
+  assert.equal(canonical.reasoning, 'medium');
+  assert.deepEqual(canonical.requested, { model: 'gpt-6-luna', reasoning: 'medium' });
+  assert.deepEqual(canonical.observed, { model: null, reasoning: null, source: 'none', status: 'unavailable' });
+  assert.equal(canonical.adapter, 'native_subagent');
+  assert.equal(canonical.revision, 'abc1234');
+
+  const observed = resolveCodexDispatch({
+    ...base, adapter: 'codex_exec', observed: { model: 'gpt-6-luna', reasoning: 'medium', source: 'codex_exec_args', status: 'attested' },
+  });
+  assert.deepEqual(observed.observed, { model: 'gpt-6-luna', reasoning: 'medium', source: 'codex_exec_args', status: 'reported' });
+
+  const approval = {
+    approvedBy: 'user', approvalId: 'approval-1234', task: base.task, role: 'builder',
+    model: 'gpt-6.3-astra', reasoning: 'medium', expiresAt: '2026-12-13T11:00:00.000Z',
+  };
+  const requested = { model: approval.model, reasoning: approval.reasoning };
+  assert.throws(() => resolveCodexDispatch({ ...base, requested }), /approval|override|exception/i);
+  const exception = resolveCodexDispatch({ ...base, requested, approval });
+  assert.equal(exception.model, approval.model);
+  assert.equal(exception.reasoning, approval.reasoning);
+  assert.deepEqual(exception.exception, {
+    approvalId: approval.approvalId, approvedBy: 'user', task: approval.task, role: approval.role,
+    model: approval.model, reasoning: approval.reasoning, expiresAt: approval.expiresAt,
+  });
+  for (const invalid of [
+    { ...approval, task: 'different task' },
+    { ...approval, role: 'fixer' },
+    { ...approval, reasoning: 'unsupported' },
+    { ...approval, expiresAt: '2026-12-13T09:59:59.000Z' },
+    { ...approval, approvedBy: '' },
+  ]) {
+    assert.throws(() => resolveCodexDispatch({ ...base, requested, approval: invalid }), /approval|override|exception/i);
+  }
+  assert.throws(() => resolveCodexDispatch({ ...base, requested, approval: { ...approval, expiresAt: base.now } }), /expired|expiry|approval/i);
+  assert.throws(() => resolveCodexDispatch({ ...base, requested: { ...requested, model: 'gpt-7-unknown' }, approval: { ...approval, model: 'gpt-7-unknown' } }), /supported|unknown|model/i);
+  assert.throws(() => resolveCodexDispatch({ ...base, requested: { ...requested, reasoning: 'bogus' }, approval: { ...approval, reasoning: 'bogus' } }), /effort|reasoning|unsupported/i);
+  const mismatch = resolveCodexDispatch({
+    ...base, observed: { model: 'gpt-6.3-astra', reasoning: 'medium', source: 'runtime', status: 'attested' },
+  });
+  assert.equal(mismatch.observed.status, 'mismatch');
 });
 
 test('adw-mcp exposes roadmap_status, loop, and codex_audit actions', () => {

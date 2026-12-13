@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Dispatch Evidence
 ticket: local://ADW:ADW-Plan-Codex-Dispatch-Evidence-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ dependsOn: docs/plans/ADW-Plan-Canonical-Codex-Resolver-2026-12.plan.md
 blueprint: docs/architecture/ADW-Blueprint-Codex-Token-Efficiency-and-Orchestration.md
 devTicketKey: ADW:ADW-Plan-Codex-Dispatch-Evidence-2026-12
 agent: Codex
+branch: codex/codex-dispatch-evidence
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-13
 ---
 # Codex Dispatch Evidence
 
