@@ -250,6 +250,24 @@ export const GOLDEN_TASKS = [
       return { pass: true, detail: 'response-style enforcement verified' };
     },
   },
+  {
+    name: 'codex-installation-parity',
+    description: 'Verifies canonical Codex routing is listed in workflow-manifest.json and ticket.config.json',
+    run: ({ rootDir }) => {
+      const manifestPath = path.join(rootDir, 'scripts', 'workflow-manifest.json');
+      const configPath = path.join(rootDir, 'scripts', 'ticket.config.json');
+      if (!fs.existsSync(manifestPath) || !fs.existsSync(configPath)) {
+        return { pass: false, detail: 'Missing workflow-manifest.json or ticket.config.json' };
+      }
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      const hasRouting = JSON.stringify(manifest).includes('codex-routing.mjs');
+      if (!hasRouting || !config?.models?.codex) {
+        return { pass: false, detail: 'Canonical Codex routing missing from manifest or config' };
+      }
+      return { pass: true, detail: 'Codex installation parity verified' };
+    },
+  },
 ];
 
 /**

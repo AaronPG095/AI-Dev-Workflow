@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Codex Installation Parity
 ticket: local://ADW:ADW-Plan-Codex-Installation-Parity-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Codex-Installation-Parity-2026-12
 agent: Codex
+branch: feat/codex-installation-parity
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-13
 ---
 # Codex Installation Parity
 
@@ -28,14 +31,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `GOLDEN_TASKS` includes `codex-installation-parity` verifying `scripts/workflow-manifest.json` includes `scripts/lib/codex-routing.mjs` and `scripts/ticket.config.json` has canonical `codex` routing.
-- [ ] AC2: `node scripts/sync.mjs --check --bundle-only .` and `node scripts/ticket.mjs eval --tasks` pass without modifying downstream repositories.
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit test coverage for `codex-installation-parity`.
+- [x] AC1: `GOLDEN_TASKS` includes `codex-installation-parity` verifying `scripts/workflow-manifest.json` includes `scripts/lib/codex-routing.mjs` and `scripts/ticket.config.json` has canonical `codex` routing. verified: sync --check --bundle-only . and eval --tasks (7/7)
+- [x] AC2: `node scripts/sync.mjs --check --bundle-only .` and `node scripts/ticket.mjs eval --tasks` pass without modifying downstream repositories. verified: sync --check --bundle-only . and eval --tasks (7/7)
+- [x] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit test coverage for `codex-installation-parity`. verified: sync --check --bundle-only . and eval --tasks (7/7)
 
 ## Steps
 
-- [ ] Add `codex-installation-parity` golden task to `scripts/lib/eval-harness.mjs` (AC1)
-- [ ] Update `scripts/tests/commands.test.mjs` task counts and run `eval --tasks` + `sync.mjs --check --bundle-only .` (AC2, AC3)
+- [x] Add `codex-installation-parity` golden task to `scripts/lib/eval-harness.mjs` (AC1) verified: sync --check --bundle-only . and eval --tasks (7/7)
+- [x] Update `scripts/tests/commands.test.mjs` task counts and run `eval --tasks` + `sync.mjs --check --bundle-only .` (AC2, AC3) verified: sync --check --bundle-only . and eval --tasks (7/7)
 
 ## Risks
 
