@@ -411,6 +411,19 @@ test('Milestone 3.3: computeContinuationStats deduplicates restarts and excludes
   assert.equal(JSON.stringify(res).includes('secret'), false);
 });
 
+test('Milestone 3.4: delivery-planner captures outcome, maps impact, rejects cycles, and reports orphans', async () => {
+  const { captureOutcomeSpec, mapFederatedImpact, compareDeliveryStrategies, draftWorkBreakdown } = await import('../lib/delivery-planner.mjs');
+  assert.equal(captureOutcomeSpec({ scenarios: ['S1'], conflicts: ['C1'] }).compatible, false);
+  const impact = mapFederatedImpact({ declaredDeps: [{ repo: 'api' }], contextPlaneEdges: [{ repo: 'web', confirmed: false }] });
+  assert.equal(impact.incompleteCoverage, true);
+  assert.equal(impact.affected.length, 2);
+  assert.equal(compareDeliveryStrategies({ nodes: ['A', 'B'], edges: [['A', 'B'], ['B', 'A']] }).ok, false);
+  assert.equal(compareDeliveryStrategies({ nodes: ['A', 'B'], edges: [['A', 'B']] }).ok, true);
+  const bd = draftWorkBreakdown({ scenarios: ['S1', 'S2'], drafts: [{ scenario: 'S1', pr: 'PR-1' }] });
+  assert.deepEqual(bd.orphanRequirements, ['S2']);
+  assert.equal(bd.ticketsCreated, 0);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
