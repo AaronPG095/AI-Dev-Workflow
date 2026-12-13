@@ -28,7 +28,7 @@ reviewVerdict: warn
 reviewSession: reconcile-verify
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: fba3abd626589549594102ea036b38b72c49d65944efd44e902d493ac6cd4d5f
+reviewFingerprint: 2789920bcce71eaf60ac45a4ce47ccb89bbbe19baa6b930de52e5896bcbabfd0
 ---
 # Reconcile Plans
 
@@ -74,3 +74,4 @@ Approved by user ("Loop through 3.1 using codex and free-local.").
 - 2026-12-13 21:09 UTC, Codex (review: block): Reconciliation can still falsely classify active plans as merged and mishandle missing plan-specific evidence. Correct both cases and add regression tests before approval. (model: gpt-6.3-astra)
 - 2026-12-13 21:09 UTC, Gemini (review: warn): AC1-AC3 satisfied: devTicketKey/ticket/branch exact token matching, read-only reconciliation, and unknown classification verified. [reviewer: reconcile-verify]
 - 2026-12-13 21:09 UTC, Gemini (review: warn): AC1-AC3 satisfied: devTicketKey/ticket/branch exact token matching, read-only reconciliation, and unknown classification verified. [reviewer: reconcile-verify]
+- 2026-12-13 21:11 UTC, Gemini (review: warn): AC1-AC3 satisfied: added plan-reconcile.mjs to workflow-manifest.json. [reviewer: reconcile-verify]
