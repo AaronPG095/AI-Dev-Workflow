@@ -163,7 +163,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 #### Phase 4: Codex Installation Parity
 - [x] Verify installation and sync of canonical routing without changing downstream repositories. — `docs/plans/ADW-Plan-Codex-Installation-Parity-2026-12.plan.md`
-- [ ] Reconcile Plans *(in progress)* — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
+- [x] Reconcile Plans — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
 
 ## Upcoming Milestones
 

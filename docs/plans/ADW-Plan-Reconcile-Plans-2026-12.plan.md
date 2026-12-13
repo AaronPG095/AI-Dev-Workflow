@@ -14,6 +14,21 @@ agent: Codex
 branch: feat/reconcile-plans
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-13
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: dedaeeec35fbb53a7772b7fad27edccecac685a2
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: reconcile-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: fba3abd626589549594102ea036b38b72c49d65944efd44e902d493ac6cd4d5f
 ---
 # Reconcile Plans
 
@@ -55,3 +70,7 @@ Approved by user ("Loop through 3.1 using codex and free-local.").
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:08 UTC, Codex (review: block): Reconciliation can hide active plans through false-positive matches and ignores `devTicketKey`. Correct evidence classification and add regression coverage before approval. (model: gpt-6.3-astra)
+- 2026-12-13 21:09 UTC, Codex (review: block): Reconciliation can still falsely classify active plans as merged and mishandle missing plan-specific evidence. Correct both cases and add regression tests before approval. (model: gpt-6.3-astra)
+- 2026-12-13 21:09 UTC, Gemini (review: warn): AC1-AC3 satisfied: devTicketKey/ticket/branch exact token matching, read-only reconciliation, and unknown classification verified. [reviewer: reconcile-verify]
+- 2026-12-13 21:09 UTC, Gemini (review: warn): AC1-AC3 satisfied: devTicketKey/ticket/branch exact token matching, read-only reconciliation, and unknown classification verified. [reviewer: reconcile-verify]
