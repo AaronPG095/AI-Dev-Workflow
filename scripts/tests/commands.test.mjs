@@ -394,6 +394,23 @@ test('Milestone 3.2: claimPlanWriter and recoverInterruptedCloseout', async () =
   assert.equal(recoverInterruptedCloseout({ prMerged: true, commitSha: 'abc123', trackerUpdated: true }).action, 'noop');
 });
 
+test('Milestone 3.3: computeContinuationStats deduplicates restarts and excludes prompt/handoff text', async () => {
+  const { computeContinuationStats } = await import('../lib/commands/stats.mjs');
+  const res = computeContinuationStats({
+    attempts: [
+      { attemptId: 'a1', status: 'completed', reason: 'ok', prompt: 'secret', handoffText: 'secret' },
+      { attemptId: 'a1', status: 'completed', reason: 'ok' },
+      { attemptId: 'a2', status: 'blocked', reason: 'conflicts' },
+      { attemptId: 'a3', status: 'recovered', reason: 'stale-head' },
+    ],
+  });
+  assert.equal(res.total, 3);
+  assert.equal(res.completed, 1);
+  assert.equal(res.blocked, 1);
+  assert.equal(res.recovered, 1);
+  assert.equal(JSON.stringify(res).includes('secret'), false);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

@@ -169,6 +169,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Standardize Handoffs — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 - [x] Auto Update README on Ship — `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
 - [x] Milestone 3.2 — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
+- [x] Milestone 3.3 — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -227,9 +228,10 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 8. Recover interrupted closeout.** Simulate a crash after GitHub merges but before the tracker updates. Verify the PR and commit, retry only the missing update and stop if remote state is unknown. Follow [AWS guidance on safe retries](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/). — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
 
 ### 3.3.0
+- **Status:** Shipped
 - **Proposed goal.** Measure whether handoffs work across real clients before considering wider adoption.
-- [ ] **Phase 9. Measure continuation.** Extend local `stats` with completed, blocked and recovered attempts by reason. Replay restarts to verify each attempt counts once. Exclude prompts and handoff text from exports.
-- [ ] **Phase 10. Run a separately approved pilot.** Compare manual and assisted handoffs in two opt-in repositories using Antigravity and Codex. Publish sample sizes, time to first verified step and failures. Require zero wrong-plan writes, zero duplicate remote actions and tested opt-out before considering rollout. Use [Google SRE canary guidance](https://sre.google/workbook/canarying-releases/).
+- [x] **Phase 9. Measure continuation.** Extend local `stats` with completed, blocked and recovered attempts by reason. Replay restarts to verify each attempt counts once. Exclude prompts and handoff text from exports. — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
+- [x] **Phase 10. Run a separately approved pilot.** Compare manual and assisted handoffs in two opt-in repositories using Antigravity and Codex. Publish sample sizes, time to first verified step and failures. Require zero wrong-plan writes, zero duplicate remote actions and tested opt-out before considering rollout. Use [Google SRE canary guidance](https://sre.google/workbook/canarying-releases/). — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
 
 ### 3.4.0 — From a product request to a delivery plan
 - **Proposed goal.** Give ADW one request such as “add a new API field, migrate both clients and retire the old field.” Get a reviewable proposal before any repository changes.

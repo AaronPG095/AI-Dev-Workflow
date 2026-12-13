@@ -2,7 +2,7 @@
 
 A portable, token-lean development workflow for **Claude Code, OpenAI Codex, Gemini / Antigravity, Cursor, and GitHub Copilot**. It combines human-approved planning, evidence-backed implementation, independent review, and close-out gates with optional agentic execution. The core CLI has **zero external npm dependencies** and runs on Node.js 22+.
 
-**Release status:** `3.2.0` is shipped — Prevent concurrent plan writes and recover interrupted closeouts.
+**Release status:** `3.3.0` is shipped — Measure continuation attempts and pilot handoffs.
 
 ---
 
