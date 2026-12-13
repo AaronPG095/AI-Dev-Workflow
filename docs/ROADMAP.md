@@ -168,6 +168,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Continue Approved Work — `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
 - [x] Standardize Handoffs — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 - [x] Auto Update README on Ship — `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
+- [x] Milestone 3.2 — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -220,9 +221,10 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 6. Detect exhaustion.** Distinguish blocked, held and completed work. Offer `$adw-era` only when the approved queue is exhausted. Never promote proposals automatically. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 
 ### 3.2.0
+- **Status:** Shipped
 - **Proposed goal.** After the switch tests pass, prevent two clients from changing the same plan or repeating a completed operation.
-- [ ] **Phase 7. Coordinate worktrees.** Extend `ready --claim` with one writer per plan key per clone. Race two clients and test interrupted transfers. Other plans must remain available. Adapt [Git worktree records](https://git-scm.com/docs/git-worktree) and [GitHub concurrency groups](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
-- [ ] **Phase 8. Recover interrupted closeout.** Simulate a crash after GitHub merges but before the tracker updates. Verify the PR and commit, retry only the missing update and stop if remote state is unknown. Follow [AWS guidance on safe retries](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/).
+- [x] **Phase 7. Coordinate worktrees.** Extend `ready --claim` with one writer per plan key per clone. Race two clients and test interrupted transfers. Other plans must remain available. Adapt [Git worktree records](https://git-scm.com/docs/git-worktree) and [GitHub concurrency groups](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency). — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
+- [x] **Phase 8. Recover interrupted closeout.** Simulate a crash after GitHub merges but before the tracker updates. Verify the PR and commit, retry only the missing update and stop if remote state is unknown. Follow [AWS guidance on safe retries](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/). — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
 
 ### 3.3.0
 - **Proposed goal.** Measure whether handoffs work across real clients before considering wider adoption.

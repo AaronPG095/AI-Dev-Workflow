@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 3.2
 ticket: local://ADW:ADW-Plan-Milestone-3-2-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-3-2-2026-12
 agent: Codex
+branch: feat/milestone-3-2
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-13
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: m32-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 360f71e677ead2ee67f0b62b1ba37dace97971fd51b065a6dfa0f481ce35d3ac
 ---
 # Milestone 3.2
 
@@ -28,14 +37,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `claimPlanWriter()` enforces one writer per plan key per clone while leaving other plans available.
-- [ ] AC2: `recoverInterruptedCloseout()` verifies PR/commit state, retries only missing tracker updates, and stops if remote state is unknown.
-- [ ] AC3: `docs/ROADMAP.md` marks 3.2.0 Shipped, `README.md` updates to `3.2.0`, and `node --test scripts/tests/commands.test.mjs` passes.
+- [x] AC1: `claimPlanWriter()` enforces one writer per plan key per clone while leaving other plans available. verified: Milestone 3.2 unit tests
+- [x] AC2: `recoverInterruptedCloseout()` verifies PR/commit state, retries only missing tracker updates, and stops if remote state is unknown. verified: Milestone 3.2 unit tests
+- [x] AC3: `docs/ROADMAP.md` marks 3.2.0 Shipped, `README.md` updates to `3.2.0`, and `node --test scripts/tests/commands.test.mjs` passes. verified: Milestone 3.2 unit tests
 
 ## Steps
 
-- [ ] Add `claimPlanWriter()`, `releasePlanWriter()`, and `recoverInterruptedCloseout()` in `scripts/lib/roadmap-loop.mjs` (AC1, AC2)
-- [ ] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC3)
+- [x] Add `claimPlanWriter()`, `releasePlanWriter()`, and `recoverInterruptedCloseout()` in `scripts/lib/roadmap-loop.mjs` (AC1, AC2) verified: Milestone 3.2 unit tests
+- [x] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC3) verified: Milestone 3.2 unit tests
 
 ## Risks
 
@@ -52,3 +61,4 @@ Approved by user ("Loop through it as well as 3.2, 3.3, 3.4, and 3.5.").
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-13 21:33 UTC, Gemini (review: warn): AC1-AC3 satisfied: claimPlanWriter(), recoverInterruptedCloseout(), ROADMAP 3.2.0 Shipped, README updated. [reviewer: m32-verify]

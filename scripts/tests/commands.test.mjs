@@ -380,6 +380,20 @@ test('updateReadmeMilestone idempotently updates Release status in README.md', a
   rmSync(root, { recursive: true, force: true });
 });
 
+test('Milestone 3.2: claimPlanWriter and recoverInterruptedCloseout', async () => {
+  const { claimPlanWriter, releasePlanWriter, recoverInterruptedCloseout } = await import('../lib/roadmap-loop.mjs');
+  const reg = new Map();
+  assert.equal(claimPlanWriter({ planKey: 'ADW-1', client: 'codex', registry: reg }).claimed, true);
+  assert.equal(claimPlanWriter({ planKey: 'ADW-1', client: 'antigravity', registry: reg }).claimed, false);
+  assert.equal(claimPlanWriter({ planKey: 'ADW-2', client: 'antigravity', registry: reg }).claimed, true);
+  assert.equal(releasePlanWriter({ planKey: 'ADW-1', client: 'codex', registry: reg }).released, true);
+  assert.equal(claimPlanWriter({ planKey: 'ADW-1', client: 'antigravity', registry: reg }).claimed, true);
+
+  assert.equal(recoverInterruptedCloseout({ prMerged: null, commitSha: '' }).action, 'stop');
+  assert.equal(recoverInterruptedCloseout({ prMerged: true, commitSha: 'abc123', trackerUpdated: false }).action, 'retry-tracker-update');
+  assert.equal(recoverInterruptedCloseout({ prMerged: true, commitSha: 'abc123', trackerUpdated: true }).action, 'noop');
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
