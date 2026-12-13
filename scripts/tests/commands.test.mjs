@@ -275,6 +275,27 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   assert.ok(tasksJson.results.some((r) => r.task === 'codex-installation-parity' && r.status === 'pass'));
 });
 
+test('reconcilePlans matches ticket/branch to merged PRs and squash commits, excluding merged from candidates', async () => {
+  const { reconcilePlans } = await import('../lib/plan-reconcile.mjs');
+  const res = reconcilePlans({
+    plans: [
+      { path: 'a.plan.md', devTicketKey: 'ADW-101', branch: 'feat/alpha' },
+      { path: 'b.plan.md', ticket: 'ADW-102' },
+      { path: 'c.plan.md', ticket: 'ADW-10', branch: 'feat/gamma' },
+      { path: 'd.plan.md' },
+    ],
+    prs: [{ number: 101, headRefName: 'feat/alpha', state: 'MERGED' }],
+    gitLog: [{ sha: 'abc1234', subject: 'feat: squash ADW-102 (#102)' }],
+  });
+  assert.equal(res.merged.length, 2);
+  assert.equal(res.candidates.length, 1);
+  assert.equal(res.candidates[0].path, 'c.plan.md');
+  assert.equal(res.unknown.length, 1);
+  assert.equal(res.unknown[0].path, 'd.plan.md');
+  const noEvidence = reconcilePlans({ plans: [{ path: 'e.plan.md', ticket: 'ADW-200' }] });
+  assert.equal(noEvidence.unknown.length, 1);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
