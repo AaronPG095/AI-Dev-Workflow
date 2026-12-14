@@ -2,7 +2,7 @@
 
 A portable, token-lean development workflow for **Claude Code, OpenAI Codex, Gemini / Antigravity, Cursor, and GitHub Copilot**. It combines human-approved planning, evidence-backed implementation, independent review, and close-out gates with optional agentic execution. The core CLI has **zero external npm dependencies** and runs on Node.js 22+.
 
-**Release status:** `3.7.0` is shipped — Coordinated delivery across repositories.
+**Release status:** `4.0.0` is shipped — Evaluate and improve ADW itself.
 
 ---
 
