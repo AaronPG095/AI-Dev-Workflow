@@ -15,6 +15,7 @@
     "scripts/lib/delivery-planner.mjs",
     "scripts/lib/durable-session.mjs",
     "scripts/lib/verifiable-evidence.mjs",
+    "scripts/lib/coordinated-delivery.mjs",
     "scripts/lib/command-registry.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",

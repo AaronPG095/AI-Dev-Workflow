@@ -464,6 +464,22 @@ test('Milestone 3.6: verifiable-evidence provenance, review provenance, contract
   assert.equal(rehearseRelease({ verifiedResults: [1], rollbackOk: false, forwardFixRequired: true }).recoveryStrategy, 'forward-fix');
 });
 
+test('Milestone 3.7: coordinated-delivery scheduling, invalidation, containment, and full-path proof', async () => {
+  const { scheduleSharedWork, integrateParallelChanges, containPartialFailures, proveFullPath } = await import('../lib/coordinated-delivery.mjs');
+  assert.equal(scheduleSharedWork({ providerPassed: true, consumers: ['a'], reportedSpend: null }).status, 'paused');
+  assert.equal(scheduleSharedWork({ providerPassed: true, consumers: ['a', 'b', 'c'], maxWorkers: 2, reportedSpend: 10 }).scheduled.length, 2);
+
+  const integ = integrateParallelChanges({ changedUpstream: 'api', dependents: { api: ['web'] }, cachedResults: { api: 'ok', web: 'ok', docs: 'ok' } });
+  assert.deepEqual(integ.invalidated, ['api', 'web']);
+  assert.equal(integ.reused.length, 1);
+
+  const cont = containPartialFailures({ failedConsumer: 'web', recoveryApproved: false });
+  assert.equal(cont.blockOldFieldRemoval, true);
+  assert.equal(cont.recoveryWriteAllowed, false);
+
+  assert.equal(proveFullPath({ repos: [{ name: 'api', prId: 1, reviewGateIntact: true }, { name: 'web', prId: 2, reviewGateIntact: true }] }).ok, true);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
