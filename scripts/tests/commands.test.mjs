@@ -446,6 +446,24 @@ test('Milestone 3.5: durable-session history, scoped permissions, checkpoint tra
   assert.equal(ops.ledgerCount, 1);
 });
 
+test('Milestone 3.6: verifiable-evidence provenance, review provenance, contracts, and release rehearsal', async () => {
+  const { createProvenanceRecord, verifyProvenanceRecord, verifyReviewProvenance, checkContractCompatibility, rehearseRelease } = await import('../lib/verifiable-evidence.mjs');
+  const inputs = { revision: 'sha1', acceptanceCriteria: ['AC1'], env: { node: '22' }, resultDigest: 'ok' };
+  const rec = createProvenanceRecord(inputs);
+  assert.equal(verifyProvenanceRecord(rec, inputs).ok, true);
+  assert.equal(verifyProvenanceRecord(rec, { ...inputs, revision: 'sha2' }).ok, false);
+
+  assert.equal(verifyReviewProvenance({ review: { reviewerId: 'codex', authenticated: true, revision: 'sha1' }, authorId: 'gemini', currentRevision: 'sha1' }).ok, true);
+  assert.equal(verifyReviewProvenance({ review: { reviewerId: 'gemini', authenticated: true, revision: 'sha1' }, authorId: 'gemini', currentRevision: 'sha1' }).reason, 'self-review');
+  assert.equal(verifyReviewProvenance({ review: { reviewerId: 'codex', authenticated: true, revision: 'sha0' }, authorId: 'gemini', currentRevision: 'sha1' }).reason, 'stale-approval');
+
+  const compat = checkContractCompatibility({ providerFields: ['id'], consumers: [{ name: 'web', requiredFields: ['id', 'email'] }] });
+  assert.equal(compat.compatible, false);
+  assert.equal(compat.breaking[0].consumer, 'web');
+
+  assert.equal(rehearseRelease({ verifiedResults: [1], rollbackOk: false, forwardFixRequired: true }).recoveryStrategy, 'forward-fix');
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
