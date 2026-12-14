@@ -171,6 +171,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 3.2 — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
 - [x] Milestone 3.3 — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
 - [x] Milestone 3.4 — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
+- [x] Milestone 3.5 — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -243,11 +244,12 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 14. Draft the work breakdown.** Map each scenario to a proposed PR, dependency and executable check. Report orphan requirements. Changing a requirement must identify precisely which drafts need reconsideration without creating tickets. — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
 
 ### 3.5.0 — Work that survives a lost session
+- **Status:** Shipped
 - **Proposed goal.** Make the same execution history useful to a human, the CLI and any supported AI client. Build on phases 4, 7 and 8.
-- [ ] **Phase 15. Record durable progress.** Keep recovery local to one checkout and its linked worktrees. Extend the existing loop ledger with versioned events for decisions, attempts and external results. Rebuild the same state after restart without repeating effects. Use [Temporal’s event history model](https://docs.temporal.io/workflow-execution/event).
-- [ ] **Phase 16. Make permissions explicit.** Bind each approval to its scope, revision and permitted actions. A changed scope, expired grant or revoked approval must pause the affected action across CLI, hooks and MCP.
-- [ ] **Phase 17. Replace a worker.** Transfer a local plan checkpoint between clients in the same clone after verifying ownership and current Git state. Simulate the original worker reconnecting and prove it cannot write under an obsolete claim.
-- [ ] **Phase 18. Build a local operations view.** Extend the stats UI with plan dependencies, current owner, last verified step and pending decisions. Link to available usage reports. Leave live token monitoring to TokenHUD. Demonstrate pause and resume through the same checks as the CLI.
+- [x] **Phase 15. Record durable progress.** Keep recovery local to one checkout and its linked worktrees. Extend the existing loop ledger with versioned events for decisions, attempts and external results. Rebuild the same state after restart without repeating effects. Use [Temporal’s event history model](https://docs.temporal.io/workflow-execution/event). — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
+- [x] **Phase 16. Make permissions explicit.** Bind each approval to its scope, revision and permitted actions. A changed scope, expired grant or revoked approval must pause the affected action across CLI, hooks and MCP. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
+- [x] **Phase 17. Replace a worker.** Transfer a local plan checkpoint between clients in the same clone after verifying ownership and current Git state. Simulate the original worker reconnecting and prove it cannot write under an obsolete claim. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
+- [x] **Phase 18. Build a local operations view.** Extend the stats UI with plan dependencies, current owner, last verified step and pending decisions. Link to available usage reports. Leave live token monitoring to TokenHUD. Demonstrate pause and resume through the same checks as the CLI. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
 
 ### 3.6.0 — Evidence another machine can verify
 - **Proposed goal.** Let a clean checkout answer what changed, who independently reviewed it and which user scenarios passed, without trusting a local session transcript.

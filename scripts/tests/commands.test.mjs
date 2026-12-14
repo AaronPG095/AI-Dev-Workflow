@@ -424,6 +424,28 @@ test('Milestone 3.4: delivery-planner captures outcome, maps impact, rejects cyc
   assert.equal(bd.ticketsCreated, 0);
 });
 
+test('Milestone 3.5: durable-session history, scoped permissions, checkpoint transfer, and ops view', async () => {
+  const { rebuildDurableHistory, verifyScopedPermission, transferPlanCheckpoint, buildLocalOpsView } = await import('../lib/durable-session.mjs');
+  const hist = rebuildDurableHistory([
+    { eventId: 'e1', type: 'decision' },
+    { eventId: 'e1', type: 'decision' },
+    { eventId: 'e2', type: 'attempt' },
+  ]);
+  assert.equal(hist.decisions.length, 1);
+  assert.equal(hist.attempts.length, 1);
+
+  assert.equal(verifyScopedPermission({ approval: { scope: 's1', revision: 'r1', actions: ['merge'] }, scope: 's1', revision: 'r1', action: 'merge' }).allowed, true);
+  assert.equal(verifyScopedPermission({ approval: { scope: 's1', revoked: true }, scope: 's1' }).allowed, false);
+
+  const reg = new Map([['ADW-1', { planKey: 'ADW-1', owner: 'antigravity' }]]);
+  assert.equal(transferPlanCheckpoint({ planKey: 'ADW-1', fromClient: 'antigravity', toClient: 'codex', currentHead: 'abc', expectedHead: 'abc', registry: reg }).transferred, true);
+  assert.equal(transferPlanCheckpoint({ planKey: 'ADW-1', fromClient: 'antigravity', toClient: 'claude', currentHead: 'abc', expectedHead: 'abc', registry: reg }).transferred, false);
+
+  const ops = buildLocalOpsView({ plans: [{ path: 'a.plan.md', owner: 'codex' }], ledger: [1] });
+  assert.equal(ops.plans[0].owner, 'codex');
+  assert.equal(ops.ledgerCount, 1);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
