@@ -49,6 +49,16 @@ export function computeContinuationStats({ attempts = [] } = {}) {
   return { total: completed + blocked + recovered, completed, blocked, recovered, byReason };
 }
 
+export function buildDashboardPayload({ stats = {}, continuation = {}, durableHistory = {} } = {}) {
+  return {
+    generatedAt: new Date().toISOString(),
+    stats,
+    continuation,
+    durableHistory,
+    liveRefreshMs: 5000,
+  };
+}
+
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
     ? `=== Fleet Workflow Stats (${s.repoCount} repos, window: ${s.days || 'all'}d) ===`

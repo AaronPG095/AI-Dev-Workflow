@@ -42,3 +42,11 @@ export function stageOptInUpgrade({ qualityScore = 1, minQuality = 0.9, cost = 0
   if (!separateDecision) return { status: 'pending-decision', reason: 'requires-separate-decision', rolledBack: false };
   return { status: 'ready', reason: 'ok', rolledBack: false };
 }
+
+export function runSelfImprovementCycle({ failureCase = '', skippedChecks = [], cost = 0, budget = 100, failures = 0 } = {}) {
+  const evalRes = evaluateOfflineCandidate({ skippedChecks, cost, budget, failures });
+  if (!evalRes.accepted) {
+    return { promoted: false, staged: false, reason: evalRes.reason, regressionFixture: failureCase || null };
+  }
+  return { promoted: false, staged: true, reason: 'staged-opt-in', regressionFixture: failureCase || null };
+}
