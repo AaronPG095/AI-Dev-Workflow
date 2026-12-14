@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 4.3
 ticket: local://ADW:ADW-Plan-Milestone-4-3-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-4-3-2026-12
 agent: Codex
+branch: feat/milestone-4-3
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-14
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: m43-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 18ade28e78a7a90d3756c3c118712648e41beaed85fa7603ba81b257b6a69fe4
 ---
 # Milestone 4.3
 
@@ -28,14 +37,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/coordinated-delivery.mjs` exports `runFleetCampaign({ repos, spend, spendCeiling, completedRepos })` respecting spend caps and skipping already-completed repos.
-- [ ] AC2: `docs/ROADMAP.md` marks `4.3.0` Shipped and `README.md` updates to `4.3.0`.
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests for `runFleetCampaign()`.
+- [x] AC1: `scripts/lib/coordinated-delivery.mjs` exports `runFleetCampaign({ repos, spend, spendCeiling, completedRepos })` respecting spend caps and skipping already-completed repos. verified: Milestone 4.3 unit tests
+- [x] AC2: `docs/ROADMAP.md` marks `4.3.0` Shipped and `README.md` updates to `4.3.0`. verified: Milestone 4.3 unit tests
+- [x] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests for `runFleetCampaign()`. verified: Milestone 4.3 unit tests
 
 ## Steps
 
-- [ ] Add `runFleetCampaign()` to `scripts/lib/coordinated-delivery.mjs` (AC1)
-- [ ] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC2, AC3)
+- [x] Add `runFleetCampaign()` to `scripts/lib/coordinated-delivery.mjs` (AC1) verified: Milestone 4.3 unit tests
+- [x] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC2, AC3) verified: Milestone 4.3 unit tests
 
 ## Risks
 
@@ -52,3 +61,4 @@ Approved by user ("Seed roadmap with suggested changes recommended, then loop th
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-14 10:48 UTC, Gemini (review: warn): AC1-AC3 satisfied: runFleetCampaign(), ROADMAP 4.3.0 Shipped, README updated. [reviewer: m43-verify]

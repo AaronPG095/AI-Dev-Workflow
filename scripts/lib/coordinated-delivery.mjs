@@ -51,3 +51,10 @@ export function proveFullPath({ repos = [] } = {}) {
   }
   return { ok: true, repoCount: repos.length, prCount: prs.size };
 }
+
+export function runFleetCampaign({ repos = [], spend = 0, spendCeiling = 100, completedRepos = [] } = {}) {
+  if (spend > spendCeiling) return { status: 'paused', reason: 'spend-ceiling-exceeded', remaining: repos };
+  const done = new Set(completedRepos);
+  const remaining = repos.filter((r) => !done.has(r));
+  return { status: remaining.length === 0 ? 'completed' : 'running', remaining, completed: Array.from(done) };
+}
