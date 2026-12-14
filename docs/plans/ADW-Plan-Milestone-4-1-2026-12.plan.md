@@ -19,7 +19,7 @@ reviewVerdict: warn
 reviewSession: m41-verify
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: aeff8c716dfa7ed56892f5fdbf6bfd030b0da6c41926a5904276ea94fcec8cc8
+reviewFingerprint: 1c377b16c1a7ffcd281933b42636eae38ea1b98edd0e380cef36032002b56923
 ---
 # Milestone 4.1
 
@@ -63,3 +63,4 @@ Approved by user ("Loop through 4.1.").
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-14 10:11 UTC, Gemini (review: warn): AC1-AC3 satisfied: codex-routing.mjs dispatch hardening, eval-harness codex-dispatch-hardening, ROADMAP 4.1.0 Shipped, README updated. [reviewer: m41-verify]
+- 2026-12-14 10:13 UTC, Gemini (review: warn): AC1-AC3 satisfied: synchronous codex-dispatch-hardening golden task. [reviewer: m41-verify]
