@@ -368,7 +368,7 @@ node scripts/ticket.mjs stats [--ui] [--once] [--port <n>]
 node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--json]
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--lint] [--tasks] [--skill <name>] [--strict] [--json]
-node scripts/ticket.mjs refresh [--pull] [--json]
+node scripts/ticket.mjs refresh [--pull] [--json]   # `refresh` tool repos & chat context
 node scripts/ticket.mjs help [--json]
 # --verify-jit checks backticked repo file paths and annotates each match; --json returns each match's jit status and missingRefs
 

@@ -805,8 +805,8 @@ export function createWorkspaceOps(deps, commands = {}) {
   },
 
   async refresh() {
-    const pull = args.includes('--pull');
-    const json = args.includes('--json') || opts.json;
+    const pull = process.argv.includes('--pull');
+    const json = process.argv.includes('--json') || opts.json;
     const parentDir = resolve(repoRoot, '..');
     const candidates = [
       { name: 'AI-Dev-Workflow', dir: repoRoot },
