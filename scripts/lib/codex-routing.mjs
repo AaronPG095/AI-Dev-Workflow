@@ -130,3 +130,49 @@ export function resolveCodexDispatch({
   }
   return result;
 }
+
+/**
+ * Serialize prompt safely for codex_exec without truncating multi-line or Windows paths.
+ */
+export function serializeCodexPrompt({ instruction = '', skillPaths = [], planPath = '', workdir = '' } = {}) {
+  const parts = [];
+  if (workdir) parts.push(`Workdir: ${String(workdir).replace(/\\/g, '/')}`);
+  if (skillPaths.length > 0) parts.push(`Skills: ${skillPaths.join(', ')}`);
+  if (planPath) parts.push(`Plan: ${String(planPath).replace(/\\/g, '/')}`);
+  if (instruction) parts.push(String(instruction));
+  return parts.join('\n\n');
+}
+
+/**
+ * Validate a codex_exec payload for low-tier orchestrators.
+ */
+export function validateCodexExecPayload(payload = {}) {
+  const errors = [];
+  if (!payload.workdir || !String(payload.workdir).trim()) errors.push('Missing explicit workdir');
+  if (!payload.model || !String(payload.model).trim()) errors.push('Missing explicit model');
+  if (!payload.reasoning_effort || !REASONING_EFFORTS.has(payload.reasoning_effort)) errors.push('Missing or invalid reasoning_effort');
+  if (!payload.sandbox || !String(payload.sandbox).trim()) errors.push('Missing explicit sandbox');
+  if (!payload.prompt || !String(payload.prompt).trim()) errors.push('Missing prompt');
+  return { valid: errors.length === 0, errors };
+}
+
+/**
+ * Build a deterministic thin-orchestrator dispatch payload.
+ */
+export function buildThinOrchestratorDispatch({
+  workdir,
+  model = 'gpt-6-luna',
+  reasoning_effort = 'medium',
+  sandbox = 'workspace-write',
+  skillPaths = [],
+  planPath = '',
+  instruction = '',
+} = {}) {
+  const prompt = serializeCodexPrompt({ instruction, skillPaths, planPath, workdir });
+  const payload = { cwd: workdir, workdir, model, reasoning_effort, sandbox, prompt };
+  const check = validateCodexExecPayload(payload);
+  if (!check.valid) {
+    throw new Error(`Invalid codex_exec payload: ${check.errors.join('; ')}`);
+  }
+  return payload;
+}

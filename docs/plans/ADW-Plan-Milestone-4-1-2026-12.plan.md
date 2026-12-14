@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 4.1
 ticket: local://ADW:ADW-Plan-Milestone-4-1-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-4-1-2026-12
 agent: Codex
+branch: feat/milestone-4-1
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-14
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: m41-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: aeff8c716dfa7ed56892f5fdbf6bfd030b0da6c41926a5904276ea94fcec8cc8
 ---
 # Milestone 4.1
 
@@ -28,15 +37,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/codex-routing.mjs` exports `validateCodexExecPayload()`, `serializeCodexPrompt()`, and `buildThinOrchestratorDispatch()` enforcing explicit `workdir`, `model`, `reasoning_effort`, `sandbox`, skill paths, and intact multi-line/Windows-path prompts.
-- [ ] AC2: `GOLDEN_TASKS` in `scripts/lib/eval-harness.mjs` includes `codex-dispatch-hardening`.
-- [ ] AC3: `docs/ROADMAP.md` marks 4.1.0 Shipped, `README.md` updates to `4.1.0`, and `node --test scripts/tests/commands.test.mjs` passes.
+- [x] AC1: `scripts/lib/codex-routing.mjs` exports `validateCodexExecPayload()`, `serializeCodexPrompt()`, and `buildThinOrchestratorDispatch()` enforcing explicit `workdir`, `model`, `reasoning_effort`, `sandbox`, skill paths, and intact multi-line/Windows-path prompts. verified: Milestone 4.1 unit & eval tests
+- [x] AC2: `GOLDEN_TASKS` in `scripts/lib/eval-harness.mjs` includes `codex-dispatch-hardening`. verified: Milestone 4.1 unit & eval tests
+- [x] AC3: `docs/ROADMAP.md` marks 4.1.0 Shipped, `README.md` updates to `4.1.0`, and `node --test scripts/tests/commands.test.mjs` passes. verified: Milestone 4.1 unit & eval tests
 
 ## Steps
 
-- [ ] Add `validateCodexExecPayload()`, `serializeCodexPrompt()`, and `buildThinOrchestratorDispatch()` in `scripts/lib/codex-routing.mjs` (AC1)
-- [ ] Add `codex-dispatch-hardening` golden task in `scripts/lib/eval-harness.mjs` (AC2)
-- [ ] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC3)
+- [x] Add `validateCodexExecPayload()`, `serializeCodexPrompt()`, and `buildThinOrchestratorDispatch()` in `scripts/lib/codex-routing.mjs` (AC1) verified: Milestone 4.1 unit & eval tests
+- [x] Add `codex-dispatch-hardening` golden task in `scripts/lib/eval-harness.mjs` (AC2) verified: Milestone 4.1 unit & eval tests
+- [x] Update `docs/ROADMAP.md`, `README.md`, and `scripts/tests/commands.test.mjs` (AC3) verified: Milestone 4.1 unit & eval tests
 
 ## Risks
 
@@ -53,3 +62,4 @@ Approved by user ("Loop through 4.1.").
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-14 10:11 UTC, Gemini (review: warn): AC1-AC3 satisfied: codex-routing.mjs dispatch hardening, eval-harness codex-dispatch-hardening, ROADMAP 4.1.0 Shipped, README updated. [reviewer: m41-verify]

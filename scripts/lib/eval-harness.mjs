@@ -268,6 +268,23 @@ export const GOLDEN_TASKS = [
       return { pass: true, detail: 'Codex installation parity verified' };
     },
   },
+  {
+    name: 'codex-dispatch-hardening',
+    description: 'Verifies thin-orchestrator codex_exec payload validation and prompt serialization',
+    run: async () => {
+      const { buildThinOrchestratorDispatch } = await import('./codex-routing.mjs');
+      const p = buildThinOrchestratorDispatch({
+        workdir: 'C:\\repo\\AI-Dev-Workflow',
+        skillPaths: ['.agents/skills/era-architect/SKILL.md'],
+        planPath: 'docs/plans/test.plan.md',
+        instruction: 'Line 1\nLine 2',
+      });
+      if (!p.prompt.includes('C:/repo/AI-Dev-Workflow') || !p.prompt.includes('Line 1\nLine 2')) {
+        return { pass: false, detail: 'Prompt serialization dropped workdir or newlines' };
+      }
+      return { pass: true, detail: 'codex_exec dispatch hardening verified' };
+    },
+  },
 ];
 
 /**

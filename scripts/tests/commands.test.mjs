@@ -258,11 +258,11 @@ test('evaluateSkills validates SKILL.md frontmatter, links, and CLI refs', (t) =
 test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const repoRootDir = join(scripts, '..');
   const report = runTaskEvals({ rootDir: repoRootDir });
-  assert.equal(report.total, 7);
-  assert.equal(report.passed, 7);
+  assert.equal(report.total, 8);
+  assert.equal(report.passed, 8);
   assert.equal(report.failed, 0);
   const text = formatTaskEvalReport(report);
-  assert.ok(text.includes('Task Eval: 7/7 passed, 0 failed'));
+  assert.ok(text.includes('Task Eval: 8/8 passed, 0 failed'));
 
   const ticketCli = join(scripts, 'ticket.mjs');
   const defaultOut = execFileSync(process.execPath, [ticketCli, 'eval'], { cwd: repoRootDir, encoding: 'utf8' });
@@ -270,8 +270,8 @@ test('runTaskEvals and CLI eval flags (--lint, --tasks, default) work', () => {
   const lintOut = execFileSync(process.execPath, [ticketCli, 'eval', '--lint'], { cwd: repoRootDir, encoding: 'utf8' });
   assert.ok(lintOut.includes('Skill Eval:'));
   const tasksJson = JSON.parse(execFileSync(process.execPath, [ticketCli, 'eval', '--tasks', '--json'], { cwd: repoRootDir, encoding: 'utf8' }));
-  assert.equal(tasksJson.total, 7);
-  assert.equal(tasksJson.passed, 7);
+  assert.equal(tasksJson.total, 8);
+  assert.equal(tasksJson.passed, 8);
   assert.ok(tasksJson.results.some((r) => r.task === 'codex-installation-parity' && r.status === 'pass'));
 });
 
@@ -501,6 +501,19 @@ test('Milestone 4.0: adw-self-eval tracing, benchmarking, offline eval, and stag
 
   assert.equal(stageOptInUpgrade({ qualityScore: 0.5, minQuality: 0.9, sampleSize: 10, minSample: 5 }).rolledBack, true);
   assert.equal(stageOptInUpgrade({ qualityScore: 0.95, minQuality: 0.9, sampleSize: 10, minSample: 5, separateDecision: false }).status, 'pending-decision');
+});
+
+test('Milestone 4.1: thin-orchestrator codex_exec payload validation and prompt serialization', async () => {
+  const { validateCodexExecPayload, buildThinOrchestratorDispatch } = await import('../lib/codex-routing.mjs');
+  assert.equal(validateCodexExecPayload({ workdir: '', model: 'gpt-6-luna', reasoning_effort: 'medium', sandbox: 'workspace-write', prompt: 'hi' }).valid, false);
+  const payload = buildThinOrchestratorDispatch({
+    workdir: 'C:\\repo\\AI-Dev-Workflow',
+    skillPaths: ['.agents/skills/era-architect/SKILL.md'],
+    planPath: 'docs/plans/test.plan.md',
+    instruction: 'Line A\nLine B',
+  });
+  assert.equal(payload.model, 'gpt-6-luna');
+  assert.ok(payload.prompt.includes('Line A\nLine B'));
 });
 
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
