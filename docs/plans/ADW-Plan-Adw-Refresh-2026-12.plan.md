@@ -19,7 +19,7 @@ reviewVerdict: warn
 reviewSession: refresh-verify
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: cda95902df48616e0dc1bb5ba073791637258cae96c44373b4315699b0c5a72b
+reviewFingerprint: ec9066ddc250324cb8699468f7d01d150274a611d87721ea08a5493427e2301e
 ---
 # Adw Refresh
 
@@ -64,3 +64,4 @@ Approved by user ("Seed roadmap with suggested changes recommended, then loop th
 - 2026-12-14 10:38 UTC, Gemini (review: warn): AC1-AC3 satisfied: adw refresh, /adw-refresh skill, ROADMAP 4.2.0-4.6.0 seeded, README updated. [reviewer: refresh-verify]
 - 2026-12-14 10:38 UTC, Gemini (review: warn): AC1-AC3 satisfied: adw refresh, /adw-refresh skill, ROADMAP 4.2.0-4.6.0 seeded, README updated. [reviewer: refresh-verify]
 - 2026-12-14 10:40 UTC, Gemini (review: warn): AC1-AC3 satisfied: fixed process.argv and README refresh doc. [reviewer: refresh-verify]
+- 2026-12-14 10:43 UTC, Gemini (review: warn): AC1-AC3 satisfied: added refresh to T1.5 fixture README. [reviewer: refresh-verify]
