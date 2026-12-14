@@ -543,6 +543,18 @@ test('Milestone 4.3: runFleetCampaign respects spend ceiling and skips completed
   assert.deepEqual(res.remaining, ['b']);
 });
 
+test('Milestone 4.4-4.6: dashboard payload, cross-client parity, and self-improvement cycle', async () => {
+  const { buildDashboardPayload } = await import('../lib/commands/stats.mjs');
+  const { verifyCrossClientParity } = await import('../lib/eval-harness.mjs');
+  const { runSelfImprovementCycle } = await import('../lib/adw-self-eval.mjs');
+
+  const dash = buildDashboardPayload({ stats: { totalPlans: 1 }, continuation: { total: 2 }, durableHistory: { totalEvents: 3 } });
+  assert.equal(dash.liveRefreshMs, 5000);
+  assert.equal(verifyCrossClientParity({ rootDir: join(scripts, '..') }).ok, true);
+  assert.equal(runSelfImprovementCycle({ failureCase: 'f1', skippedChecks: ['review'] }).staged, false);
+  assert.equal(runSelfImprovementCycle({ failureCase: 'f1', skippedChecks: [], cost: 10, budget: 100, failures: 0 }).staged, true);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

@@ -179,6 +179,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Adw Refresh — `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
 - [x] Milestone 4.2 — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
 - [x] Milestone 4.3 — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
+- [x] Milestone 4.4 to 4.6 — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -301,19 +302,19 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 1.** Add `runFleetCampaign()` in `scripts/lib/coordinated-delivery.mjs`. — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 
 ### 4.4.0 — Real-Time Ops & Telemetry Dashboard
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Upgrade `adw stats --ui` with live SSE/polling updates, continuation metrics (`3.3.0`), and durable session history (`3.5.0`) inspection.
-- [ ] **Phase 1.** Add `buildDashboardPayload()` in `scripts/lib/commands/stats.mjs`.
+- [x] **Phase 1.** Add `buildDashboardPayload()` in `scripts/lib/commands/stats.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 
 ### 4.5.0 — Cross-Client Skill & Hook Parity CI
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Enforce byte-identical `.agents/skills/`, `.claude/skills/`, Cursor/Copilot bridges, and `adw-hook.mjs` behavior across Windows and Linux in CI.
-- [ ] **Phase 1.** Add `verifyCrossClientParity()` in `scripts/lib/eval-harness.mjs`.
+- [x] **Phase 1.** Add `verifyCrossClientParity()` in `scripts/lib/eval-harness.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 
 ### 4.6.0 — Autonomous Self-Improvement Loop
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Wire `4.0.0` offline evals (`evaluateOfflineCandidate()`) into `adw improve --loop` so recurring failures generate regression fixtures and staged, opt-in skill upgrades.
-- [ ] **Phase 1.** Add `runSelfImprovementCycle()` in `scripts/lib/adw-self-eval.mjs`.
+- [x] **Phase 1.** Add `runSelfImprovementCycle()` in `scripts/lib/adw-self-eval.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 
 ## Approved Initiative · Codex Token Efficiency and Orchestration
 

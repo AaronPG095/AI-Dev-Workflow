@@ -127,6 +127,26 @@ export function formatEvalReport(report) {
   return lines.join('\n');
 }
 
+export function verifyCrossClientParity({ rootDir } = {}) {
+  const agentsRoot = path.join(rootDir, '.agents', 'skills');
+  const claudeRoot = path.join(rootDir, '.claude', 'skills');
+  if (!fs.existsSync(agentsRoot) || !fs.existsSync(claudeRoot)) {
+    return { ok: false, mismatches: ['missing-skill-root'] };
+  }
+  const mismatches = [];
+  for (const d of fs.readdirSync(agentsRoot, { withFileTypes: true })) {
+    if (!d.isDirectory()) continue;
+    const a = path.join(agentsRoot, d.name, 'SKILL.md');
+    const c = path.join(claudeRoot, d.name, 'SKILL.md');
+    if (!fs.existsSync(c)) {
+      mismatches.push(`missing-claude:${d.name}`);
+    } else if (fs.existsSync(a) && fs.readFileSync(a, 'utf8') !== fs.readFileSync(c, 'utf8')) {
+      mismatches.push(`drift:${d.name}`);
+    }
+  }
+  return { ok: mismatches.length === 0, mismatches };
+}
+
 /**
  * Evaluate an observable assistant response against response-style rules.
  * @param {string} text
