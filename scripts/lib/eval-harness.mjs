@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { KNOWN_COMMANDS, SLASH_COMMANDS } from './command-registry.mjs';
+import { buildThinOrchestratorDispatch } from './codex-routing.mjs';
 
 const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
 
@@ -271,8 +272,7 @@ export const GOLDEN_TASKS = [
   {
     name: 'codex-dispatch-hardening',
     description: 'Verifies thin-orchestrator codex_exec payload validation and prompt serialization',
-    run: async () => {
-      const { buildThinOrchestratorDispatch } = await import('./codex-routing.mjs');
+    run: () => {
       const p = buildThinOrchestratorDispatch({
         workdir: 'C:\\repo\\AI-Dev-Workflow',
         skillPaths: ['.agents/skills/era-architect/SKILL.md'],
