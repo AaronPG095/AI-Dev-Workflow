@@ -804,6 +804,55 @@ export function createWorkspaceOps(deps, commands = {}) {
     }
   },
 
+  async refresh() {
+    const pull = process.argv.includes('--pull');
+    const json = process.argv.includes('--json') || opts.json;
+    const parentDir = resolve(repoRoot, '..');
+    const candidates = [
+      { name: 'AI-Dev-Workflow', dir: repoRoot },
+      { name: 'local-llm-router', dir: join(parentDir, 'local-llm-router') },
+      { name: 'context-plane', dir: join(parentDir, 'context-plane') },
+    ];
+    const repos = [];
+    for (const c of candidates) {
+      if (!existsSync(c.dir)) {
+        repos.push({ name: c.name, dir: c.dir, present: false });
+        continue;
+      }
+      const branch = git(['symbolic-ref', '--short', 'HEAD'], { cwd: c.dir, allowFail: true }) || '(detached)';
+      const head = git(['rev-parse', '--short', 'HEAD'], { cwd: c.dir, allowFail: true }) || 'unknown';
+      const dirty = Boolean(git(['status', '--porcelain'], { cwd: c.dir, allowFail: true }));
+      let pulled = false;
+      if (pull && !dirty) {
+        try {
+          execFileSync('git', ['pull', '--ff-only'], { cwd: c.dir, encoding: 'utf8', stdio: 'pipe' });
+          pulled = true;
+        } catch {
+          pulled = false;
+        }
+      }
+      repos.push({ name: c.name, dir: c.dir, present: true, branch, head, dirty, ...(pull ? { pulled } : {}) });
+    }
+    const payload = {
+      repos,
+      reloadBrief: [
+        'Re-read AGENTS.md (Development process), active .plan.md, and scripts/ticket.config.json (agentic.modelProfiles.codex).',
+        'If local-llm-router or context-plane HEAD changed since session start, restart/reconnect those MCP servers to reload tool schemas.',
+      ],
+    };
+    if (json) {
+      console.log(JSON.stringify(payload, null, 2));
+      return;
+    }
+    console.log('=== ADW Chat & Tool Refresh ===');
+    for (const r of repos) {
+      if (!r.present) console.log(`- ${r.name}: not found at ${r.dir}`);
+      else console.log(`- ${r.name}: ${r.branch} @ ${r.head}${r.dirty ? ' (dirty)' : ''}${r.pulled ? ' [pulled]' : ''}`);
+    }
+    console.log('Reload Brief:');
+    for (const line of payload.reloadBrief) console.log(`  • ${line}`);
+  },
+
   async recall() {
     const query = (opts.files.join(' ') || opts.query || '').trim();
     if (!query && !opts.lessons) {

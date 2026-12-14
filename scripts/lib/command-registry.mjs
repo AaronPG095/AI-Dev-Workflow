@@ -2,7 +2,7 @@ export const COMMAND_GROUPS = {
   Lifecycle: ['new', 'create', 'start', 'prime', 'resume', 'tick', 'defer', 'handoff', 'takeover', 'log', 'open', 'switch', 'split'],
   'Review & Ship': ['pack', 'review', 'check', 'ci-check', 'lint', 'ship', 'pr', 'merge', 'done', 'ci-done'],
   'Roadmap & Loop': ['roadmap', 'loop', 'improve', 'blueprint', 'ready', 'release', 'fleet', 'wave', 'route', 'step', 'checkpoint', 'run'],
-  'Diagnostics & Telemetry': ['help', 'eval', 'audit', 'codex-audit', 'stats', 'doctor', 'verify', 'hygiene', 'recall', 'lesson', 'archive', 'overview', 'map', 'hook', 'adr', 'exec', 'wt', 'init', 'model-check'],
+  'Diagnostics & Telemetry': ['help', 'eval', 'refresh', 'audit', 'codex-audit', 'stats', 'doctor', 'verify', 'hygiene', 'recall', 'lesson', 'archive', 'overview', 'map', 'hook', 'adr', 'exec', 'wt', 'init', 'model-check'],
 };
 
 export const SLASH_COMMANDS = [
@@ -13,6 +13,7 @@ export const SLASH_COMMANDS = [
   { name: 'adw-eval', summary: 'Run skill/prompt eval harness (`adw eval`)' },
   { name: 'adw-stats', summary: 'Show telemetry & token savings (`adw stats`)' },
   { name: 'adw-takeover', summary: 'Get cold-start takeover brief (`adw takeover`)' },
+  { name: 'adw-refresh', summary: 'Refresh chat context & tool versions (`adw refresh`)', instruction: 'Run `node scripts/ticket.mjs refresh`, re-read `AGENTS.md` (Development process), active `.plan.md`, and `scripts/ticket.config.json` `agentic.modelProfiles.codex`, and summarize any tool/MCP updates in 3-5 bullets. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-continue', summary: 'Continue approved work (`adw resume <plan>`)', instruction: 'Run `node scripts/ticket.mjs takeover` then `node scripts/ticket.mjs resume <plan>` for the unique approved plan, or propose the next dependency-ready item. Stop on conflicts or missing approval. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` (passing any `--base` through to `review`) to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
