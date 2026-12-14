@@ -172,6 +172,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 3.3 — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
 - [x] Milestone 3.4 — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
 - [x] Milestone 3.5 — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
+- [x] Milestone 3.6 — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -252,11 +253,12 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 18. Build a local operations view.** Extend the stats UI with plan dependencies, current owner, last verified step and pending decisions. Link to available usage reports. Leave live token monitoring to TokenHUD. Demonstrate pause and resume through the same checks as the CLI. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
 
 ### 3.6.0 — Evidence another machine can verify
+- **Status:** Shipped
 - **Proposed goal.** Let a clean checkout answer what changed, who independently reviewed it and which user scenarios passed, without trusting a local session transcript.
-- [ ] **Phase 19. Bind results to inputs.** Produce a CI-issued record of source revision, acceptance criteria, test environment and result digests. Verify it independently and reject altered inputs. Borrow [SLSA provenance concepts](https://slsa.dev/spec/v1.1/provenance).
-- [ ] **Phase 20. Verify review provenance.** Distinguish self-reported reviewer fields from independently authenticated review evidence. Test spoofed identities, self-review and stale approvals after a new commit.
-- [ ] **Phase 21. Check contracts across versions.** Test old and new consumers against the proposed provider. Catch an incompatible field removal before merge and show the failing consumer and scenario.
-- [ ] **Phase 22. Rehearse a release.** For MCP changes include MCP-Audit coverage and redacted snapshot differences. Assemble a read-only release report from verified results, open risks and recovery steps. In a disposable environment, demonstrate both a successful rollback and a migration that requires a forward fix.
+- [x] **Phase 19. Bind results to inputs.** Produce a CI-issued record of source revision, acceptance criteria, test environment and result digests. Verify it independently and reject altered inputs. Borrow [SLSA provenance concepts](https://slsa.dev/spec/v1.1/provenance). — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
+- [x] **Phase 20. Verify review provenance.** Distinguish self-reported reviewer fields from independently authenticated review evidence. Test spoofed identities, self-review and stale approvals after a new commit. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
+- [x] **Phase 21. Check contracts across versions.** Test old and new consumers against the proposed provider. Catch an incompatible field removal before merge and show the failing consumer and scenario. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
+- [x] **Phase 22. Rehearse a release.** For MCP changes include MCP-Audit coverage and redacted snapshot differences. Assemble a read-only release report from verified results, open risks and recovery steps. In a disposable environment, demonstrate both a successful rollback and a migration that requires a forward fix. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
 
 ### 3.7.0 — Coordinated delivery across repositories
 - **Proposed goal.** Extend the per-repository fleet loop to execute the approved graph from phase 14 with the recovery and evidence checks from phases 15–22.
