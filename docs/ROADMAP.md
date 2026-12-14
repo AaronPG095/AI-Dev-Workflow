@@ -177,6 +177,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 4.0 — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 - [x] Milestone 4.1 — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
 - [x] Adw Refresh — `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
+- [x] Milestone 4.2 — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -289,9 +290,9 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 4. Orchestrator dispatch regression tests.** Add `adw eval` / unit test cases asserting valid `codex_exec` payloads (`workdir`, `model`, `reasoning_effort`, skill paths, intact multi-line prompts) and verbatim spec handoff. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
 
 ### 4.2.0 — Automatic Downstream Sync & Drift Gate
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Emit post-merge sync reminders in `adw merge`, run `sync --remote --dry-run` drift checks across registered repos, and auto-open sync PRs when `workflow-manifest.json` changes.
-- [ ] **Phase 1.** Add `checkDownstreamDrift()` and post-merge sync reminder in `scripts/lib/commands/review-ship.mjs`.
+- [x] **Phase 1.** Add `checkDownstreamDrift()` and post-merge sync reminder in `scripts/lib/commands/review-ship.mjs`. — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
 
 ### 4.3.0 — Live Fleet Campaign Runner
 - **Status:** Planned
