@@ -278,6 +278,14 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 29. Test improvements offline.** Turn recurring failures into regression cases and candidate changes. Compare against a held-out task set under a fixed budget. Reject a faster workflow that skips required checks. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 - [x] **Phase 30. Stage an opt-in ADW upgrade.** Predeclare quality and cost thresholds, minimum sample and stop rules. Demonstrate detection and rollback of a degraded candidate in a sandbox. Require a separate decision for each live pilot or wider rollout. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 
+### 4.1.0 — Low-Tier Orchestrator & Codex Dispatch Hardening
+- **Status:** Planned
+- **Goal:** Make low-tier orchestrators (e.g., Gemini 4 Hydrogen Low / Neon Low) reliable, deterministic dispatchers to Codex (`codex_exec`) with zero dropped instructions, zero `workdir` drift, and zero wasted retries.
+- [ ] **Phase 1. Explicit `workdir` & skill-context forwarding.** Require `codex_exec` calls to pass explicit `workdir` (active repo root) and explicit skill paths (e.g., `.agents/skills/era-architect/SKILL.md`) so Codex has local workspace access and follows the intended skill without falling back to GitHub.
+- [ ] **Phase 2. Prompt serialization & truncation guard.** Harden `codex_exec` prompt passing against multi-line / Windows-path truncation so dispatches never silently cut off and waste retry turns.
+- [ ] **Phase 3. Thin-Orchestrator Contract (Low-Tier Safe).** Codify a deterministic rulebook in managed instructions and mirrored skills for low-tier orchestrators: always pass `model`, `reasoning_effort`, `sandbox`, `workdir`, and skill paths explicitly; forward Astra's plans/acceptance criteria verbatim or by `.plan.md` path to `gpt-6-luna` without paraphrasing; never self-improvise on ambiguity or review `warn`/`block` verdicts—route back to `gpt-6.3-astra` or ask the user.
+- [ ] **Phase 4. Orchestrator dispatch regression tests.** Add `adw eval` / unit test cases asserting valid `codex_exec` payloads (`workdir`, `model`, `reasoning_effort`, skill paths, intact multi-line prompts) and verbatim spec handoff.
+
 ## Approved Initiative · Codex Token Efficiency and Orchestration
 
 - **Status:** Milestones 1 and 2 merged; pilot reported; global and fleet rollout remain on hold.
