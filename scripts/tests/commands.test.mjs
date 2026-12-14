@@ -480,6 +480,29 @@ test('Milestone 3.7: coordinated-delivery scheduling, invalidation, containment,
   assert.equal(proveFullPath({ repos: [{ name: 'api', prId: 1, reviewGateIntact: true }, { name: 'web', prId: 2, reviewGateIntact: true }] }).ok, true);
 });
 
+test('Milestone 4.0: adw-self-eval tracing, benchmarking, offline eval, and staged upgrade', async () => {
+  const { correlateTraceEvents, benchmarkWorkflowVariants, evaluateOfflineCandidate, stageOptInUpgrade } = await import('../lib/adw-self-eval.mjs');
+  const tr = correlateTraceEvents({
+    spans: [
+      { traceId: 't1', stage: 'plan', retryId: 'r1', prompt: 'secret' },
+      { traceId: 't1', stage: 'plan', retryId: 'r1' },
+      { stage: 'unlinked' },
+    ],
+  });
+  assert.equal(tr.linked.length, 1);
+  assert.equal(tr.unknown.length, 1);
+  assert.equal(JSON.stringify(tr).includes('secret'), false);
+
+  const bm = benchmarkWorkflowVariants({ baseline: { failures: 1 }, candidate: { failures: 0 } });
+  assert.equal(bm.candidate.failures, 0);
+
+  assert.equal(evaluateOfflineCandidate({ skippedChecks: ['review'] }).accepted, false);
+  assert.equal(evaluateOfflineCandidate({ skippedChecks: [], cost: 50, budget: 100, failures: 0 }).accepted, true);
+
+  assert.equal(stageOptInUpgrade({ qualityScore: 0.5, minQuality: 0.9, sampleSize: 10, minSample: 5 }).rolledBack, true);
+  assert.equal(stageOptInUpgrade({ qualityScore: 0.95, minQuality: 0.9, sampleSize: 10, minSample: 5, separateDecision: false }).status, 'pending-decision');
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

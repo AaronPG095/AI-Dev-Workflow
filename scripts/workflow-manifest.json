@@ -16,6 +16,7 @@
     "scripts/lib/durable-session.mjs",
     "scripts/lib/verifiable-evidence.mjs",
     "scripts/lib/coordinated-delivery.mjs",
+    "scripts/lib/adw-self-eval.mjs",
     "scripts/lib/command-registry.mjs",
     "scripts/lib/symbols-map.mjs",
     "scripts/lib/roadmap-sync.mjs",

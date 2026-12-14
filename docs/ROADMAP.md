@@ -174,6 +174,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 3.5 — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
 - [x] Milestone 3.6 — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
 - [x] Milestone 3.7 — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
+- [x] Milestone 4.0 — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -270,11 +271,12 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 26. Prove the full path.** Rehearse the phase 11 request in three fixture repositories. Switch clients mid-run, recover a failed consumer, then show all scenarios passing with no duplicate PRs and every repository’s review gates intact. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
 
 ### 4.0.0 — Evaluate and improve ADW itself
+- **Status:** Shipped
 - **Proposed goal.** Measure whether a new ADW skill or workflow improves delivery with a fixed, approved client and routing configuration. Keep the existing efficiency rollout on hold pending its own decision.
-- [ ] **Phase 27. Trace work end to end.** Correlate planning, delegation, retries, tests and review using [OpenTelemetry trace identifiers](https://opentelemetry.io/docs/concepts/signals/traces/). Test ContextPlane ledger and Router session correlation separately for CLI and MCP. Mark unlinked usage unknown. Exclude prompt text and count retries once.
-- [ ] **Phase 28. Benchmark real tasks.** Supplement registry assertions with pinned bug fixes, migrations and interrupted sessions. Compare two workflow variants on identical inputs with independent scoring. Repeat per client. Report failures, elapsed time, cost and human interventions.
-- [ ] **Phase 29. Test improvements offline.** Turn recurring failures into regression cases and candidate changes. Compare against a held-out task set under a fixed budget. Reject a faster workflow that skips required checks.
-- [ ] **Phase 30. Stage an opt-in ADW upgrade.** Predeclare quality and cost thresholds, minimum sample and stop rules. Demonstrate detection and rollback of a degraded candidate in a sandbox. Require a separate decision for each live pilot or wider rollout.
+- [x] **Phase 27. Trace work end to end.** Correlate planning, delegation, retries, tests and review using [OpenTelemetry trace identifiers](https://opentelemetry.io/docs/concepts/signals/traces/). Test ContextPlane ledger and Router session correlation separately for CLI and MCP. Mark unlinked usage unknown. Exclude prompt text and count retries once. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
+- [x] **Phase 28. Benchmark real tasks.** Supplement registry assertions with pinned bug fixes, migrations and interrupted sessions. Compare two workflow variants on identical inputs with independent scoring. Repeat per client. Report failures, elapsed time, cost and human interventions. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
+- [x] **Phase 29. Test improvements offline.** Turn recurring failures into regression cases and candidate changes. Compare against a held-out task set under a fixed budget. Reject a faster workflow that skips required checks. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
+- [x] **Phase 30. Stage an opt-in ADW upgrade.** Predeclare quality and cost thresholds, minimum sample and stop rules. Demonstrate detection and rollback of a degraded candidate in a sandbox. Require a separate decision for each live pilot or wider rollout. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 
 ## Approved Initiative · Codex Token Efficiency and Orchestration
 
