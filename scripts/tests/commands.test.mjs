@@ -527,6 +527,14 @@ test('adw refresh --json reports AI-Dev-Workflow, local-llm-router, context-plan
   assert.ok(Array.isArray(parsed.reloadBrief) && parsed.reloadBrief.length >= 2);
 });
 
+test('Milestone 4.2: checkDownstreamDrift detects manifest file changes', async () => {
+  const { checkDownstreamDrift } = await import('../lib/commands/review-ship.mjs');
+  const hit = checkDownstreamDrift({ changedFiles: ['scripts\\lib\\codex-routing.mjs'], manifestFiles: ['scripts/lib/codex-routing.mjs'] });
+  assert.equal(hit.syncNeeded, true);
+  assert.equal(hit.command, 'node scripts/sync.mjs --remote');
+  assert.equal(checkDownstreamDrift({ changedFiles: ['README.md'], manifestFiles: ['scripts/lib/codex-routing.mjs'] }).syncNeeded, false);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
