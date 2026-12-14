@@ -535,6 +535,14 @@ test('Milestone 4.2: checkDownstreamDrift detects manifest file changes', async 
   assert.equal(checkDownstreamDrift({ changedFiles: ['README.md'], manifestFiles: ['scripts/lib/codex-routing.mjs'] }).syncNeeded, false);
 });
 
+test('Milestone 4.3: runFleetCampaign respects spend ceiling and skips completed repos', async () => {
+  const { runFleetCampaign } = await import('../lib/coordinated-delivery.mjs');
+  assert.equal(runFleetCampaign({ repos: ['a', 'b'], spend: 150, spendCeiling: 100 }).status, 'paused');
+  const res = runFleetCampaign({ repos: ['a', 'b'], spend: 20, spendCeiling: 100, completedRepos: ['a'] });
+  assert.equal(res.status, 'running');
+  assert.deepEqual(res.remaining, ['b']);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

@@ -178,6 +178,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 4.1 — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
 - [x] Adw Refresh — `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
 - [x] Milestone 4.2 — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
+- [x] Milestone 4.3 — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -295,9 +296,9 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 1.** Add `checkDownstreamDrift()` and post-merge sync reminder in `scripts/lib/commands/review-ship.mjs`. — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
 
 ### 4.3.0 — Live Fleet Campaign Runner
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Execute multi-repo delivery graphs (`3.7.0`) via `adw loop --fleet --run` with per-repo worktree isolation, spend caps, and resumable campaign state.
-- [ ] **Phase 1.** Add `runFleetCampaign()` in `scripts/lib/coordinated-delivery.mjs`.
+- [x] **Phase 1.** Add `runFleetCampaign()` in `scripts/lib/coordinated-delivery.mjs`. — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 
 ### 4.4.0 — Real-Time Ops & Telemetry Dashboard
 - **Status:** Planned
