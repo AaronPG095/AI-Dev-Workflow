@@ -19,7 +19,7 @@ reviewVerdict: warn
 reviewSession: refresh-verify
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 30770e9867a9591fc826acc15e941694aa72c594eebc103c9c495367ea30d927
+reviewFingerprint: cda95902df48616e0dc1bb5ba073791637258cae96c44373b4315699b0c5a72b
 ---
 # Adw Refresh
 
@@ -63,3 +63,4 @@ Approved by user ("Seed roadmap with suggested changes recommended, then loop th
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-14 10:38 UTC, Gemini (review: warn): AC1-AC3 satisfied: adw refresh, /adw-refresh skill, ROADMAP 4.2.0-4.6.0 seeded, README updated. [reviewer: refresh-verify]
 - 2026-12-14 10:38 UTC, Gemini (review: warn): AC1-AC3 satisfied: adw refresh, /adw-refresh skill, ROADMAP 4.2.0-4.6.0 seeded, README updated. [reviewer: refresh-verify]
+- 2026-12-14 10:40 UTC, Gemini (review: warn): AC1-AC3 satisfied: fixed process.argv and README refresh doc. [reviewer: refresh-verify]
