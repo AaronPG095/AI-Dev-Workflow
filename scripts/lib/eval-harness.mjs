@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { KNOWN_COMMANDS, SLASH_COMMANDS } from './command-registry.mjs';
+import { buildThinOrchestratorDispatch } from './codex-routing.mjs';
 
 const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
 
@@ -266,6 +267,22 @@ export const GOLDEN_TASKS = [
         return { pass: false, detail: 'Canonical Codex routing missing from manifest or config' };
       }
       return { pass: true, detail: 'Codex installation parity verified' };
+    },
+  },
+  {
+    name: 'codex-dispatch-hardening',
+    description: 'Verifies thin-orchestrator codex_exec payload validation and prompt serialization',
+    run: () => {
+      const p = buildThinOrchestratorDispatch({
+        workdir: 'C:\\repo\\AI-Dev-Workflow',
+        skillPaths: ['.agents/skills/era-architect/SKILL.md'],
+        planPath: 'docs/plans/test.plan.md',
+        instruction: 'Line 1\nLine 2',
+      });
+      if (!p.prompt.includes('C:/repo/AI-Dev-Workflow') || !p.prompt.includes('Line 1\nLine 2')) {
+        return { pass: false, detail: 'Prompt serialization dropped workdir or newlines' };
+      }
+      return { pass: true, detail: 'codex_exec dispatch hardening verified' };
     },
   },
 ];
