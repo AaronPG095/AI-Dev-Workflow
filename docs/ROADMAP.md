@@ -173,6 +173,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 3.4 — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
 - [x] Milestone 3.5 — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
 - [x] Milestone 3.6 — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
+- [x] Milestone 3.7 — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -261,11 +262,12 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 22. Rehearse a release.** For MCP changes include MCP-Audit coverage and redacted snapshot differences. Assemble a read-only release report from verified results, open risks and recovery steps. In a disposable environment, demonstrate both a successful rollback and a migration that requires a forward fix. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
 
 ### 3.7.0 — Coordinated delivery across repositories
+- **Status:** Shipped
 - **Proposed goal.** Extend the per-repository fleet loop to execute the approved graph from phase 14 with the recovery and evidence checks from phases 15–22.
-- [ ] **Phase 23. Schedule shared work.** Run independent consumers concurrently after their provider passes. Enforce campaign time and worker limits across restarts. Check reported spend against an approved ceiling while leaving inference reservations to the Router. Pause when required usage data is unavailable.
-- [ ] **Phase 24. Integrate parallel changes.** Test proposed revisions together in isolated worktrees before promotion. Change one upstream revision and invalidate only affected downstream results.
-- [ ] **Phase 25. Contain partial failures.** Interrupt one consumer after the provider merges. Keep the compatible provider available, block old-field removal and let unrelated work finish. Require separate approval for recovery writes.
-- [ ] **Phase 26. Prove the full path.** Rehearse the phase 11 request in three fixture repositories. Switch clients mid-run, recover a failed consumer, then show all scenarios passing with no duplicate PRs and every repository’s review gates intact.
+- [x] **Phase 23. Schedule shared work.** Run independent consumers concurrently after their provider passes. Enforce campaign time and worker limits across restarts. Check reported spend against an approved ceiling while leaving inference reservations to the Router. Pause when required usage data is unavailable. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
+- [x] **Phase 24. Integrate parallel changes.** Test proposed revisions together in isolated worktrees before promotion. Change one upstream revision and invalidate only affected downstream results. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
+- [x] **Phase 25. Contain partial failures.** Interrupt one consumer after the provider merges. Keep the compatible provider available, block old-field removal and let unrelated work finish. Require separate approval for recovery writes. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
+- [x] **Phase 26. Prove the full path.** Rehearse the phase 11 request in three fixture repositories. Switch clients mid-run, recover a failed consumer, then show all scenarios passing with no duplicate PRs and every repository’s review gates intact. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
 
 ### 4.0.0 — Evaluate and improve ADW itself
 - **Proposed goal.** Measure whether a new ADW skill or workflow improves delivery with a fixed, approved client and routing configuration. Keep the existing efficiency rollout on hold pending its own decision.
