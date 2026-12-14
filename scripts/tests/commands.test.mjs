@@ -516,6 +516,17 @@ test('Milestone 4.1: thin-orchestrator codex_exec payload validation and prompt 
   assert.ok(payload.prompt.includes('Line A\nLine B'));
 });
 
+test('adw refresh --json reports AI-Dev-Workflow, local-llm-router, context-plane, and Reload Brief', () => {
+  const out = execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'refresh', '--json'], {
+    cwd: join(scripts, '..'),
+    encoding: 'utf8',
+  });
+  const parsed = JSON.parse(out);
+  assert.ok(Array.isArray(parsed.repos));
+  assert.ok(parsed.repos.some((r) => r.name === 'AI-Dev-Workflow' && r.present === true));
+  assert.ok(Array.isArray(parsed.reloadBrief) && parsed.reloadBrief.length >= 2);
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

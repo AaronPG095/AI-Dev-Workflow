@@ -176,6 +176,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 3.7 — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
 - [x] Milestone 4.0 — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
 - [x] Milestone 4.1 — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
+- [x] Adw Refresh — `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -286,6 +287,31 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - [x] **Phase 2. Prompt serialization & truncation guard.** Harden `codex_exec` prompt passing against multi-line / Windows-path truncation so dispatches never silently cut off and waste retry turns. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
 - [x] **Phase 3. Thin-Orchestrator Contract (Low-Tier Safe).** Codify a deterministic rulebook in managed instructions and mirrored skills for low-tier orchestrators: always pass `model`, `reasoning_effort`, `sandbox`, `workdir`, and skill paths explicitly; forward Astra's plans/acceptance criteria verbatim or by `.plan.md` path to `gpt-6-luna` without paraphrasing; never self-improvise on ambiguity or review `warn`/`block` verdicts—route back to `gpt-6.3-astra` or ask the user. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
 - [x] **Phase 4. Orchestrator dispatch regression tests.** Add `adw eval` / unit test cases asserting valid `codex_exec` payloads (`workdir`, `model`, `reasoning_effort`, skill paths, intact multi-line prompts) and verbatim spec handoff. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
+
+### 4.2.0 — Automatic Downstream Sync & Drift Gate
+- **Status:** Planned
+- **Goal:** Emit post-merge sync reminders in `adw merge`, run `sync --remote --dry-run` drift checks across registered repos, and auto-open sync PRs when `workflow-manifest.json` changes.
+- [ ] **Phase 1.** Add `checkDownstreamDrift()` and post-merge sync reminder in `scripts/lib/commands/review-ship.mjs`.
+
+### 4.3.0 — Live Fleet Campaign Runner
+- **Status:** Planned
+- **Goal:** Execute multi-repo delivery graphs (`3.7.0`) via `adw loop --fleet --run` with per-repo worktree isolation, spend caps, and resumable campaign state.
+- [ ] **Phase 1.** Add `runFleetCampaign()` in `scripts/lib/coordinated-delivery.mjs`.
+
+### 4.4.0 — Real-Time Ops & Telemetry Dashboard
+- **Status:** Planned
+- **Goal:** Upgrade `adw stats --ui` with live SSE/polling updates, continuation metrics (`3.3.0`), and durable session history (`3.5.0`) inspection.
+- [ ] **Phase 1.** Add `buildDashboardPayload()` in `scripts/lib/commands/stats.mjs`.
+
+### 4.5.0 — Cross-Client Skill & Hook Parity CI
+- **Status:** Planned
+- **Goal:** Enforce byte-identical `.agents/skills/`, `.claude/skills/`, Cursor/Copilot bridges, and `adw-hook.mjs` behavior across Windows and Linux in CI.
+- [ ] **Phase 1.** Add `verifyCrossClientParity()` in `scripts/lib/eval-harness.mjs`.
+
+### 4.6.0 — Autonomous Self-Improvement Loop
+- **Status:** Planned
+- **Goal:** Wire `4.0.0` offline evals (`evaluateOfflineCandidate()`) into `adw improve --loop` so recurring failures generate regression fixtures and staged, opt-in skill upgrades.
+- [ ] **Phase 1.** Add `runSelfImprovementCycle()` in `scripts/lib/adw-self-eval.mjs`.
 
 ## Approved Initiative · Codex Token Efficiency and Orchestration
 
