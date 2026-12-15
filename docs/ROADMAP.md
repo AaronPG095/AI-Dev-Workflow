@@ -7,6 +7,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, â€¦) is a
 ---
 
 ## Active Milestone
+- [x] Codex Audit Code Mode Hints — `docs/plans/ADW-Plan-Codex-Audit-Code-Mode-Hints-2026-12.plan.md`
 - [x] Roadmap Compact 5.0 — `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`
 
 ## Shipped Milestones
