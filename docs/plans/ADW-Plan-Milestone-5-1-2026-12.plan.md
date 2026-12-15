@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.1
 ticket: local://ADW:ADW-Plan-Milestone-5-1-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: gemini-reviewer-5-1
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 7b3fe26d1353fa65891dd01273e1ed389b0ec539dff750ad5deac8e138c5cd7c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/155
 ---
 
 # ADW-Plan-Milestone-5-1-2026-12
