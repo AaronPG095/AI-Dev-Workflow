@@ -2079,6 +2079,8 @@ test('codex-audit decodes multiline commands/args, escapes, and disabled/comment
     '[mcp_servers.supabase]', 'args = ["""plain\\nargs"""]',
     '[mcp_servers.linear]', 'args = ["""--code\\u002dmode"""]',
     '[mcp_servers.notion]', 'command = """contextplane --code-mode"""',
+    '[mcp_servers.jira]', 'args = ["""--code-\\', '    mode"""]',
+    '[mcp_servers.atlassian]', 'command = """contextplane --code-\\', '    mode"""',
     '[mcp_servers.stripe]', 'enabled = false',
     '[mcp_servers.cloudflare]', 'args = [', '  # "--code-mode"', ']',
   ].join('\n'));

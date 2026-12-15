@@ -17,11 +17,13 @@ function isLargeSchemaServer(name) {
 }
 
 function decodeTomlBasicEscapes(raw) {
-  return raw.replace(/\\(?:(["\\bfnrt])|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g, (m, esc, u4, u8) => {
-    if (esc) return ({ '"': '"', '\\': '\\', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' })[esc] ?? m;
-    const cp = parseInt(u4 || u8, 16);
-    try { return String.fromCodePoint(cp); } catch { return m; }
-  });
+  return raw
+    .replace(/\\(?:\r?\n)[ \t\r\n]*/g, '')
+    .replace(/\\(?:(["\\bfnrt])|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g, (m, esc, u4, u8) => {
+      if (esc) return ({ '"': '"', '\\': '\\', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' })[esc] ?? m;
+      const cp = parseInt(u4 || u8, 16);
+      try { return String.fromCodePoint(cp); } catch { return m; }
+    });
 }
 
 function codexTomlString(token) {
