@@ -2512,3 +2512,25 @@ test('K1: lean AGENTS.md budget, progressive agentic-workflow refs, batch tick, 
   assert.equal(statsCompact.status, 0, statsCompact.stderr);
   assert.match(statsCompact.stdout, /Repo\s+Plans\s+Cycle\(med\)\s+Pass%\s+Escaped/);
 });
+
+test('Milestone 5.1: computeWasteTelemetry reports roadmapLines, staleInProgressPlans, and reviewBlockRatePct', async (t) => {
+  const { computeWasteTelemetry } = await import('../lib/commands/stats.mjs');
+  const tmpDir = mkdtempSync(join(tmpdir(), 'adw-waste-'));
+  t.after(() => rmSync(tmpDir, { recursive: true, force: true }));
+  mkdirSync(join(tmpDir, 'docs'), { recursive: true });
+  writeFileSync(join(tmpDir, 'docs', 'ROADMAP.md'), 'line\n'.repeat(160), 'utf8');
+
+  const w = computeWasteTelemetry(
+    {
+      byStatus: { 'in-progress': 12 },
+      reviews: { blockRate: 25.3 },
+      escapedDefects: [{ id: 1 }, { id: 2 }],
+    },
+    tmpDir,
+  );
+  assert.equal(w.roadmapLines, 161);
+  assert.equal(w.roadmapNeedsCompact, true);
+  assert.equal(w.staleInProgressPlans, 12);
+  assert.equal(w.reviewBlockRatePct, 25.3);
+  assert.equal(w.escapedDefects, 2);
+});

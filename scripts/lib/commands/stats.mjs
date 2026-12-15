@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { readLoopLedger } from '../roadmap-loop.mjs';
@@ -59,6 +59,20 @@ export function buildDashboardPayload({ stats = {}, continuation = {}, durableHi
   };
 }
 
+export function computeWasteTelemetry(s = {}, repoDir = '') {
+  let roadmapLines = 0;
+  if (repoDir && existsSync(join(repoDir, 'docs', 'ROADMAP.md'))) {
+    roadmapLines = readFileSync(join(repoDir, 'docs', 'ROADMAP.md'), 'utf8').split(/\r?\n/).length;
+  }
+  return {
+    roadmapLines,
+    roadmapNeedsCompact: roadmapLines > 150,
+    staleInProgressPlans: s.byStatus?.['in-progress'] || 0,
+    reviewBlockRatePct: s.reviews?.blockRate || 0,
+    escapedDefects: Array.isArray(s.escapedDefects) ? s.escapedDefects.length : 0,
+  };
+}
+
 export function printRepoStatsReport(s, { isFleet = false } = {}) {
   const header = isFleet
     ? `=== Fleet Workflow Stats (${s.repoCount} repos, window: ${s.days || 'all'}d) ===`
@@ -110,6 +124,12 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
     }
   } else {
     console.log('Escaped defects: 0 detected');
+  }
+  if (s.waste) {
+    const w = s.waste;
+    console.log(
+      `Waste / Bloat:   roadmap=${w.roadmapLines} lines${w.roadmapNeedsCompact ? ' (needs compact)' : ''}, staleInProgress=${w.staleInProgressPlans}, blockRate=${w.reviewBlockRatePct}%, escapedDefects=${w.escapedDefects}`,
+    );
   }
 }
 
@@ -167,6 +187,7 @@ export async function stats(ctx) {
       totalReviews: s.reviews?.total || 0,
       totalTokens: codexStats?.codex?.sessions?.totalTokens || 0,
     });
+    s.waste = computeWasteTelemetry(s, repoRoot);
     if (opts.json) {
       return console.log(JSON.stringify({ ...s, ...telemetry, ...codexStats }, null, 2));
     }
