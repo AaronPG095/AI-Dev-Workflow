@@ -16,6 +16,7 @@ export function checkDownstreamDrift({ changedFiles = [], manifestFiles = [] } =
 }
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
+  compactRoadmap,
 } from '../roadmap-sync.mjs';
 import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
@@ -267,6 +268,31 @@ export function createReviewShip(deps, commands = {}) {
 
     let preFp = null;
     if (opts.codex && !opts.prompt) {
+      if (!opts.skipPrecheck) {
+        const packRun = spawnSync(
+          process.execPath,
+          [join(workflowRoot, 'scripts', 'ticket.mjs'), 'pack', plan.rel, '--test'],
+          { cwd: repoRoot, encoding: 'utf8' },
+        );
+        if (packRun.status !== 0) {
+          fail(
+            `pre-review gate failed (pack --test):\n${packRun.stderr || packRun.stdout || 'unknown error'}`,
+          );
+        }
+        const syncScript = join(repoRoot, 'scripts', 'sync.mjs');
+        if (existsSync(syncScript)) {
+          const syncRun = spawnSync(
+            process.execPath,
+            [syncScript, '--check', '--bundle-only'],
+            { cwd: repoRoot, encoding: 'utf8' },
+          );
+          if (syncRun.status !== 0) {
+            fail(
+              `pre-review gate failed (sync --check --bundle-only):\n${syncRun.stderr || syncRun.stdout || 'unknown error'}`,
+            );
+          }
+        }
+      }
       preFp = reviewFingerprint(plan);
       const prePlanText = readFileSync(plan.full, 'utf8');
       const base = resolveDiffBase(repoRoot, plan);
@@ -668,6 +694,22 @@ export function createReviewShip(deps, commands = {}) {
     autoCaptureBugLesson(plan);
     const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
     const rmFull = join(repoRoot, rmRel);
+    if (existsSync(rmFull)) {
+      try {
+        const compacted = compactRoadmap({
+          roadmapPath: rmFull,
+          archivePath: join(repoRoot, 'docs', 'archive', 'ROADMAP-ARCHIVE.md'),
+          maxLines: 150,
+          keepShipped: 2,
+          dryRun: false,
+        });
+        if (compacted?.compacted) {
+          console.log(`Roadmap compacted: archived ${compacted.archivedCount} shipped milestone(s)`);
+        }
+      } catch {
+        // Non-fatal: never block merge on roadmap compaction
+      }
+    }
     const nextRmItem = existsSync(rmFull)
       ? readFileSync(rmFull, 'utf8')
           .split(/\r?\n/)
@@ -775,6 +817,22 @@ export function createReviewShip(deps, commands = {}) {
     autoCaptureBugLesson(plan);
     const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
     const rmFull = join(repoRoot, rmRel);
+    if (existsSync(rmFull)) {
+      try {
+        const compacted = compactRoadmap({
+          roadmapPath: rmFull,
+          archivePath: join(repoRoot, 'docs', 'archive', 'ROADMAP-ARCHIVE.md'),
+          maxLines: 150,
+          keepShipped: 2,
+          dryRun: false,
+        });
+        if (compacted?.compacted) {
+          console.log(`Roadmap compacted: archived ${compacted.archivedCount} shipped milestone(s)`);
+        }
+      } catch {
+        // Non-fatal: never block merge on roadmap compaction
+      }
+    }
     const nextRmItem = existsSync(rmFull)
       ? readFileSync(rmFull, 'utf8')
           .split(/\r?\n/)
