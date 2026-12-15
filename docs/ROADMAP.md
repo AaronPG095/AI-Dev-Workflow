@@ -126,10 +126,10 @@ Connect AI-Dev-Workflow (ADW), Context-Gatekeeper-MCP (ContextPlane, CGK) and Lo
 - **Status:** Shipped
 - **Goal:** Auto-compact docs/ROADMAP.md via dw roadmap compact into docs/archive/ROADMAP-ARCHIVE.md and archive stale merged plans.
 - [x] **Phase 1.** Add compactRoadmap() and dw roadmap compact. — docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`n
-### 5.1.0 — Zero-Waste Pre-Review Gate
+### 5.1.0 — Zero-Waste Pre-Review Gate & Token-Waste Telemetry
 - **Status:** Planned
-- **Goal:** Run dw pack --test + sync --check --bundle-only automatically before eview --codex to cut the 25.3% block rate.
-- [ ] **Phase 1.** Add pre-review gate to eview --codex.
+- **Goal:** Run dw pack --test + sync --check --bundle-only automatically before eview --codex to cut the 25.3% block rate, add a zero-token waste report to dw stats, and auto-compact docs/ROADMAP.md on dw merge.
+- [ ] **Phase 1.** Add pre-review gate to eview --codex, add waste telemetry to dw stats, and hook compactRoadmap() into dw merge.
 
 ### 5.2.0 — ticket.mjs Final Decomposition
 - **Status:** Planned
