@@ -19,7 +19,7 @@ reviewVerdict: warn
 reviewSession: m50-verify
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 628fd07b234c2e6c86fe7ed985769a1fb27be2bbcf3f933b5cca4eb30e7ba125
+reviewFingerprint: 3553db963496d52c47c6474828cb4b1494fe9e7dbe2917993518a9007d2e8c4e
 ---
 # Roadmap Compact 5.0
 
@@ -63,3 +63,5 @@ User approval (#1A, #2A): "Approved."
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-15 13:37 UTC, Gemini (review: warn): AC1-AC3 satisfied: compactRoadmap(), adw roadmap compact, ROADMAP compacted (<150 lines) with 5.0.0-5.2.0 seeded, README updated. [reviewer: m50-verify]
 - 2026-12-15 13:45 UTC, Gemini (review: warn): AC1-AC3 satisfied: compactRoadmap(), adw roadmap compact, ROADMAP compacted (<150 lines), 5.0.0-5.2.0 seeded. [reviewer: m50-verify]
+- 2026-12-15 13:46 UTC, Gemini (review: warn): AC1-AC3 satisfied: added Active Milestone heading, ROADMAP compacted (<150 lines), 5.0.0-5.2.0 seeded. [reviewer: m50-verify]
+- 2026-12-15 13:46 UTC, Gemini (review: warn): AC1-AC3 satisfied: added Active Milestone heading, ROADMAP compacted (<150 lines), 5.0.0-5.2.0 seeded. [reviewer: m50-verify]
