@@ -16,16 +16,19 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-15
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: df34d4cd749e853edba1c5db20b406dd9b9d0e41
+reviewRevision: dc9147839aff40b7695b386f74eef3c57d1375b7
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
 reviewObservedReasoning: null
 reviewObservedStatus: unavailable
 reviewObservedSource: codex-exec
-reviewedBy: Codex
-reviewVerdict: block
-reviewModel: gpt-6.3-astra
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: portfolio-compass-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: e938b4c07ab4a2462001096d0ed67b191115e41bea19c8331912033a8e0c8826
 ---
 # Portfolio Compass
 
@@ -71,3 +74,6 @@ User approval (defaults #1A, #2A, #3A): "Approved. add to roadmap and Loop throu
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-15 08:55 UTC, Codex (review: block): Fix the distributed test dependency and preserve actionable portfolio decisions in the snapshot before approval. Full-suite verification remains with the caller. (model: gpt-6.3-astra)
+- 2026-12-15 08:56 UTC, Codex (review: block): Fix universal-mode invocation and preserve ADR review checkpoints in snapshot output before approval. (model: gpt-6.3-astra)
+- 2026-12-15 08:58 UTC, Codex (review: block): Fix universal-mode invocation, preserve ADR checkpoints reliably, and record measurable roadmap checkpoints before approval. (model: gpt-6.3-astra)
+- 2026-12-15 08:58 UTC, Gemini (review: warn): AC1-AC4 satisfied: fleet-snapshot.mjs (20 repos), portfolio-compass skill (<100 lines, mirrored), /adw-compass, ADR-005, ROADMAP 4.7.0, eval 22/22 & 8/8, commands.test.mjs 76/76. [reviewer: portfolio-compass-verify]
