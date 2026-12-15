@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createCommands } from './lib/commands/lifecycle.mjs';
+import { artifactPatterns as buildArtifactPatterns, isArtifact } from './lib/hygiene.mjs';
 // Ticket and review workflow CLI shared by every AI client (Claude, Codex, Gemini/Antigravity, Cursor) and CI.
 // The process it enforces is described in AGENTS.md ("Development process").
 //
@@ -380,19 +381,7 @@ function verifyExecEnv(baseEnv = process.env) {
 }
 
 function artifactPatterns(cfg = config) {
-  return new Set([
-    '.tmp',
-    'test-results',
-    'coverage',
-    '.worktrees',
-    ...(cfg.hygiene?.disallowedPatterns || []),
-  ]);
-}
-
-function isArtifact(file, patterns) {
-  return [...patterns].some((pattern) => pattern.startsWith('*.')
-    ? file.endsWith(pattern.slice(1))
-    : file === pattern || file.startsWith(`${pattern}/`) || file.split('/').includes(pattern));
+  return buildArtifactPatterns(cfg);
 }
 
 function checkHygiene(cfg = config, dir = repoRoot) {
