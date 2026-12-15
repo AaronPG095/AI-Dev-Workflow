@@ -16,6 +16,14 @@ function isLargeSchemaServer(name) {
   return name.toLowerCase().split(/[^a-z0-9]+/).some((token) => LARGE_SCHEMA_MCP_SERVERS.has(token));
 }
 
+function decodeTomlBasicEscapes(raw) {
+  return raw.replace(/\\(?:(["\\bfnrt])|u([0-9a-fA-F]{4})|U([0-9a-fA-F]{8}))/g, (m, esc, u4, u8) => {
+    if (esc) return ({ '"': '"', '\\': '\\', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' })[esc] ?? m;
+    const cp = parseInt(u4 || u8, 16);
+    try { return String.fromCodePoint(cp); } catch { return m; }
+  });
+}
+
 function codexTomlString(token) {
   if (token.startsWith('"')) {
     try {
@@ -55,6 +63,7 @@ function inspectCodexToml(source, lean = false) {
   let multilineArgContent = '';
   let depth = 0;
   let pendingArgsName;
+  let pendingCommandName;
 
   for (const [index, rawLine] of lines.entries()) {
     const line = rawLine.replace(/\r?\n$/, '');
@@ -67,7 +76,7 @@ function inspectCodexToml(source, lean = false) {
           if (!plugins.has(name)) plugins.set(name, { enabled: true });
           if (header[1] && table.length === 2) plugins.get(name).sectionIndex = index;
         }
-        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [], argsOpaque: false });
+        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
         continue;
       }
 
@@ -81,14 +90,19 @@ function inspectCodexToml(source, lean = false) {
           if (valueToken) settings[group] = codexTomlString(valueToken);
         }
         if (group === 'mcp_servers' && name !== undefined) {
-          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [], argsOpaque: false });
+          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
           if (keys.length === 3 && key === 'enabled') {
             const bool = value.match(/^(true|false)\s*(?:#.*)?$/)?.[1];
             if (bool) mcpServers.get(name).enabled = bool === 'true';
           }
           if (keys.length === 3 && key === 'command') {
-            const token = value.match(/^("(?:\\.|[^"\\])*"|'[^']*')\s*(?:#.*)?$/)?.[1];
-            if (token) mcpServers.get(name).command = codexTomlString(token);
+            const trimmed = value.trimStart();
+            if (trimmed.startsWith('"""') || trimmed.startsWith("'''")) {
+              pendingCommandName = name;
+            } else {
+              const token = value.match(/^("(?:\\.|[^"\\])*"|'[^']*')\s*(?:#.*)?$/)?.[1];
+              if (token) mcpServers.get(name).command = codexTomlString(token);
+            }
           }
           if (keys.length === 3 && key === 'args') {
             mcpServers.get(name).args = [];
@@ -128,12 +142,17 @@ function inspectCodexToml(source, lean = false) {
         multilineArgContent += remaining.slice(0, match.index);
         if (token.startsWith('\\')) {
           multilineArgContent += token;
-          mcpServers.get(multilineArgName).argsOpaque = true;
           remaining = remaining.slice(match.index + token.length);
           continue;
         }
         multilineArgContent += token.slice(0, -3);
-        mcpServers.get(multilineArgName)?.args.push(multilineArgContent);
+        const decoded = multiline === '"""' ? decodeTomlBasicEscapes(multilineArgContent) : multilineArgContent;
+        if (multilineArgName.startsWith('cmd:')) {
+          const entry = mcpServers.get(multilineArgName.slice(4));
+          if (entry) entry.command = decoded;
+        } else {
+          mcpServers.get(multilineArgName)?.args.push(decoded);
+        }
         multilineArgName = undefined;
         multilineArgContent = '';
         multiline = undefined;
@@ -153,7 +172,11 @@ function inspectCodexToml(source, lean = false) {
         break;
       } else if (token === '"""' || token === "'''") {
         multiline = token;
-        if (pendingArgsName && depth === 1) {
+        if (pendingCommandName && depth === 0) {
+          multilineArgName = `cmd:${pendingCommandName}`;
+          multilineArgContent = '';
+          pendingCommandName = undefined;
+        } else if (pendingArgsName && depth === 1) {
           multilineArgName = pendingArgsName;
           multilineArgContent = '';
         }
@@ -200,7 +223,7 @@ function inspectCodexToml(source, lean = false) {
       disabledPluginCount,
       mcpServerCount: [...mcpServers.values()].filter((s) => s.enabled).length,
       mcpServers: [...mcpServers.entries()].filter(([, s]) => s.enabled).map(([name]) => name),
-      codeModeCandidates: [...mcpServers.entries()].filter(([name, s]) => s.enabled && !s.argsOpaque && isLargeSchemaServer(name)
+      codeModeCandidates: [...mcpServers.entries()].filter(([name, s]) => s.enabled && isLargeSchemaServer(name)
         && ![s.command, ...s.args].some((value) => value?.includes('--code-mode'))).map(([name]) => name),
     },
   };
