@@ -14,6 +14,18 @@ agent: Gemini
 branch: feat/codex-audit-code-mode
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-15
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: 076829a3f35327aedd37f6ae3552860817336bca
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: block
+reviewModel: gpt-6.3-astra
 ---
 # Codex Audit Code Mode Hints
 
@@ -64,3 +76,4 @@ Approved: orchestration by Claude Sonnet 5.5; planning, building, implementation
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-15 13:24 UTC, Codex (review: block): Valid TOML inputs produce both false positives and false negatives. Correct multiline parsing and add regression coverage before merging. (model: gpt-6.3-astra)
