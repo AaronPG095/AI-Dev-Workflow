@@ -2069,6 +2069,28 @@ test('codex-audit detects Code Mode candidates from MCP names and args', (t) => 
   assert.match(terminal.stdout, /Code Mode candidates: netlify, notion_notion, GitHub, stripe, cloudflare/);
 });
 
+test('codex-audit keeps scanning after escaped multiline quotes and skips opaque args', (t) => {
+  const f = fixture(t);
+  const home = join(f.root, 'home');
+  const codexHome = join(f.root, 'codex');
+  mkdirSync(codexHome, { recursive: true });
+  writeFileSync(join(codexHome, 'config.toml'), [
+    '[mcp_servers.github]', 'args = ["""before \\\""" after"""]',
+    '[mcp_servers.supabase]', 'args = ["""plain args"""]',
+    '[mcp_servers.linear]', 'args = ["""--code\\u002dmode"""]',
+  ].join('\n'));
+  const result = f.run('codex-audit', ['--json'], [], {
+    omitPlan: true,
+    envOverrides: { HOME: home, USERPROFILE: home, CODEX_HOME: codexHome, ADW_GLOBAL: '1' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.codeModeCandidates, ['supabase']);
+  assert.equal(JSON.stringify(report).includes('argsOpaque'), false);
+  assert.equal(Object.hasOwn(report, 'command'), false);
+  assert.equal(Object.hasOwn(report, 'args'), false);
+});
+
 test('route --client codex exposes the -m flag in JSON and text', (t) => {
   const f = fixture(t, '', [], { agentic: { modelProfiles: { codex: {
     models: { planner: 'gpt-6.3-astra', builder: 'gpt-6-luna', fixer: 'gpt-6-luna', reviewer: 'gpt-6.3-astra' },

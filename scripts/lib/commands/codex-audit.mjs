@@ -67,7 +67,7 @@ function inspectCodexToml(source, lean = false) {
           if (!plugins.has(name)) plugins.set(name, { enabled: true });
           if (header[1] && table.length === 2) plugins.get(name).sectionIndex = index;
         }
-        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
+        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [], argsOpaque: false });
         continue;
       }
 
@@ -81,7 +81,7 @@ function inspectCodexToml(source, lean = false) {
           if (valueToken) settings[group] = codexTomlString(valueToken);
         }
         if (group === 'mcp_servers' && name !== undefined) {
-          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
+          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [], argsOpaque: false });
           if (keys.length === 3 && key === 'enabled') {
             const bool = value.match(/^(true|false)\s*(?:#.*)?$/)?.[1];
             if (bool) mcpServers.get(name).enabled = bool === 'true';
@@ -118,17 +118,26 @@ function inspectCodexToml(source, lean = false) {
     let remaining = line;
     while (remaining) {
       if (multiline && multilineArgName) {
-        const closeAt = remaining.indexOf(multiline);
-        if (closeAt === -1) {
+        const tokens = multiline === '"""' ? /\\.|"{3,5}/ : /'{3,5}/;
+        const match = tokens.exec(remaining);
+        if (!match) {
           multilineArgContent += remaining + '\n';
           break;
         }
-        multilineArgContent += remaining.slice(0, closeAt);
+        const [token] = match;
+        multilineArgContent += remaining.slice(0, match.index);
+        if (token.startsWith('\\')) {
+          multilineArgContent += token;
+          mcpServers.get(multilineArgName).argsOpaque = true;
+          remaining = remaining.slice(match.index + token.length);
+          continue;
+        }
+        multilineArgContent += token.slice(0, -3);
         mcpServers.get(multilineArgName)?.args.push(multilineArgContent);
         multilineArgName = undefined;
         multilineArgContent = '';
-        remaining = remaining.slice(closeAt + multiline.length);
         multiline = undefined;
+        remaining = remaining.slice(match.index + token.length);
         continue;
       }
       const tokens = multiline === '"""' ? /\\.|"{3,5}/
@@ -191,7 +200,7 @@ function inspectCodexToml(source, lean = false) {
       disabledPluginCount,
       mcpServerCount: [...mcpServers.values()].filter((s) => s.enabled).length,
       mcpServers: [...mcpServers.entries()].filter(([, s]) => s.enabled).map(([name]) => name),
-      codeModeCandidates: [...mcpServers.entries()].filter(([name, s]) => s.enabled && isLargeSchemaServer(name)
+      codeModeCandidates: [...mcpServers.entries()].filter(([name, s]) => s.enabled && !s.argsOpaque && isLargeSchemaServer(name)
         && ![s.command, ...s.args].some((value) => value?.includes('--code-mode'))).map(([name]) => name),
     },
   };
