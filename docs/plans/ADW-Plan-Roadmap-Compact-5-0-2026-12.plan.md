@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Compact 5.0
 ticket: local://ADW:ADW-Plan-Roadmap-Compact-5-0-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Roadmap-Compact-5-0-2026-12
 agent: Gemini
+branch: feat/roadmap-compact-5-0
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-15
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: m50-verify
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 6bed151b35313b0b14c9e217904702510145d190b4da2e523dbb3b2c6608bed9
 ---
 # Roadmap Compact 5.0
 
@@ -28,14 +37,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/roadmap-sync.mjs` exports `compactRoadmap()` archiving older `Shipped` milestone sections into `docs/archive/ROADMAP-ARCHIVE.md` when `docs/ROADMAP.md` exceeds `maxLines`, keeping the latest `keepShipped` shipped milestones + active/upcoming/backlog.
-- [ ] AC2: `node scripts/ticket.mjs roadmap compact` runs cleanly, `docs/ROADMAP.md` is compacted (< 150 lines) with `5.0.0`–`5.2.0` seeded (`5.0.0` Shipped), and `README.md` updates to `5.0.0`.
-- [ ] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests for `compactRoadmap()`.
+- [x] AC1: `scripts/lib/roadmap-sync.mjs` exports `compactRoadmap()` archiving older `Shipped` milestone sections into `docs/archive/ROADMAP-ARCHIVE.md` when `docs/ROADMAP.md` exceeds `maxLines`, keeping the latest `keepShipped` shipped milestones + active/upcoming/backlog. verified: Milestone 5.0 unit tests and roadmap compact
+- [x] AC2: `node scripts/ticket.mjs roadmap compact` runs cleanly, `docs/ROADMAP.md` is compacted (< 150 lines) with `5.0.0`–`5.2.0` seeded (`5.0.0` Shipped), and `README.md` updates to `5.0.0`. verified: Milestone 5.0 unit tests and roadmap compact
+- [x] AC3: `node --test scripts/tests/commands.test.mjs` passes with unit tests for `compactRoadmap()`. verified: Milestone 5.0 unit tests and roadmap compact
 
 ## Steps
 
-- [ ] Add `compactRoadmap()` to `scripts/lib/roadmap-sync.mjs` and wire `roadmap compact` in `scripts/lib/commands/fleet-roadmap.mjs` (AC1, AC2)
-- [ ] Run `roadmap compact` on `docs/ROADMAP.md`, seed `5.0.0`–`5.2.0`, update `README.md`, and add unit tests in `scripts/tests/commands.test.mjs` (AC2, AC3)
+- [x] Add `compactRoadmap()` to `scripts/lib/roadmap-sync.mjs` and wire `roadmap compact` in `scripts/lib/commands/fleet-roadmap.mjs` (AC1, AC2) verified: Milestone 5.0 unit tests and roadmap compact
+- [x] Run `roadmap compact` on `docs/ROADMAP.md`, seed `5.0.0`–`5.2.0`, update `README.md`, and add unit tests in `scripts/tests/commands.test.mjs` (AC2, AC3) verified: Milestone 5.0 unit tests and roadmap compact
 
 ## Risks
 
@@ -52,3 +61,4 @@ User approval (#1A, #2A): "Approved."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-15 13:37 UTC, Gemini (review: warn): AC1-AC3 satisfied: compactRoadmap(), adw roadmap compact, ROADMAP compacted (<150 lines) with 5.0.0-5.2.0 seeded, README updated. [reviewer: m50-verify]

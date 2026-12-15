@@ -8,148 +8,6 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 
 ## Shipped Milestones
 
-### 0.8.0
-- **Status:** Shipped
-- [x] Cross-client mechanical enforcement (`PreToolUse`, `SessionStart`, `UserPromptSubmit`, `Stop`, git `pre-commit` / `pre-push`, `~/.codex/hooks.json`) — `docs/plans/ADW-Plan-Cross-Client-Mechanical-Enforcement-2026-12.plan.md`
-- [x] Milestone checklist roadmap template & 4-tier horizon rule — `docs/plans/ADW-Plan-Roadmap-Milestone-Template-2026-12.plan.md`
-
-### 0.9.0
-- **Status:** Shipped
-- **Goal:** Eliminate handoff/execution friction, standardize templates & visual steering, and harden prompt compliance across all clients.
-- [x] Slice A: Execution UX (step-commits, auto-open plan/roadmap, post-merge debrief) — `docs/plans/ADW-Plan-Workflow-V5-Execution-UX-2026-12.plan.md`
-- [x] Slice B: Handoff, Templates & Telemetry (`adw takeover`, `_BLUEPRINT.template.md`, `_ADR.template.md`, Bug plan shape, client telemetry) — `docs/plans/ADW-Plan-Workflow-V5-Takeover-And-Templates-2026-12.plan.md`
-- [x] Slice C: Skills & Prompt Hardening (approval shorthand, Visual Decision Cards, `fleet-rollout` & `milestone-planner`, `HARD STOPS`, Cursor/Copilot bridges) — `docs/plans/ADW-Plan-Workflow-V5-Skills-And-Prompt-Hardening-2026-12.plan.md`
-- [x] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout 0.9.0`) — `docs/plans/ADW-Plan-Release-Closeout-0-9-0-2026-12.plan.md`
-
-### 1.0.0
-- **Status:** Shipped
-- **Goal:** Zero-sync distribution across all repositories via Universal Mode and a thin `adw-mcp` server.
-- [x] Slice D1: Universal Mode fleet migration (`sync.mjs --universal`) — all 10 GitHub PRs merged (FT#18, CGK#24, LLRP#39, MCPA#12, FO#55, TH#23, FSA#12, DWE#5, FSW#58, PW#21) + AIC `master` & FSAUTO `main` fast-forwarded
-- [x] Slice D2: Thin `adw-mcp` server (6 coarse tools + live `adw://` resources) — `docs/plans/ADW-Plan-Thin-ADW-MCP-Server-2026-12.plan.md`
-
----
-
-### 1.1.0
-- **Status:** Shipped
-- **Goal:** Auto-bootstrap every new repository/project with `AI-Dev-Workflow` + adjacent tooling picker, and standardize recursive project-improvement audits.
-- [x] Auto-bootstrap new repos & projects (`adw init` + global `SessionStart` / `new-project` guard) — `docs/plans/ADW-Plan-Auto-Bootstrap-And-Tool-Picker-2026-12.plan.md` (#87)
-- [x] Recursive project improvement skill (`recursive-improve`) — `docs/plans/ADW-Plan-Recursive-Improve-Skill-2026-12.plan.md` (#88)
-
----
-
-### 1.2.0
-- **Status:** Shipped
-- **Goal:** Codex Efficiency V2 — High-Leverage Token & Orchestration Overhaul targeting ≥40–60% total token reduction per task.
-- [x] Cut Codex's ~25k Turn-1 base prompt floor (audit `~/.codex/config.toml` MCP schemas, `~/.codex/AGENTS.md`, and `~/.codex/skills/` lazy-loading) — `adw codex-audit --apply --profile lean` pruned 28 → 4 plugins, cutting Turn-1 probe from ~25,350 to 13,983 tokens (~45% reduction) (`docs/plans/archive/2026-12/ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12.plan.md`)
-- [x] Enforce cheaper model defaults (`gpt-6-luna` / fast tier) for scoped builder/fixer `codex exec` and sub-worker dispatch instead of defaulting to `gpt-6.2-sol` — `route --client codex` now emits `cliModelFlag` (`-m <model>`) / `--text` (`docs/plans/archive/2026-12/ADW-Plan-Codex-Efficiency-V2-Turn1-Floor-2026-12.plan.md`)
-- [x] Eliminate turn-multiplication & polling loops (stop redundant `SKILL.md` re-reads, cap nested sub-worker fan-out on S/M tasks, enforce single fast-verify command) — `codex-audit --dedupe-skills` + `adw-hook.mjs` multi-skill `SKILL.md` read guard (`docs/plans/ADW-Plan-Codex-Efficiency-V2-Loops-And-Telemetry-2026-12.plan.md`)
-- [x] Add end-to-end parent+worker token & turn telemetry + matched A/B benchmark targeting ≥40–60% total token reduction per task — `stats --codex` + live `gpt-6-luna` 1-turn probe at 10,313 tokens (~59% below ~25,350 baseline) (`docs/plans/ADW-Plan-Codex-Efficiency-V2-Loops-And-Telemetry-2026-12.plan.md`)
-
----
-
-### 1.3.0
-- **Status:** Shipped
-- **Goal:** Mechanical roadmap enforcement, modular CLI architecture, and autonomous improvement loops.
-
-#### Phase 1: Roadmap Sync & CLI Modularization
-- [x] Roadmap Phases (`#### Phase N`) & Multi-Scope/Loop `recursive-improve` — `docs/plans/ADW-Plan-Roadmap-Phases-And-Recursive-Improve-Modes-2026-12.plan.md` (#96)
-- [x] Modularize `scripts/ticket.mjs` into `scripts/lib/commands/*.mjs` — `docs/plans/ADW-Plan-Modularize-Ticket-CLI-2026-12.plan.md` (#95)
-- [x] Mechanical Roadmap Enforcement (`adw roadmap sync`, `start` auto-in-progress, `check`/`merge` `[x]` sync) — `docs/plans/ADW-Plan-Mechanical-Roadmap-Enforcement-2026-12.plan.md`
-- [x] Roadmap Phase State — `docs/plans/ADW-Plan-Roadmap-Phase-State-2026-12.plan.md`
-- [x] Roadmap Loop Preview — `docs/plans/ADW-Plan-Roadmap-Loop-Preview-2026-12.plan.md`
-- [x] Bounded Loop Queue Selector — `docs/plans/ADW-Plan-Bounded-Loop-Queue-Selector-2026-12.plan.md`
-- [x] Bounded Loop Worktree Exec — `docs/plans/ADW-Plan-Bounded-Loop-Worktree-Exec-2026-12.plan.md`
-- [x] Bounded Loop Ledger And Max — `docs/plans/ADW-Plan-Bounded-Loop-Ledger-And-Max-2026-12.plan.md`
-- [x] Release closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
-- [x] Era Architect And Succinct CLI — `docs/plans/ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12.plan.md`
-
----
-
-### 1.4.0
-- **Status:** Shipped
-- **Goal:** Era 1 — Ergonomics, Next-Era Architecture Planning, Ratchet Gates, and JIT Memory.
-
-#### Phase 1: Succinct CLI & Era Architect
-- [x] `era-architect` skill & succinct CLI aliases (`adw loop [N|quota]`, `adw audit`, `adw improve`) — `docs/plans/ADW-Plan-Era-Architect-And-Succinct-CLI-2026-12.plan.md` (#104)
-
-#### Phase 2: Ratchet Gates
-- [x] Ratchet Gate in `roadmap-loop.mjs` (auto-revert/reject if test count, runtime, or bundle size regresses) — `docs/plans/ADW-Plan-Ratchet-Gate-2026-12.plan.md` (#106)
-
-#### Phase 3: JIT Memory Verification
-- [x] Just-in-Time Memory Verification (`adw recall` verifies `docs/lessons.md` & ADRs against current `main` symbols before injecting) — `docs/plans/ADW-Plan-JIT-Memory-Verification-2026-12.plan.md` (#107)
-- [x] Release Closeout 1.3.0 — `docs/plans/ADW-Plan-Release-Closeout-1-3-0-2026-12.plan.md`
-- [x] Release Closeout 1.4.0 — `docs/plans/ADW-Plan-Release-Closeout-1-4-0-2026-12.plan.md`
-
----
-
-## Shipped Milestones
-
-### 1.5.0
-- **Status:** Shipped
-- **Goal:** Era 2 — Agent Evals, Cross-Client Parity, and Full CLI Modularization.
-
-#### Phase 4: Skill & Prompt Eval Harness
-- [x] `adw eval` harness testing `SKILL.md` changes against fixture repos
-
-#### Phase 5: MCP Parity
-- [x] Expose `roadmap_status`, `loop`, and `codex_audit` in `adw-mcp`
-
-#### Phase 6: Hook Parity
-- [x] Branch-scoped plan resolution across `PreToolUse`, `SessionStart`, and `Stop` in `scripts/hooks/adw-hook.mjs`
-
-#### Phase 7: Full CLI Modularization
-- [x] Extract remaining lifecycle commands from `scripts/ticket.mjs` (`287 KB → <120 KB`)
-
-## Shipped Milestones
-
-### 2.1.0
-- **Status:** Shipped
-- **Goal:** Integrity, Review Provenance, and Wiring Unconnected Features.
-
-#### Phase 1: Truth Audit & Stale Plan Cleanup
-- [x] Audit & close out 6 stale active plans and re-review PRs #110–#118 via real `codex exec` — `docs/plans/ADW-Plan-Truth-Audit-And-Stale-Plan-Cleanup-2026-12.plan.md`
-
-#### Phase 2: Wire Unconnected Code
-- [x] Wire `loop --fleet`, `stats --ui` local HTTP server, and `offload-router` in `route`/`run` — `docs/plans/ADW-Plan-Wire-Unconnected-Code-2026-12.plan.md`
-
-#### Phase 3: Review Provenance Gate
-- [x] Enforce independent Codex/subagent review provenance via `adw review --codex` and placeholder ID blocklist — `docs/plans/ADW-Plan-Review-Provenance-And-Next-Era-Roadmap-2026-12.plan.md`
-
-#### Phase 4: True CLI Modularization
-- [x] Split `scripts/lib/commands/lifecycle.mjs` (178 KB) into per-domain modules (<40 KB each) — `docs/plans/ADW-Plan-True-CLI-Modularization-2026-12.plan.md`
-- [x] ADW Slash Commands And Help — `docs/plans/ADW-Plan-ADW-Slash-Commands-And-Help-2026-12.plan.md`
-- [x] Release Closeout 2.1.0 — `docs/plans/ADW-Plan-Release-Closeout-2-1-0-2026-12.plan.md`
-
-### 2.2.0
-- **Status:** Shipped
-- **Goal:** Unified Command Surface & Golden-Task Evals.
-
-#### Phase 5: Unified Command Registry
-- [x] Single command registry driving CLI dispatch, `adw help`, README sync, MCP, and slash skills — `docs/plans/ADW-Plan-Unified-Command-Registry-2026-12.plan.md`
-
-#### Phase 6: Generated `/adw-*` Plugin Package
-- [x] Package generated `/adw-*` slash skills with `$ARGUMENTS` pass-through for cross-client install — `docs/plans/ADW-Plan-Generated-Slash-Plugin-Package-2026-12.plan.md`
-
-#### Phase 7: Golden-Task Evals
-- [x] Split `adw eval --lint` and `adw eval --tasks` replaying historical merged PRs — `docs/plans/ADW-Plan-Golden-Task-Evals-2026-12.plan.md`
-
-### 3.0.0
-- **Status:** Shipped
-- **Goal:** Autonomy with Deterministic Guardrails.
-
-#### Phase 8: Loop v2
-- [x] Require green CI, independent `review --codex`, and `Stop`-hook gate; no `--admin` or `-X ours` — `docs/plans/ADW-Plan-Loop-v2-2026-12.plan.md`
-
-#### Phase 9: Executable Acceptance Criteria
-- [x] Bind plan acceptance criteria to executable `tick --verify-cmd` checks — `docs/plans/ADW-Plan-Executable-Acceptance-Criteria-2026-12.plan.md`
-
-#### Phase 10: Meaningful Telemetry
-- [x] Track rework rate, escaped defects, reviewer disagreement rate, and token cost per merged PR — `docs/plans/ADW-Plan-Meaningful-Telemetry-2026-12.plan.md`
-
----
-
-## Active Milestone
-
 ### Phase 0 — Codex routing and response style
 
 #### Phase 1: Canonical Codex Resolver
@@ -181,6 +39,8 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 4.3 — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 - [x] Milestone 4.4 to 4.6 — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 - [x] Portfolio Compass — `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
+- [x] Codex Audit Code Mode Hints — `docs/plans/ADW-Plan-Codex-Audit-Code-Mode-Hints-2026-12.plan.md`
+- [ ] Roadmap Compact 5.0 *(in progress)* — `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -222,96 +82,6 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 
 **Per-PR gates.** Record approval under Notes, create the plan and ticket, branch and start, then track verified steps. Run `node --test scripts/tests/*.test.mjs`, verify skill parity and package checks, and collect a review packet. Require a fresh independent review and recorded verdict, passing `check`, linked PR and merge gates. Close the ticket only after merge.
 
-### 3.1.0
-- **Status:** Shipped
-- **Goal:** Switch from Antigravity to Codex without reconstructing the session or restarting merged work.
-- [x] **Phase 1. Reconcile plans.** Match stable ticket keys and branches to PRs and Git history, including squash merges. Exclude confirmed merges from candidates. Report missing evidence as unknown and leave files intact. — `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
-- [x] **Phase 2. Explain takeover.** Keep `$adw-takeover` read-only. Report rebase state, dirty files and worktrees. Prefer a verified handoff or matching branch over timestamps. Show competing candidates when ambiguous. — `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
-- [x] **Phase 3. Continue approved work.** Add `$adw-continue`. Pass the unique plan explicitly to `prime` or `resume` and pick its first open step. If no work remains, resume the next approved plan or propose the next dependency-ready item. Stop on conflicts or missing approval. — `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
-- [x] **Phase 4. Standardize handoffs.** Treat an optional TokenHUD summary as context only. Share a versioned ADW record across Antigravity, Codex, Claude and Cursor with plan key, branch, HEAD, last verified step, next action and blockers. Recheck stale records against Git. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
-- [x] **Phase 5. Replay client switches.** Test Antigravity → Codex and reverse with one unfinished plan, multiple candidates, merged work, offline PR lookup and an interrupted rebase. Assert the exact next action and no writes on ambiguity. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
-- [x] **Phase 6. Detect exhaustion.** Distinguish blocked, held and completed work. Offer `$adw-era` only when the approved queue is exhausted. Never promote proposals automatically. — `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
-
-### 3.2.0
-- **Status:** Shipped
-- **Proposed goal.** After the switch tests pass, prevent two clients from changing the same plan or repeating a completed operation.
-- [x] **Phase 7. Coordinate worktrees.** Extend `ready --claim` with one writer per plan key per clone. Race two clients and test interrupted transfers. Other plans must remain available. Adapt [Git worktree records](https://git-scm.com/docs/git-worktree) and [GitHub concurrency groups](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency). — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
-- [x] **Phase 8. Recover interrupted closeout.** Simulate a crash after GitHub merges but before the tracker updates. Verify the PR and commit, retry only the missing update and stop if remote state is unknown. Follow [AWS guidance on safe retries](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/). — `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
-
-### 3.3.0
-- **Status:** Shipped
-- **Proposed goal.** Measure whether handoffs work across real clients before considering wider adoption.
-- [x] **Phase 9. Measure continuation.** Extend local `stats` with completed, blocked and recovered attempts by reason. Replay restarts to verify each attempt counts once. Exclude prompts and handoff text from exports. — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
-- [x] **Phase 10. Run a separately approved pilot.** Compare manual and assisted handoffs in two opt-in repositories using Antigravity and Codex. Publish sample sizes, time to first verified step and failures. Require zero wrong-plan writes, zero duplicate remote actions and tested opt-out before considering rollout. Use [Google SRE canary guidance](https://sre.google/workbook/canarying-releases/). — `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
-
-### 3.4.0 — From a product request to a delivery plan
-- **Status:** Shipped
-- **Proposed goal.** Give ADW one request such as “add a new API field, migrate both clients and retire the old field.” Get a reviewable proposal before any repository changes.
-- [x] **Phase 11. Capture the outcome.** Draft a specification with user scenarios, exclusions, constraints and unresolved decisions. Surface incompatible requirements before splitting work. Adapt [Spec Kit’s clarification process](https://github.com/github/spec-kit). — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
-- [x] **Phase 12. Map the impact.** Combine declared dependencies with ContextPlane's federated impact results when available. Record source revisions and test incomplete coverage. Show why each repository is affected, distinguish guesses from confirmed edges and flag missing coverage. Test a transitive consumer using [Nx’s affected-project approach](https://nx.dev/docs/features/ci-features/affected). — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
-- [x] **Phase 13. Compare delivery strategies.** Simulate a coordinated release and a backward-compatible migration. Show the critical path, parallel work, approval points and rollback limits. Reject cycles and unsafe removal order. — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
-- [x] **Phase 14. Draft the work breakdown.** Map each scenario to a proposed PR, dependency and executable check. Report orphan requirements. Changing a requirement must identify precisely which drafts need reconsideration without creating tickets. — `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
-
-### 3.5.0 — Work that survives a lost session
-- **Status:** Shipped
-- **Proposed goal.** Make the same execution history useful to a human, the CLI and any supported AI client. Build on phases 4, 7 and 8.
-- [x] **Phase 15. Record durable progress.** Keep recovery local to one checkout and its linked worktrees. Extend the existing loop ledger with versioned events for decisions, attempts and external results. Rebuild the same state after restart without repeating effects. Use [Temporal’s event history model](https://docs.temporal.io/workflow-execution/event). — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
-- [x] **Phase 16. Make permissions explicit.** Bind each approval to its scope, revision and permitted actions. A changed scope, expired grant or revoked approval must pause the affected action across CLI, hooks and MCP. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
-- [x] **Phase 17. Replace a worker.** Transfer a local plan checkpoint between clients in the same clone after verifying ownership and current Git state. Simulate the original worker reconnecting and prove it cannot write under an obsolete claim. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
-- [x] **Phase 18. Build a local operations view.** Extend the stats UI with plan dependencies, current owner, last verified step and pending decisions. Link to available usage reports. Leave live token monitoring to TokenHUD. Demonstrate pause and resume through the same checks as the CLI. — `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
-
-### 3.6.0 — Evidence another machine can verify
-- **Status:** Shipped
-- **Proposed goal.** Let a clean checkout answer what changed, who independently reviewed it and which user scenarios passed, without trusting a local session transcript.
-- [x] **Phase 19. Bind results to inputs.** Produce a CI-issued record of source revision, acceptance criteria, test environment and result digests. Verify it independently and reject altered inputs. Borrow [SLSA provenance concepts](https://slsa.dev/spec/v1.1/provenance). — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
-- [x] **Phase 20. Verify review provenance.** Distinguish self-reported reviewer fields from independently authenticated review evidence. Test spoofed identities, self-review and stale approvals after a new commit. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
-- [x] **Phase 21. Check contracts across versions.** Test old and new consumers against the proposed provider. Catch an incompatible field removal before merge and show the failing consumer and scenario. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
-- [x] **Phase 22. Rehearse a release.** For MCP changes include MCP-Audit coverage and redacted snapshot differences. Assemble a read-only release report from verified results, open risks and recovery steps. In a disposable environment, demonstrate both a successful rollback and a migration that requires a forward fix. — `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
-
-### 3.7.0 — Coordinated delivery across repositories
-- **Status:** Shipped
-- **Proposed goal.** Extend the per-repository fleet loop to execute the approved graph from phase 14 with the recovery and evidence checks from phases 15–22.
-- [x] **Phase 23. Schedule shared work.** Run independent consumers concurrently after their provider passes. Enforce campaign time and worker limits across restarts. Check reported spend against an approved ceiling while leaving inference reservations to the Router. Pause when required usage data is unavailable. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
-- [x] **Phase 24. Integrate parallel changes.** Test proposed revisions together in isolated worktrees before promotion. Change one upstream revision and invalidate only affected downstream results. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
-- [x] **Phase 25. Contain partial failures.** Interrupt one consumer after the provider merges. Keep the compatible provider available, block old-field removal and let unrelated work finish. Require separate approval for recovery writes. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
-- [x] **Phase 26. Prove the full path.** Rehearse the phase 11 request in three fixture repositories. Switch clients mid-run, recover a failed consumer, then show all scenarios passing with no duplicate PRs and every repository’s review gates intact. — `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
-
-### 4.0.0 — Evaluate and improve ADW itself
-- **Status:** Shipped
-- **Proposed goal.** Measure whether a new ADW skill or workflow improves delivery with a fixed, approved client and routing configuration. Keep the existing efficiency rollout on hold pending its own decision.
-- [x] **Phase 27. Trace work end to end.** Correlate planning, delegation, retries, tests and review using [OpenTelemetry trace identifiers](https://opentelemetry.io/docs/concepts/signals/traces/). Test ContextPlane ledger and Router session correlation separately for CLI and MCP. Mark unlinked usage unknown. Exclude prompt text and count retries once. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
-- [x] **Phase 28. Benchmark real tasks.** Supplement registry assertions with pinned bug fixes, migrations and interrupted sessions. Compare two workflow variants on identical inputs with independent scoring. Repeat per client. Report failures, elapsed time, cost and human interventions. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
-- [x] **Phase 29. Test improvements offline.** Turn recurring failures into regression cases and candidate changes. Compare against a held-out task set under a fixed budget. Reject a faster workflow that skips required checks. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
-- [x] **Phase 30. Stage an opt-in ADW upgrade.** Predeclare quality and cost thresholds, minimum sample and stop rules. Demonstrate detection and rollback of a degraded candidate in a sandbox. Require a separate decision for each live pilot or wider rollout. — `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
-
-### 4.1.0 — Low-Tier Orchestrator & Codex Dispatch Hardening
-- **Status:** Shipped
-- **Goal:** Make low-tier orchestrators (e.g., Gemini 4 Hydrogen Low / Neon Low) reliable, deterministic dispatchers to Codex (`codex_exec`) with zero dropped instructions, zero `workdir` drift, and zero wasted retries.
-- [x] **Phase 1. Explicit `workdir` & skill-context forwarding.** Require `codex_exec` calls to pass explicit `workdir` (active repo root) and explicit skill paths (e.g., `.agents/skills/era-architect/SKILL.md`) so Codex has local workspace access and follows the intended skill without falling back to GitHub. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
-- [x] **Phase 2. Prompt serialization & truncation guard.** Harden `codex_exec` prompt passing against multi-line / Windows-path truncation so dispatches never silently cut off and waste retry turns. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
-- [x] **Phase 3. Thin-Orchestrator Contract (Low-Tier Safe).** Codify a deterministic rulebook in managed instructions and mirrored skills for low-tier orchestrators: always pass `model`, `reasoning_effort`, `sandbox`, `workdir`, and skill paths explicitly; forward Astra's plans/acceptance criteria verbatim or by `.plan.md` path to `gpt-6-luna` without paraphrasing; never self-improvise on ambiguity or review `warn`/`block` verdicts—route back to `gpt-6.3-astra` or ask the user. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
-- [x] **Phase 4. Orchestrator dispatch regression tests.** Add `adw eval` / unit test cases asserting valid `codex_exec` payloads (`workdir`, `model`, `reasoning_effort`, skill paths, intact multi-line prompts) and verbatim spec handoff. — `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
-
-### 4.2.0 — Automatic Downstream Sync & Drift Gate
-- **Status:** Shipped
-- **Goal:** Emit post-merge sync reminders in `adw merge`, run `sync --remote --dry-run` drift checks across registered repos, and auto-open sync PRs when `workflow-manifest.json` changes.
-- [x] **Phase 1.** Add `checkDownstreamDrift()` and post-merge sync reminder in `scripts/lib/commands/review-ship.mjs`. — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
-
-### 4.3.0 — Live Fleet Campaign Runner
-- **Status:** Shipped
-- **Goal:** Execute multi-repo delivery graphs (`3.7.0`) via `adw loop --fleet --run` with per-repo worktree isolation, spend caps, and resumable campaign state.
-- [x] **Phase 1.** Add `runFleetCampaign()` in `scripts/lib/coordinated-delivery.mjs`. — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
-
-### 4.4.0 — Real-Time Ops & Telemetry Dashboard
-- **Status:** Shipped
-- **Goal:** Upgrade `adw stats --ui` with live SSE/polling updates, continuation metrics (`3.3.0`), and durable session history (`3.5.0`) inspection.
-- [x] **Phase 1.** Add `buildDashboardPayload()` in `scripts/lib/commands/stats.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
-
-### 4.5.0 — Cross-Client Skill & Hook Parity CI
-- **Status:** Shipped
-- **Goal:** Enforce byte-identical `.agents/skills/`, `.claude/skills/`, Cursor/Copilot bridges, and `adw-hook.mjs` behavior across Windows and Linux in CI.
-- [x] **Phase 1.** Add `verifyCrossClientParity()` in `scripts/lib/eval-harness.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
-
 ### 4.6.0 — Autonomous Self-Improvement Loop
 - **Status:** Shipped
 - **Goal:** Wire `4.0.0` offline evals (`evaluateOfflineCandidate()`) into `adw improve --loop` so recurring failures generate regression fixtures and staged, opt-in skill upgrades.
@@ -333,7 +103,32 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 
 ---
 
+## Proposed Initiative · Cross-repo ecosystem integration
+
+Connect AI-Dev-Workflow (ADW), Context-Gatekeeper-MCP (ContextPlane, CGK) and Local-LLM-Router-Proxy (LLRP) using the [Phase 0 ownership and fallback rules](#phase-0-ecosystem-architecture-audit).
+
+- [ ] **M1 · Integration Contracts.** Define a shared execution context schema with `session_id`, `plan_id`, `phase`, `revision`, `privacy` and `budget`. Discover capabilities before use and test Phase 0 fallbacks for missing or incompatible tools. Fail closed for local requests if local execution cannot be guaranteed.
+- [ ] **M2 · Context Integration.** Feed CGK repository maps and retrieved symbols into ADW’s Phase 12 impact analysis. Attach context ledger usage and coverage gaps to the corresponding plan phase and revision.
+- [ ] **M3 · Inference Integration.** Pass the shared context through the existing `offload_llm` path. Have LLRP route by phase, invalidate stale cache entries on revision changes and return cost and cache hit/miss metrics to ADW.
+- [ ] **M4 · End-to-End Pilot & Cross-System Observability/Eval.** With separate pilot approval, use Phase 27 traces and Phase 28 benchmarks to compare matched runs with and without integration. Correlate CGK context usage, LLRP cost and cache hits, end-to-end latency and independently scored correctness by session, plan, phase and revision. Keep the Codex rollout hold in place.
+
+---
+
 ## Backlog (Unassigned)
 
 - [x] Merge `fluent-study-system#1` and fast-forward `AI-Cortex` `master`
 - [x] Finish `my-minimalist-portfolio` (`PW`) Universal V5 PR and merge `Fluent-Studio-Automations` local branch
+
+### 5.0.0 � Automated Roadmap & Plan Hygiene
+- **Status:** Shipped
+- **Goal:** Auto-compact docs/ROADMAP.md via dw roadmap compact into docs/archive/ROADMAP-ARCHIVE.md and archive stale merged plans.
+- [x] **Phase 1.** Add compactRoadmap() and dw roadmap compact. � docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`n
+### 5.1.0 � Zero-Waste Pre-Review Gate
+- **Status:** Planned
+- **Goal:** Run dw pack --test + sync --check --bundle-only automatically before eview --codex to cut the 25.3% block rate.
+- [ ] **Phase 1.** Add pre-review gate to eview --codex.
+
+### 5.2.0 � ticket.mjs Final Decomposition
+- **Status:** Planned
+- **Goal:** Extract remaining inline helpers from scripts/ticket.mjs into scripts/lib/ to eliminate the 4-defect monolith hotspot.
+- [ ] **Phase 1.** Extract remaining inline helpers from scripts/ticket.mjs.
