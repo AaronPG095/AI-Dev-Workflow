@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-15
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: 911c3b6e2214dd012a1cb8f3b823adc71d7ab963
+reviewRevision: 261d4387c61bbc0652565f2772c3e7b5b090966b
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -79,3 +79,4 @@ Approved: orchestration by Claude Sonnet 5.5; planning, building, implementation
 - 2026-12-15 13:24 UTC, Codex (review: block): Valid TOML inputs produce both false positives and false negatives. Correct multiline parsing and add regression coverage before merging. (model: gpt-6.3-astra)
 - 2026-12-15 13:28 UTC, Codex (review: block): Valid multiline TOML values still produce false positives and false negatives. Decode multiline commands and arguments correctly and add regression coverage before merging. (model: gpt-6.3-astra)
 - 2026-12-15 13:30 UTC, Codex (review: block): Valid multiline TOML line continuations still produce false-positive Code Mode candidates. Fix decoding and add regression coverage before merging. (model: gpt-6.3-astra)
+- 2026-12-15 13:33 UTC, Codex (review: block): Valid TOML configurations still produce incorrect Code Mode candidates. Fix both parsing cases and add regression coverage before merging. (model: gpt-6.3-astra)
