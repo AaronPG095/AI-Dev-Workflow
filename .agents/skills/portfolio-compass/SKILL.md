@@ -8,7 +8,7 @@ description: Periodic 8–12 week engineering portfolio review, anti-sprawl audi
 Run this 6-step loop every **8–12 weeks** to prevent WIP sprawl and align engineering effort with market demand. See [REFERENCE.md](REFERENCE.md) for the scoring rubric, Codex critique prompt, and ADR/Notion templates.
 
 ## 1. Fleet Snapshot (Zero-Token Local Gather)
-- Run `node scripts/fleet-snapshot.mjs` first (add `--known-only` to restrict to `knownRepos`).
+- Run `node scripts/fleet-snapshot.mjs` (from `AI-Dev-Workflow` root in universal-mode repos; add `--known-only` to restrict to `knownRepos`).
 - Never manually `ls` or read every repository; inspect `wipSummary`, `repos[]`, and prior `portfolioAdrs[]` from the JSON output.
 
 ## 2. External Market Research
