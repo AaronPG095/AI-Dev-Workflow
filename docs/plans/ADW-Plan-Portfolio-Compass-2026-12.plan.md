@@ -1,0 +1,57 @@
+---
+title: Plan - Feature: Portfolio Compass
+ticket: local://ADW:ADW-Plan-Portfolio-Compass-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: L
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Portfolio-Compass-2026-12
+agent: Gemini
+---
+# Portfolio Compass
+
+## Summary
+
+Add a zero-dependency fleet data gatherer (`scripts/fleet-snapshot.mjs`), a reusable mirrored `portfolio-compass` skill (`SKILL.md` < 100 lines + `REFERENCE.md`) with `/adw-compass` slash-command generation and bundle/global-installer registration, and record the December 2026 Portfolio Compass Baseline in `docs/decisions/ADR-005-december-2026-portfolio-compass-baseline.md` and `docs/ROADMAP.md`.
+
+## Context
+
+`scripts/ticket.mjs:1778-1857` resolves `knownRepos` and active plans; `scripts/lib/commands/workspace-ops.mjs:25-110` implements `overview`; `scripts/install-global.mjs:17-33`, `scripts/workflow-manifest.json`, and `scripts/sync.mjs:361-388` manage skill distribution; `scripts/lib/command-registry.mjs` generates `/adw-*` slash skills.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `node scripts/fleet-snapshot.mjs [--root <dir>] [--known-only] [--pretty]` runs with zero external npm dependencies on Windows/Linux/macOS and outputs valid, compact JSON containing per-repo ADW overview state, Git metadata, aggregate WIP counts, and prior portfolio decision ADRs.
+- [ ] AC2: `.agents/skills/portfolio-compass/SKILL.md` (< 100 lines, explicit `Use when...` trigger, 6-step loop with mandatory Stop/Freeze/Archive rule, `gpt-6.3-astra` read-only adversarial critique, and Visual Decision Card approval gate) and `REFERENCE.md` are mirrored byte-for-byte to `.claude/skills/portfolio-compass/`, wired into `WORKFLOW_SKILLS`, `workflow-manifest.json`, `sync.mjs`, `/adw-compass`, and `README.md`.
+- [ ] AC3: `docs/decisions/ADR-005-december-2026-portfolio-compass-baseline.md` and `docs/ROADMAP.md` record the December 2026 baseline tiers and 8–12 week review checkpoints.
+- [ ] AC4: `node scripts/fleet-snapshot.mjs` succeeds against `CODING/`, and `node scripts/ticket.mjs eval --lint --strict`, `node scripts/ticket.mjs eval --tasks`, `node scripts/sync.mjs . --check --bundle-only`, and `node --test scripts/tests/*.test.mjs` all pass.
+
+## Steps
+
+- [ ] Implement `scripts/fleet-snapshot.mjs` exporting `discoverFleetRepos`, `inspectRepoSnapshot`, `collectPortfolioAdrs`, `buildFleetSnapshot`, and CLI entrypoint (AC1)
+- [ ] Author `.agents/skills/portfolio-compass/SKILL.md` (< 100 lines) and `REFERENCE.md`, mirror to `.claude/skills/portfolio-compass/`, add `/adw-compass` via `command-registry.mjs`, and register in `install-global.mjs`, `workflow-manifest.json`, `sync.mjs`, and `README.md` (AC2)
+- [ ] Scaffold and populate `docs/decisions/ADR-005-december-2026-portfolio-compass-baseline.md`, update `docs/ROADMAP.md` (`4.7.0`), and update `README.md` release status (AC3)
+- [ ] Add tests in `scripts/tests/commands.test.mjs` and `scripts/tests/distribution-sync.test.mjs`, run all verification gates, and obtain independent `review --codex` (AC4)
+
+## Risks
+
+Scanning non-ADW folders in `CODING/` or breaking `eval --lint` with lowercase `adw <prose>` tokens; mitigate by skipping non-git directories, bounding `git` subprocess timeouts, and validating with `eval --lint --strict`.
+
+## Out of scope
+
+Mutating any sibling repositories (`TokenHUD`, `Context-Gatekeeper-MCP`, `Fluent-Studio-Website`, etc.), running `sync.mjs --remote` writes across the fleet, or writing to Notion without separate explicit approval.
+
+## Notes
+
+User approval (defaults #1A, #2A, #3A): "Approved. add to roadmap and Loop through all."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
