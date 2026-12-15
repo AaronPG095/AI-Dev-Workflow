@@ -360,7 +360,6 @@ async function sync() {
         : [];
       for (const rel of [
         'scripts/adw.mjs',
-        'scripts/fleet-snapshot.mjs',
         'scripts/ticket.mjs',
         'scripts/sync.mjs',
         'scripts/ticket.test.mjs',
@@ -390,7 +389,7 @@ async function sync() {
         '.claude/skills/portfolio-compass',
       ]) {
         const full = join(repo, rel);
-        if (rel === 'scripts/adw.mjs' || rel === 'scripts/fleet-snapshot.mjs' || rel.startsWith('scripts/tests/')) {
+        if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }
