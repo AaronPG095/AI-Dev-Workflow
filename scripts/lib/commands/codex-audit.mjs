@@ -18,8 +18,19 @@ function isLargeSchemaServer(name) {
 
 function codexTomlString(token) {
   if (token.startsWith('"')) {
-    const normalized = token.replace(/\\U([0-9a-fA-F]{8})/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
-    return JSON.parse(normalized);
+    try {
+      const normalized = token.replace(/\\U([0-9a-fA-F]{8})/g, (_, hex) => {
+        const codePoint = parseInt(hex, 16);
+        if (codePoint <= 0xffff) return '\\u' + codePoint.toString(16).padStart(4, '0');
+        const adjusted = codePoint - 0x10000;
+        const high = 0xd800 + (adjusted >> 10);
+        const low = 0xdc00 + (adjusted & 0x3ff);
+        return '\\u' + high.toString(16) + '\\u' + low.toString(16);
+      });
+      return JSON.parse(normalized);
+    } catch {
+      return token.slice(1, -1);
+    }
   }
   return token.startsWith("'") ? token.slice(1, -1) : token;
 }
@@ -40,6 +51,8 @@ function inspectCodexToml(source, lean = false) {
   const parseKeys = (path) => path.match(new RegExp(CODEX_TOML_KEY, 'g')).map(codexTomlString);
   let table = [];
   let multiline;
+  let multilineArgName;
+  let multilineArgContent = '';
   let depth = 0;
   let pendingArgsName;
 
@@ -104,6 +117,20 @@ function inspectCodexToml(source, lean = false) {
     // Ignore header-like lines inside multiline strings, arrays, and inline tables.
     let remaining = line;
     while (remaining) {
+      if (multiline && multilineArgName) {
+        const closeAt = remaining.indexOf(multiline);
+        if (closeAt === -1) {
+          multilineArgContent += remaining + '\n';
+          break;
+        }
+        multilineArgContent += remaining.slice(0, closeAt);
+        mcpServers.get(multilineArgName)?.args.push(multilineArgContent);
+        multilineArgName = undefined;
+        multilineArgContent = '';
+        remaining = remaining.slice(closeAt + multiline.length);
+        multiline = undefined;
+        continue;
+      }
       const tokens = multiline === '"""' ? /\\.|"{3,5}/
         : multiline === "'''" ? /'{3,5}/
         : /"""|'''|"(?:\\.|[^"\\])*"|'[^']*'|[#[\]{}]/;
@@ -117,6 +144,10 @@ function inspectCodexToml(source, lean = false) {
         break;
       } else if (token === '"""' || token === "'''") {
         multiline = token;
+        if (pendingArgsName && depth === 1) {
+          multilineArgName = pendingArgsName;
+          multilineArgContent = '';
+        }
       } else if ((token.startsWith('"') || token.startsWith("'")) && pendingArgsName && depth === 1) {
         mcpServers.get(pendingArgsName)?.args.push(codexTomlString(token));
       } else if (token === '[' || token === '{') {
