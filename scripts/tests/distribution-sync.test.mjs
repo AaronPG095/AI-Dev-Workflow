@@ -1102,7 +1102,7 @@ test('workflow skills are byte-identical across clients and registered for distr
   assert.ok(registeredSkills, 'Expected a WORKFLOW_SKILLS registration list');
   for (const skill of [
     'dev-workflow', 'quick-review', 'agentic-workflow', 'response-style',
-    'takeover', 'fleet-rollout', 'milestone-planner', 'recursive-improve', 'era-architect',
+    'takeover', 'fleet-rollout', 'milestone-planner', 'recursive-improve', 'era-architect', 'portfolio-compass',
   ]) {
     const agentsPath = `.agents/skills/${skill}/SKILL.md`;
     const claudePath = `.claude/skills/${skill}/SKILL.md`;
@@ -1112,6 +1112,11 @@ test('workflow skills are byte-identical across clients and registered for distr
     assert.ok(entries.includes(claudePath), claudePath);
     assert.ok(registeredSkills.includes(`'${skill}'`), skill);
   }
+  assert.deepEqual(
+    readFileSync(join(root, '.agents/skills/portfolio-compass/REFERENCE.md')),
+    readFileSync(join(root, '.claude/skills/portfolio-compass/REFERENCE.md')),
+    'portfolio-compass REFERENCE.md parity',
+  );
   const workflow = readFileSync(join(root, '.agents/skills/dev-workflow/SKILL.md'), 'utf8');
   assert.match(workflow, /Approval Shorthand/i);
   for (const approval of ['Approved', 'Approved + merge', 'Approved + fleet']) {
@@ -1197,7 +1202,7 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   writeFileSync(join(targetDir, '.agents', 'skills', 'custom-skill', 'SKILL.md'), '# custom\n');
   writeFileSync(join(targetDir, '.claude', 'skills', 'quick-review', 'SKILL.md'), '# vendored\n');
   const newSkillPaths = ['.agents', '.claude'].flatMap((base) =>
-    ['fleet-rollout', 'milestone-planner', 'recursive-improve', 'era-architect'].map((skill) => join(targetDir, base, 'skills', skill)));
+    ['fleet-rollout', 'milestone-planner', 'recursive-improve', 'era-architect', 'portfolio-compass'].map((skill) => join(targetDir, base, 'skills', skill)));
   for (const path of newSkillPaths) {
     mkdirSync(path, { recursive: true });
     writeFileSync(join(path, 'SKILL.md'), '# vendored\n');

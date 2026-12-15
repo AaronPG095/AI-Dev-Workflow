@@ -2,7 +2,7 @@
 
 A portable, token-lean development workflow for **Claude Code, OpenAI Codex, Gemini / Antigravity, Cursor, and GitHub Copilot**. It combines human-approved planning, evidence-backed implementation, independent review, and close-out gates with optional agentic execution. The core CLI has **zero external npm dependencies** and runs on Node.js 22+.
 
-**Release status:** `4.6.0` is shipped — Real-Time Ops Dashboard, Cross-Client Parity, and Autonomous Self-Improvement.
+**Release status:** `4.7.0` is shipped — Periodic Portfolio Compass workflow and Dec 2026 baseline.
 
 ---
 
@@ -38,9 +38,9 @@ Scaffold plans with `node scripts/ticket.mjs new`, blueprints with `blueprint`, 
 
 ---
 
-## Nine Portable Skills
+## Ten Portable Skills
 
-The nine skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, and `era-architect`.
+The ten skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, `era-architect`, and `portfolio-compass`.
 
 ---
 
@@ -369,6 +369,7 @@ node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--j
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--lint] [--tasks] [--skill <name>] [--strict] [--json]
 node scripts/ticket.mjs refresh [--pull] [--json]   # `refresh` tool repos & chat context
+node scripts/fleet-snapshot.mjs [--root <dir>] [--known-only] [--pretty] [--out <file>]   # zero-token Portfolio Compass fleet snapshot (`/adw-compass`)
 node scripts/ticket.mjs help [--json]
 # --verify-jit checks backticked repo file paths and annotates each match; --json returns each match's jit status and missingRefs
 

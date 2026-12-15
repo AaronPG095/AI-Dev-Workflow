@@ -17,6 +17,7 @@ export const SLASH_COMMANDS = [
   { name: 'adw-continue', summary: 'Continue approved work (`adw resume <plan>`)', instruction: 'Run `node scripts/ticket.mjs takeover` then `node scripts/ticket.mjs resume <plan>` for the unique approved plan, or propose the next dependency-ready item. Stop on conflicts or missing approval. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-quick-review', summary: 'Run single-pass review (`quick-review`)', instruction: 'Follow `quick-review` (passing any `--base` through to `review`) to pack and stamp an independent review. Arguments: `$ARGUMENTS`.' },
   { name: 'adw-era', summary: 'Blueprint next-era roadmap (`era-architect`)', instruction: 'Follow `era-architect` to research, audit, and blueprint the next-era roadmap in `docs/ROADMAP.md`. Arguments: `$ARGUMENTS`.' },
+  { name: 'adw-compass', summary: 'Run periodic Portfolio Compass review (`portfolio-compass`)', instruction: 'Follow `portfolio-compass` (starting with `node scripts/fleet-snapshot.mjs`) to audit the fleet, research market signals, run a Codex adversarial critique, present a Visual Decision Card, and record the ADR/roadmap decision. Arguments: `$ARGUMENTS`.' },
 ];
 
 export const KNOWN_COMMANDS = new Set(Object.values(COMMAND_GROUPS).flat());

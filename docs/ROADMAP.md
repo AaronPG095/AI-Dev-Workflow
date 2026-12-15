@@ -180,6 +180,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 4.2 — `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
 - [x] Milestone 4.3 — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 - [x] Milestone 4.4 to 4.6 — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
+- [x] Portfolio Compass — `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
 
 ## Upcoming Milestones
 
@@ -315,6 +316,11 @@ This is the first work under Phase 0 and the existing Codex efficiency initiativ
 - **Status:** Shipped
 - **Goal:** Wire `4.0.0` offline evals (`evaluateOfflineCandidate()`) into `adw improve --loop` so recurring failures generate regression fixtures and staged, opt-in skill upgrades.
 - [x] **Phase 1.** Add `runSelfImprovementCycle()` in `scripts/lib/adw-self-eval.mjs`. — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
+
+### 4.7.0 — Portfolio Compass & Dec 2026 Baseline
+- **Status:** Shipped
+- **Goal:** Periodic 8–12 week fleet audit (`scripts/fleet-snapshot.mjs`), `portfolio-compass` skill + `/adw-compass`, and Dec 2026 portfolio baseline ([ADR-005](decisions/ADR-005-december-2026-portfolio-compass-baseline.md)).
+- [x] **Phase 1.** Add `scripts/fleet-snapshot.mjs`, mirrored `portfolio-compass` skill (`SKILL.md` < 100 lines + `REFERENCE.md`), `/adw-compass`, and record Dec 2026 baseline (`Close Out`: `TokenHUD`, `ContextPlane`, `Fluent-Studio-Website`; `Q1 2027`: `Local-LLM-Router-Proxy` v1.0; `Q2 2027`: `Durable-Workflow-Engine`; `Maintain`: `FluentOverlay`, `FluentTimer`, `MCP-Audit`, `AI-Dev-Workflow`, `kollektiv-spinnen-website`; `Freeze`: `Open-Study-System` + net-new until `Doing` WIP ≤ 2). — `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
 
 ## Approved Initiative · Codex Token Efficiency and Orchestration
 

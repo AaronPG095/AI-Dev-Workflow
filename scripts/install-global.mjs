@@ -24,6 +24,7 @@ const WORKFLOW_SKILLS = [
   'milestone-planner',
   'recursive-improve',
   'era-architect',
+  'portfolio-compass',
 ];
 const home = homedir();
 const SKILL_ROOTS = [

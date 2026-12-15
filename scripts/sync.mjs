@@ -360,6 +360,7 @@ async function sync() {
         : [];
       for (const rel of [
         'scripts/adw.mjs',
+        'scripts/fleet-snapshot.mjs',
         'scripts/ticket.mjs',
         'scripts/sync.mjs',
         'scripts/ticket.test.mjs',
@@ -376,6 +377,7 @@ async function sync() {
         '.agents/skills/milestone-planner',
         '.agents/skills/recursive-improve',
         '.agents/skills/era-architect',
+        '.agents/skills/portfolio-compass',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -385,9 +387,10 @@ async function sync() {
         '.claude/skills/milestone-planner',
         '.claude/skills/recursive-improve',
         '.claude/skills/era-architect',
+        '.claude/skills/portfolio-compass',
       ]) {
         const full = join(repo, rel);
-        if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
+        if (rel === 'scripts/adw.mjs' || rel === 'scripts/fleet-snapshot.mjs' || rel.startsWith('scripts/tests/')) {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }

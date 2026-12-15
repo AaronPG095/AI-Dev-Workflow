@@ -555,6 +555,47 @@ test('Milestone 4.4-4.6: dashboard payload, cross-client parity, and self-improv
   assert.equal(runSelfImprovementCycle({ failureCase: 'f1', skippedChecks: [], cost: 10, budget: 100, failures: 0 }).staged, true);
 });
 
+test('fleet-snapshot.mjs outputs valid compact JSON and portfolio-compass skill meets <100 line gate', async (t) => {
+  const { buildFleetSnapshot, collectPortfolioAdrs } = await import('../fleet-snapshot.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-fleet-snap-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const repoA = join(root, 'RepoA');
+  const repoB = join(root, 'RepoB');
+  mkdirSync(join(repoA, 'docs', 'decisions'), { recursive: true });
+  mkdirSync(join(repoB, 'docs', 'plans'), { recursive: true });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: repoA, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: repoA, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'test@example.invalid'], { cwd: repoA, stdio: 'pipe' });
+  writeFileSync(join(repoA, 'docs', 'decisions', 'ADR-005-portfolio-compass-test.md'), '# ADR 005: Portfolio Compass\n\n- **Status:** Accepted\n- **Date:** 2026-12-15\n\n## Decision\n- Close out RepoA.\n');
+  execFileSync('git', ['add', '.'], { cwd: repoA, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'init'], { cwd: repoA, stdio: 'pipe' });
+  execFileSync('git', ['tag', 'v1.0.0'], { cwd: repoA, stdio: 'pipe' });
+
+  execFileSync('git', ['init', '-b', 'feat/work'], { cwd: repoB, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: repoB, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'test@example.invalid'], { cwd: repoB, stdio: 'pipe' });
+  writeFileSync(join(repoB, 'docs', 'plans', 'RB-Plan-Work-2026-12.plan.md'), '---\ntitle: Plan - Work\nbranch: feat/work\nstatus: in-progress\n---\n- [ ] AC1\n');
+  execFileSync('git', ['add', '.'], { cwd: repoB, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'wip'], { cwd: repoB, stdio: 'pipe' });
+  writeFileSync(join(repoB, 'dirty.txt'), 'dirty\n');
+
+  const out = execFileSync(process.execPath, [join(scripts, 'fleet-snapshot.mjs'), '--root', root], { encoding: 'utf8' });
+  const snap = JSON.parse(out);
+  assert.equal(snap.schemaVersion, 1);
+  assert.equal(snap.wipSummary.doingCount, 1);
+  assert.equal(snap.wipSummary.openPlanRepos, 1);
+  assert.equal(snap.wipSummary.dirtyRepos, 1);
+  assert.ok(snap.repos.some((r) => r.repo === 'RepoA' && r.latestTag === 'v1.0.0'));
+  assert.equal(snap.portfolioAdrs.length, 1);
+
+  const skillText = readFileSync(join(scripts, '..', '.agents', 'skills', 'portfolio-compass', 'SKILL.md'), 'utf8');
+  assert.ok(skillText.split(/\r?\n/).length < 100, 'portfolio-compass SKILL.md must be < 100 lines');
+  assert.match(skillText, /Use when/);
+  assert.ok(skillText.includes('REFERENCE.md'));
+  assert.ok(collectPortfolioAdrs([join(scripts, '..')]).some((a) => a.id === 'ADR-005'));
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
