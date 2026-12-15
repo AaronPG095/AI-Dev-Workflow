@@ -1,6 +1,6 @@
 import { findCheckboxes } from '../markdown-plan.mjs';
 import {
-  syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
+  syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases, compactRoadmap,
 } from '../roadmap-sync.mjs';
 import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
@@ -567,6 +567,13 @@ export function createFleetRoadmap(deps, commands = {}) {
   async roadmap() {
     const subcommand = opts.files[0] || 'status';
     const roadmapPath = join(repoRoot, 'docs/ROADMAP.md');
+    if (subcommand === 'compact') {
+      const archivePath = join(repoRoot, 'docs/archive/ROADMAP-ARCHIVE.md');
+      const res = compactRoadmap({ roadmapPath, archivePath, dryRun: Boolean(opts.dryRun) });
+      if (opts.json) console.log(JSON.stringify(res, null, 2));
+      else console.log(`Roadmap compact: compacted=${res.compacted}, archived=${res.archivedCount || 0} (${res.reason || 'ok'})`);
+      return;
+    }
     if (subcommand === 'status') {
       if (!existsSync(roadmapPath)) return console.log('Roadmap: docs/ROADMAP.md not found.');
       const roadmapText = readFileSync(roadmapPath, 'utf8');

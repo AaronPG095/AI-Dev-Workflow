@@ -595,6 +595,40 @@ test('fleet-snapshot.mjs outputs valid compact JSON and portfolio-compass skill 
   assert.ok(skillText.includes('REFERENCE.md'));
 });
 
+test('Milestone 5.0: compactRoadmap archives older Shipped milestones when exceeding maxLines', async (t) => {
+  const { compactRoadmap } = await import('../lib/roadmap-sync.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-compact-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const roadmapPath = join(root, 'ROADMAP.md');
+  const archivePath = join(root, 'ROADMAP-ARCHIVE.md');
+  writeFileSync(
+    roadmapPath,
+    [
+      '# Roadmap',
+      '',
+      '### 1.0.0',
+      '- **Status:** Shipped',
+      '- [x] Old 1',
+      '### 2.0.0',
+      '- **Status:** Shipped',
+      '- [x] Old 2',
+      '### 3.0.0',
+      '- **Status:** Shipped',
+      '- [x] Recent 3',
+      '### 4.0.0',
+      '- **Status:** In Progress',
+      '- [ ] Active 4',
+    ].join('\n'),
+  );
+  const res = compactRoadmap({ roadmapPath, archivePath, maxLines: 5, keepShipped: 1 });
+  assert.equal(res.compacted, true);
+  assert.equal(res.archivedCount, 2);
+  assert.ok(readFileSync(archivePath, 'utf8').includes('### 1.0.0'));
+  assert.ok(!readFileSync(roadmapPath, 'utf8').includes('### 1.0.0'));
+  assert.ok(readFileSync(roadmapPath, 'utf8').includes('### 3.0.0'));
+  assert.ok(readFileSync(roadmapPath, 'utf8').includes('### 4.0.0'));
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);
