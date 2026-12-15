@@ -2,7 +2,7 @@
 
 A portable, token-lean development workflow for **Claude Code, OpenAI Codex, Gemini / Antigravity, Cursor, and GitHub Copilot**. It combines human-approved planning, evidence-backed implementation, independent review, and close-out gates with optional agentic execution. The core CLI has **zero external npm dependencies** and runs on Node.js 22+.
 
-**Release status:** `5.1.0` is shipped — Zero-Waste Pre-Review Gate (`review --codex` pre-runs `pack --test` + `sync --check --bundle-only`, bypassable with `--skip-precheck`), `adw stats` `waste` telemetry, and auto-compact on `adw merge`.
+**Release status:** `5.2.0` is shipped — `ticket.mjs` Final Decomposition (extracted `scripts/lib/hygiene.mjs`) + `5.1.0` Zero-Waste Pre-Review Gate, `adw stats` `waste` telemetry, and auto-compact on `adw merge`.
 
 ---
 

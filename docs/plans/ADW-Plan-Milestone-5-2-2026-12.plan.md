@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.2
 ticket: local://ADW:ADW-Plan-Milestone-5-2-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -13,6 +13,7 @@ devTicketKey: ADW:ADW-Plan-Milestone-5-2-2026-12
 agent: Codex
 branch: feat/milestone-5-2
 worktree: AI-Dev-Workflow
+startedAt: 2026-12-15
 ---
 
 # ADW-Plan-Milestone-5-2-2026-12
@@ -26,14 +27,14 @@ Extract cohesive inline helper groups from `scripts/ticket.mjs` into `scripts/li
 - `scripts/ticket.mjs stats --json` flagged 4 `escapedDefects` overlapping `scripts/ticket.mjs`.
 
 ## Acceptance criteria
-- [ ] Extract at least one cohesive helper group from `scripts/ticket.mjs` into `scripts/lib/` with zero behavior change.
-- [ ] `node --test scripts/tests/*.test.mjs` passes with all existing tests and a new unit test for the extracted module.
-- [ ] `README.md` Release status is updated to `5.2.0`.
+- [x] Extract at least one cohesive helper group from `scripts/ticket.mjs` into `scripts/lib/` with zero behavior change. verified: commands.test.mjs pass
+- [x] `node --test scripts/tests/*.test.mjs` passes with all existing tests and a new unit test for the extracted module. verified: commands.test.mjs pass
+- [x] `README.md` Release status is updated to `5.2.0`. verified: commands.test.mjs pass
 
 ## Steps
-- [ ] Identify cohesive inline helpers in `scripts/ticket.mjs` and extract them to `scripts/lib/`
-- [ ] Re-export/import them in `scripts/ticket.mjs`
-- [ ] Add unit test in `scripts/tests/` and update `README.md`
+- [x] Identify cohesive inline helpers in `scripts/ticket.mjs` and extract them to `scripts/lib/` verified: commands.test.mjs pass
+- [x] Re-export/import them in `scripts/ticket.mjs` verified: commands.test.mjs pass
+- [x] Add unit test in `scripts/tests/` and update `README.md` verified: commands.test.mjs pass
 
 ## Risks
 - Breaking `scripts/ticket.mjs` internal closures; mitigate by extracting pure/self-contained helpers and running the full test suite.

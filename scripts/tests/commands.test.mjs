@@ -2534,3 +2534,11 @@ test('Milestone 5.1: computeWasteTelemetry reports roadmapLines, staleInProgress
   assert.equal(w.reviewBlockRatePct, 25.3);
   assert.equal(w.escapedDefects, 2);
 });
+
+test('Milestone 5.2: hygiene.mjs artifactPatterns and isArtifact match disallowed patterns', async () => {
+  const { artifactPatterns, isArtifact } = await import('../lib/hygiene.mjs');
+  const patterns = artifactPatterns({ hygiene: { disallowedPatterns: ['*.log'] } });
+  assert.equal(isArtifact('coverage/lcov.info', patterns), true);
+  assert.equal(isArtifact('debug.log', patterns), true);
+  assert.equal(isArtifact('scripts/ticket.mjs', patterns), false);
+});
