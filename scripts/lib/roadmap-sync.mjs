@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 
 const ROADMAP_PATH = 'docs/ROADMAP.md';
 const IN_PROGRESS = ' *(in progress)*';
@@ -191,5 +191,59 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   return {
     ok: false,
     reason: `${planRelPath} is not checked off in docs/ROADMAP.md; run adw roadmap sync ${planRelPath} --done.`,
+  };
+}
+
+/**
+ * Archive older Shipped `### X.Y.Z` milestone sections from ROADMAP.md into ROADMAP-ARCHIVE.md
+ * when line count exceeds `maxLines`, keeping the latest `keepShipped` shipped milestones.
+ */
+export function compactRoadmap({ roadmapPath, archivePath, maxLines = 150, keepShipped = 2, dryRun = false } = {}) {
+  if (!roadmapPath || !existsSync(roadmapPath)) return { compacted: false, reason: 'missing-roadmap' };
+  const raw = readFileSync(roadmapPath, 'utf8').replace(/\r\n/g, '\n');
+  const lines = raw.split('\n');
+  if (lines.length <= maxLines) {
+    return { compacted: false, reason: 'under-limit', lineCount: lines.length, archivedCount: 0 };
+  }
+
+  // Split into sections by `### ` headings
+  const blocks = [];
+  let cur = [];
+  for (const line of lines) {
+    if (/^###\s+/.test(line) && cur.length > 0) {
+      blocks.push(cur);
+      cur = [line];
+    } else {
+      cur.push(line);
+    }
+  }
+  if (cur.length > 0) blocks.push(cur);
+
+  const isShippedBlock = (b) => /^###\s+/.test(b[0]) && b.some((l) => /^-\s+\*\*Status:\*\*\s*Shipped\b/i.test(l));
+  const shippedIndices = blocks.map((b, i) => (isShippedBlock(b) ? i : -1)).filter((i) => i !== -1);
+  if (shippedIndices.length <= keepShipped) {
+    return { compacted: false, reason: 'nothing-to-archive', lineCount: lines.length, archivedCount: 0 };
+  }
+
+  const toArchive = new Set(shippedIndices.slice(0, shippedIndices.length - keepShipped));
+  const archivedBlocks = blocks.filter((_, i) => toArchive.has(i));
+  const keptBlocks = blocks.filter((_, i) => !toArchive.has(i));
+
+  const nextRoadmap = keptBlocks.map((b) => b.join('\n')).join('\n').replace(/\n{3,}/g, '\n\n');
+  const archiveAddition = archivedBlocks.map((b) => b.join('\n')).join('\n\n');
+
+  if (!dryRun) {
+    writeFileSync(roadmapPath, `${nextRoadmap.trimEnd()}\n`, 'utf8');
+    if (archivePath) {
+      mkdirSync(dirname(archivePath), { recursive: true });
+      const prev = existsSync(archivePath) ? readFileSync(archivePath, 'utf8').trimEnd() : '# Roadmap Archive';
+      writeFileSync(archivePath, `${prev}\n\n${archiveAddition}\n`, 'utf8');
+    }
+  }
+  return {
+    compacted: true,
+    archivedCount: archivedBlocks.length,
+    beforeLines: lines.length,
+    afterLines: nextRoadmap.split('\n').length,
   };
 }
