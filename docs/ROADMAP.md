@@ -181,6 +181,7 @@ Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a mil
 - [x] Milestone 4.3 — `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
 - [x] Milestone 4.4 to 4.6 — `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
 - [x] Portfolio Compass — `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
+- [x] Codex Audit Code Mode Hints — `docs/plans/ADW-Plan-Codex-Audit-Code-Mode-Hints-2026-12.plan.md`
 
 ## Upcoming Milestones
 

@@ -10,6 +10,11 @@ const CORE_CODEX_PLUGINS = new Set([
   'vercel@openai-curated',
   'codex-app-tools@openai-bundled',
 ]);
+const LARGE_SCHEMA_MCP_SERVERS = new Set(['notion', 'netlify', 'github', 'linear', 'jira', 'atlassian', 'cloudflare', 'stripe', 'supabase']);
+
+function isLargeSchemaServer(name) {
+  return name.toLowerCase().split(/[^a-z0-9]+/).some((token) => LARGE_SCHEMA_MCP_SERVERS.has(token));
+}
 
 function codexTomlString(token) {
   if (token.startsWith('"')) {
@@ -36,6 +41,7 @@ function inspectCodexToml(source, lean = false) {
   let table = [];
   let multiline;
   let depth = 0;
+  let pendingArgsName;
 
   for (const [index, rawLine] of lines.entries()) {
     const line = rawLine.replace(/\r?\n$/, '');
@@ -48,7 +54,7 @@ function inspectCodexToml(source, lean = false) {
           if (!plugins.has(name)) plugins.set(name, { enabled: true });
           if (header[1] && table.length === 2) plugins.get(name).sectionIndex = index;
         }
-        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true });
+        if (group === 'mcp_servers' && name !== undefined && !mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
         continue;
       }
 
@@ -62,10 +68,18 @@ function inspectCodexToml(source, lean = false) {
           if (valueToken) settings[group] = codexTomlString(valueToken);
         }
         if (group === 'mcp_servers' && name !== undefined) {
-          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true });
+          if (!mcpServers.has(name)) mcpServers.set(name, { enabled: true, command: undefined, args: [] });
           if (keys.length === 3 && key === 'enabled') {
             const bool = value.match(/^(true|false)\s*(?:#.*)?$/)?.[1];
             if (bool) mcpServers.get(name).enabled = bool === 'true';
+          }
+          if (keys.length === 3 && key === 'command') {
+            const token = value.match(/^("(?:\\.|[^"\\])*"|'[^']*')\s*(?:#.*)?$/)?.[1];
+            if (token) mcpServers.get(name).command = codexTomlString(token);
+          }
+          if (keys.length === 3 && key === 'args') {
+            mcpServers.get(name).args = [];
+            if (value.trimStart().startsWith('[')) pendingArgsName = name;
           }
         }
         if ((group === 'plugins' && keys.length <= 2) || (group === 'mcp_servers' && keys.length === 1)) {
@@ -103,10 +117,13 @@ function inspectCodexToml(source, lean = false) {
         break;
       } else if (token === '"""' || token === "'''") {
         multiline = token;
+      } else if ((token.startsWith('"') || token.startsWith("'")) && pendingArgsName && depth === 1) {
+        mcpServers.get(pendingArgsName)?.args.push(codexTomlString(token));
       } else if (token === '[' || token === '{') {
         depth++;
       } else if (token === ']' || token === '}') {
         depth--;
+        if (depth === 0) pendingArgsName = undefined;
       }
     }
   }
@@ -143,6 +160,8 @@ function inspectCodexToml(source, lean = false) {
       disabledPluginCount,
       mcpServerCount: [...mcpServers.values()].filter((s) => s.enabled).length,
       mcpServers: [...mcpServers.entries()].filter(([, s]) => s.enabled).map(([name]) => name),
+      codeModeCandidates: [...mcpServers.entries()].filter(([name, s]) => s.enabled && isLargeSchemaServer(name)
+        && ![s.command, ...s.args].some((value) => value?.includes('--code-mode'))).map(([name]) => name),
     },
   };
 }
@@ -235,6 +254,7 @@ export async function codexAudit(ctx) {
     report.agentsMdBytes = statSync(join(codexHome, 'AGENTS.md'), { throwIfNoEntry: false })?.size ?? 0;
     report.warnings = [];
     for (const group of unsupported) report.warnings.push('Audit could not read some ' + group + ' settings in config.toml.');
+    for (const name of report.codeModeCandidates) report.warnings.push('Code Mode candidate: MCP server ' + name + ' has a large tool schema; consider wrapping it with contextplane proxy --code-mode.');
     if (report.enabledPluginCount > 8) report.warnings.push('Turn-1 bloat: more than 8 enabled plugins.');
     if (report.globalSkillCount > 30) report.warnings.push('Turn-1 bloat: more than 30 global skills.');
   
@@ -269,6 +289,7 @@ export async function codexAudit(ctx) {
     console.log('Enabled plugins (' + report.enabledPluginCount + '): ' + (report.enabledPlugins.join(', ') || '(none)'));
     console.log('Disabled plugins: ' + report.disabledPluginCount);
     console.log('MCP servers (' + report.mcpServerCount + '): ' + (report.mcpServers.join(', ') || '(none)'));
+    if (report.codeModeCandidates.length) console.log('Code Mode candidates: ' + report.codeModeCandidates.join(', '));
     console.log('Global skills: ' + report.globalSkillCount);
     console.log('Duplicate skills: ' + (report.duplicateSkills.join(', ') || '(none)'));
     if (opts.dedupeSkills) console.log('Removed duplicate skills: ' + (report.removedDuplicateSkills.join(', ') || '(none)'));

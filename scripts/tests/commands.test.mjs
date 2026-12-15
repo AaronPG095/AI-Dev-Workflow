@@ -1947,6 +1947,7 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     disabledPluginCount: 1,
     mcpServerCount: 1,
     mcpServers: ['local.server'],
+    codeModeCandidates: [],
     globalSkillCount: 32,
     duplicateSkills: ['skill-0'],
     removedDuplicateSkills: [],
@@ -2030,6 +2031,39 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     assert.equal(report.globalSkillCount, 15);
     assert.equal(report.agentsMdBytes, 0);
   }
+});
+
+test('codex-audit detects Code Mode candidates from MCP names and args', (t) => {
+  const f = fixture(t);
+  const home = join(f.root, 'home');
+  const codexHome = join(f.root, 'codex');
+  mkdirSync(codexHome, { recursive: true });
+  writeFileSync(join(codexHome, 'config.toml'), [
+    '[mcp_servers.notion]', 'command = "npx"', 'args = [', '  "server",', '  # "--code-mode"', '  "extra",', ']',
+    '[mcp_servers.netlify]', 'enabled = true',
+    '[mcp_servers.notion_notion]', 'command = "run"',
+    '[mcp_servers.GitHub]', 'command = "run"',
+    '[mcp_servers.linear]', 'args = ["wrapper", "--code-mode"]',
+    '[mcp_servers.stripe]', 'enabled = false',
+    '[mcp_servers.unrelated]', 'command = "run"',
+    '[mcp_servers.notional]', 'command = "run"',
+    '[mcp_servers.cloudflare]', 'description = """', 'args = ["--code-mode"]', '"""',
+  ].join('\n'));
+  const run = (options) => f.run('codex-audit', options, [], {
+    omitPlan: true,
+    envOverrides: { HOME: home, USERPROFILE: home, CODEX_HOME: codexHome, ADW_GLOBAL: '1' },
+  });
+  const result = run(['--json']);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.codeModeCandidates, ['notion', 'netlify', 'notion_notion', 'GitHub', 'cloudflare']);
+  assert.equal(Object.hasOwn(report, 'command'), false);
+  assert.equal(Object.hasOwn(report, 'args'), false);
+  assert.deepEqual(report.warnings.slice(-5), report.codeModeCandidates.map((name) =>
+    'Code Mode candidate: MCP server ' + name + ' has a large tool schema; consider wrapping it with contextplane proxy --code-mode.'));
+  const terminal = run([]);
+  assert.equal(terminal.status, 0, terminal.stderr);
+  assert.match(terminal.stdout, /Code Mode candidates: notion, netlify, notion_notion, GitHub, cloudflare/);
 });
 
 test('route --client codex exposes the -m flag in JSON and text', (t) => {

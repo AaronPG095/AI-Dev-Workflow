@@ -227,6 +227,8 @@ adw improve
 
 `codex-audit` reports the configured model and reasoning effort, plugin and MCP server counts, enabled plugin and MCP server names, global skills, and the size of Codex's `AGENTS.md`. It reads `CODEX_HOME` or defaults to `<home>/.codex`. The skill count includes both Codex's `skills/` and `<home>/.agents/skills/`. The audit flags more than eight enabled plugins or 30 global skills.
 
+It also identifies likely large-schema MCP servers as Code Mode candidates and prints an advisory warning; this detection does not change server settings. JSON reports include the `codeModeCandidates` array.
+
 It also reports `duplicateSkills` found in both skill directories. `--dedupe-skills` removes those same-named directories from Codex's `skills/` only, leaves `.system` alone, and reports `removedDuplicateSkills`.
 
 The default audit is read-only. `--apply --profile lean` creates `config.toml.bak` on first use and disables plugins outside the GitHub, Notion, Vercel, and Codex App Tools allowlist. It preserves MCP server settings. `--apply --profile restore` restores the saved configuration and keeps the backup available. `--json` prints a machine-readable report, including the resulting settings when a profile is applied.
