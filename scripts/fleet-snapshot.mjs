@@ -178,8 +178,8 @@ export function collectPortfolioAdrs(repoDirs = []) {
       const titleMatch = raw.match(/^#\s+ADR\s+(\d+):\s+(.+)$/m);
       const statusMatch = raw.match(/^-\s+\*\*Status:\*\*\s*(.+)$/m);
       const dateMatch = raw.match(/^-\s+\*\*Date:\*\*\s*(.+)$/m);
-      const decisionSection = raw.match(/##\s+Decision\s*\n+([\s\S]*?)(?:\n##\s+|$)/i)?.[1]?.trim() || '';
-      const summary = decisionSection.split('\n').slice(0, 4).join(' ').slice(0, 280);
+      const decisionSection = raw.match(/##\s+Decision\s*\n+([\s\S]*?)(?:\n##\s+8–12|\n##\s+Consequences|$)/i)?.[1]?.trim() || '';
+      const summary = decisionSection.replace(/\n+/g, ' ').slice(0, 2000);
       adrs.push({
         repo: basename(dir),
         file: `docs/decisions/${file}`,

@@ -80,4 +80,4 @@ flowchart LR
 
 ## 5. Optional Notion Life OS Sync (Only With User OK)
 - Fetch `Start Here — Life OS for any AI` first.
-- Stamp any created record in Tasks/Notes/Projects with `Capture Source = Gemini` and `Capture State = Pending`.
+- Stamp any created record in Tasks/Notes/Projects with `Capture Source = <client>` and `Capture State = Pending`.

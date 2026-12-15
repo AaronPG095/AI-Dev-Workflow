@@ -30,4 +30,4 @@ Run this 6-step loop every **8–12 weeks** to prevent WIP sprawl and align engi
 ## 6. Decision Recording
 - Write a dated Decision ADR via `node scripts/ticket.mjs adr "<Title>"` (or `adw_plan adr`).
 - Update `docs/ROADMAP.md` (`adw_roadmap` / `adw_plan`) with the approved tiers and 8–12 week checkpoints.
-- Optionally sync a `Pending` summary to Notion Life OS (`Capture Source = Gemini`, `Capture State = Pending`) only with explicit user OK.
+- Optionally sync a `Pending` summary to Notion Life OS (`Capture Source = <client>`, `Capture State = Pending`) only with explicit user OK.

@@ -593,7 +593,6 @@ test('fleet-snapshot.mjs outputs valid compact JSON and portfolio-compass skill 
   assert.ok(skillText.split(/\r?\n/).length < 100, 'portfolio-compass SKILL.md must be < 100 lines');
   assert.match(skillText, /Use when/);
   assert.ok(skillText.includes('REFERENCE.md'));
-  assert.ok(collectPortfolioAdrs([join(scripts, '..')]).some((a) => a.id === 'ADR-005'));
 });
 
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {

@@ -14,6 +14,18 @@ agent: Gemini
 branch: feat/portfolio-compass
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-15
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: df34d4cd749e853edba1c5db20b406dd9b9d0e41
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: block
+reviewModel: gpt-6.3-astra
 ---
 # Portfolio Compass
 
@@ -58,3 +70,4 @@ User approval (defaults #1A, #2A, #3A): "Approved. add to roadmap and Loop throu
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-15 08:55 UTC, Codex (review: block): Fix the distributed test dependency and preserve actionable portfolio decisions in the snapshot before approval. Full-suite verification remains with the caller. (model: gpt-6.3-astra)
