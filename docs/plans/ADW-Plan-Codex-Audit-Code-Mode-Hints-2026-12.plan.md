@@ -42,7 +42,7 @@ None
 ## Steps
 
 - [x] Extend `inspectCodexToml()` to capture MCP `command` and `args` (AC1) verified: codex-audit.mjs parser captures command and args
-- [ ] Add `LARGE_SCHEMA_MCP_SERVERS`, `isLargeSchemaServer()` and `report.codeModeCandidates` (AC2)
+- [x] Add `LARGE_SCHEMA_MCP_SERVERS`, `isLargeSchemaServer()` and `report.codeModeCandidates` (AC2) verified: codeModeCandidates implemented and tested
 - [x] Add warnings and terminal output in `codexAudit()` (AC3) verified: warning and terminal line added
 - [x] Add tests in `scripts/tests/commands.test.mjs` and document in `README.md` (AC4) verified: commands.test.mjs and README.md updated
 
