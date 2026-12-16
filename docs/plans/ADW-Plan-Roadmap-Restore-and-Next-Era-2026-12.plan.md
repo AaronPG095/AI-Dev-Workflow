@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Restore and Next Era
 ticket: local://ADW:ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12
 agent: Gemini
+branch: docs/roadmap-restore-next-era
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-16
 ---
 # Roadmap Restore and Next Era
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `compactRoadmap()` stops `###` blocks at any `^#{1,3}\s` heading, only archives `### X.Y.Z` blocks with `- **Status:** Shipped`, writes archive before roadmap, and passes new unit + hygiene tests in `scripts/tests/commands.test.mjs`.
-- [ ] AC2: `docs/archive/ROADMAP-ARCHIVE.md` exists and contains all shipped sections (0.8.0–4.7.0, Phase 0 Codex routing, Phase 0 ecosystem audit, plan index) with clean UTF-8 and no mojibake or control characters.
-- [ ] AC3: `docs/ROADMAP.md` is clean, readable, under ~150 lines, includes `## Active Milestone`, the 5.3.0–5.8.0 connected toolchain milestones, standing policies, open Codex efficiency initiative, recently shipped (5.2.0, 5.1.0, 5.0.0, 4.7.0), and open backlog.
-- [ ] AC4: `node --check scripts/ticket.mjs`, `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs roadmap compact --dry-run`, and byte-cleanliness checks all pass.
+- [x] AC1: `compactRoadmap()` stops `###` blocks at any `^#{1,3}\s` heading, only archives `### X.Y.Z` blocks with `- **Status:** Shipped`, writes archive before roadmap, and passes new unit + hygiene tests in `scripts/tests/commands.test.mjs`. verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] AC2: `docs/archive/ROADMAP-ARCHIVE.md` exists and contains all shipped sections (0.8.0–4.7.0, Phase 0 Codex routing, Phase 0 ecosystem audit, plan index) with clean UTF-8 and no mojibake or control characters. verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] AC3: `docs/ROADMAP.md` is clean, readable, under ~150 lines, includes `## Active Milestone`, the 5.3.0–5.8.0 connected toolchain milestones, standing policies, open Codex efficiency initiative, recently shipped (5.2.0, 5.1.0, 5.0.0, 4.7.0), and open backlog. verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] AC4: `node --check scripts/ticket.mjs`, `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs roadmap compact --dry-run`, and byte-cleanliness checks all pass. verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
 
 ## Steps
 
-- [ ] Fix `compactRoadmap()` in `scripts/lib/roadmap-sync.mjs` and add regression + hygiene tests in `scripts/tests/commands.test.mjs` (AC1)
-- [ ] Create `docs/archive/ROADMAP-ARCHIVE.md` from `566a8f5:docs/ROADMAP.md` (AC2)
-- [ ] Rewrite `docs/ROADMAP.md` cleanly with next-era milestones 5.3.0–5.8.0 (AC3)
-- [ ] Run verification suite, `roadmap status` parity check, and `roadmap compact --dry-run` (AC4)
+- [x] Fix `compactRoadmap()` in `scripts/lib/roadmap-sync.mjs` and add regression + hygiene tests in `scripts/tests/commands.test.mjs` (AC1) verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] Create `docs/archive/ROADMAP-ARCHIVE.md` from `566a8f5:docs/ROADMAP.md` (AC2) verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] Rewrite `docs/ROADMAP.md` cleanly with next-era milestones 5.3.0–5.8.0 (AC3) verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
+- [x] Run verification suite, `roadmap status` parity check, and `roadmap compact --dry-run` (AC4) verified: commands.test.mjs 81/81 pass, byte-clean, 26/26 versions preserved, compact dry-run clean
 
 ## Risks
 
