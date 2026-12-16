@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Restore and Next Era
 ticket: local://ADW:ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: b70e285a-bc62-4b83-baa3-91b6a57183f8
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: ec4183b16ceeb296d6bc478b2960a52dc20249f69d4039ccde16ee53ae704a13
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/158
 ---
 # Roadmap Restore and Next Era
 
