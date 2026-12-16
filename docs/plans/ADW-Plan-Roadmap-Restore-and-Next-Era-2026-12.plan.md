@@ -14,6 +14,12 @@ agent: Gemini
 branch: docs/roadmap-restore-next-era
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-16
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: b70e285a-bc62-4b83-baa3-91b6a57183f8
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: ec4183b16ceeb296d6bc478b2960a52dc20249f69d4039ccde16ee53ae704a13
 ---
 # Roadmap Restore and Next Era
 
@@ -61,3 +67,4 @@ Approved by Aaron in chat ("Fix it up, add the stuff that we talked about above,
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-16 08:46 UTC, Gemini (review: warn): Fixed minor double-bullet typo in docs/ROADMAP.md; compactRoadmap, tests, and archive are clean. [reviewer: b70e285a-bc62-4b83-baa3-91b6a57183f8]
