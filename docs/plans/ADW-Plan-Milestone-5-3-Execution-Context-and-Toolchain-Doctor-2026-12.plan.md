@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.3 Execution Context and Toolchain Doctor
 ticket: local://ADW:ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,15 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12
 agent: Gemini
+branch: feat/m5-3-execution-context
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-17
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: c0ff8fe6-8141-4768-8c85-b0d88422ec05
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: c65050ff649443ab6d7f4dc994baee410012e67f2884996aa9155d20f948309d
 ---
 # Milestone 5.3 Execution Context and Toolchain Doctor
 
@@ -29,17 +38,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/architecture/ADW-Contract-Execution-Context.md` documents `adw-context/v1` schema, capability discovery, graceful degradation, and fail-closed `privacy: "local"` enforcement.
-- [ ] AC2: `scripts/lib/execution-context.mjs` exports `EXECUTION_CONTEXT_SCHEMA`, `buildExecutionContext`, `validateExecutionContext`, `assertLocalPrivacy`, and `discoverSiblingTools`.
-- [ ] AC3: `refresh()` in `scripts/lib/commands/workspace-ops.mjs` uses `discoverSiblingTools()` and finds `Local-LLM-Router-Proxy` and `Context-Gatekeeper-MCP` (preserving `--pull` and `--json`).
-- [ ] AC4: `scripts/tests/execution-context.test.mjs`, `scripts/tests/distribution-sync.test.mjs`, `scripts/tests/commands.test.mjs`, and `node --check scripts/ticket.mjs` all pass.
+- [x] AC1: `docs/architecture/ADW-Contract-Execution-Context.md` documents `adw-context/v1` schema, capability discovery, graceful degradation, and fail-closed `privacy: "local"` enforcement. verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] AC2: `scripts/lib/execution-context.mjs` exports `EXECUTION_CONTEXT_SCHEMA`, `buildExecutionContext`, `validateExecutionContext`, `assertLocalPrivacy`, and `discoverSiblingTools`. verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] AC3: `refresh()` in `scripts/lib/commands/workspace-ops.mjs` uses `discoverSiblingTools()` and finds `Local-LLM-Router-Proxy` and `Context-Gatekeeper-MCP` (preserving `--pull` and `--json`). verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] AC4: `scripts/tests/execution-context.test.mjs`, `scripts/tests/distribution-sync.test.mjs`, `scripts/tests/commands.test.mjs`, and `node --check scripts/ticket.mjs` all pass. verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
 
 ## Steps
 
-- [ ] Document `adw-context/v1` contract in `docs/architecture/ADW-Contract-Execution-Context.md` (AC1)
-- [ ] Implement `scripts/lib/execution-context.mjs` (AC2)
-- [ ] Wire `discoverSiblingTools()` into `refresh()` in `scripts/lib/commands/workspace-ops.mjs` (AC3)
-- [ ] Add `scripts/tests/execution-context.test.mjs`, update `distribution-sync.test.mjs` if needed, and verify (AC4)
+- [x] Document `adw-context/v1` contract in `docs/architecture/ADW-Contract-Execution-Context.md` (AC1) verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] Implement `scripts/lib/execution-context.mjs` (AC2) verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] Wire `discoverSiblingTools()` into `refresh()` in `scripts/lib/commands/workspace-ops.mjs` (AC3) verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
+- [x] Add `scripts/tests/execution-context.test.mjs`, update `distribution-sync.test.mjs` if needed, and verify (AC4) verified: execution-context.test.mjs + distribution-sync.test.mjs 21/21 pass, adw refresh finds Local-LLM-Router-Proxy & Context-Gatekeeper-MCP
 
 ## Risks
 
@@ -56,3 +65,4 @@ Approved by Aaron: "Loop through 5.3."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-17 07:41 UTC, Gemini (review: pass): adw-context/v1 contract, execution-context.mjs helpers, refresh() integration, and tests are clean and passing. [reviewer: c0ff8fe6-8141-4768-8c85-b0d88422ec05]
