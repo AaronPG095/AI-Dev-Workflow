@@ -629,6 +629,62 @@ test('Milestone 5.0: compactRoadmap archives older Shipped milestones when excee
   assert.ok(readFileSync(roadmapPath, 'utf8').includes('### 4.0.0'));
 });
 
+test('compactRoadmap preserves following ## sections and writes every removed line to archive', async (t) => {
+  const { compactRoadmap } = await import('../lib/roadmap-sync.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-compact-h2-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const roadmapPath = join(root, 'ROADMAP.md');
+  const archivePath = join(root, 'ROADMAP-ARCHIVE.md');
+  const original = [
+    '# Roadmap',
+    '',
+    '### 1.0.0',
+    '- **Status:** Shipped',
+    '- [x] Old 1',
+    '',
+    '## Approved Initiative',
+    '- [ ] Keep this initiative',
+    '',
+    '## Backlog',
+    '- [ ] Keep this backlog',
+    '',
+    '### 2.0.0',
+    '- **Status:** Shipped',
+    '- [x] Recent 2',
+  ].join('\n');
+  writeFileSync(roadmapPath, original, 'utf8');
+  const res = compactRoadmap({ roadmapPath, archivePath, maxLines: 5, keepShipped: 1 });
+  assert.equal(res.compacted, true);
+  assert.equal(res.archivedCount, 1);
+  const nextRoadmap = readFileSync(roadmapPath, 'utf8');
+  const archive = readFileSync(archivePath, 'utf8');
+  assert.ok(nextRoadmap.includes('## Approved Initiative'));
+  assert.ok(nextRoadmap.includes('Keep this initiative'));
+  assert.ok(nextRoadmap.includes('## Backlog'));
+  assert.ok(nextRoadmap.includes('Keep this backlog'));
+  assert.ok(nextRoadmap.includes('### 2.0.0'));
+  assert.ok(!nextRoadmap.includes('### 1.0.0'));
+  assert.ok(archive.includes('### 1.0.0'));
+  assert.ok(archive.includes('- [x] Old 1'));
+  for (const line of original.split('\n')) {
+    if (line.trim() && !nextRoadmap.includes(line)) {
+      assert.ok(archive.includes(line), `missing removed line in archive: ${line}`);
+    }
+  }
+});
+
+test('roadmap hygiene: ROADMAP.md and ROADMAP-ARCHIVE.md have clean UTF-8 and no control chars', () => {
+  const repoRoot = join(import.meta.dirname, '..', '..');
+  for (const rel of ['docs/ROADMAP.md', 'docs/archive/ROADMAP-ARCHIVE.md']) {
+    const text = readFileSync(join(repoRoot, rel), 'utf8');
+    assert.equal(
+      /\u00e2\u20ac|\u00c2|\u00e2\u2030|[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(text),
+      false,
+      `${rel} contains mojibake or unexpected control characters`,
+    );
+  }
+});
+
 test('evaluateResponseStyle validates links, filler openings, and placeholders', async () => {
   const { evaluateResponseStyle } = await import('../lib/eval-harness.mjs');
   assert.equal(evaluateResponseStyle('Done. See [eval-harness.mjs](file:///c:/repo/scripts/lib/eval-harness.mjs).').ok, true);

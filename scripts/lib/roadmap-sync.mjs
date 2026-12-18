@@ -206,11 +206,11 @@ export function compactRoadmap({ roadmapPath, archivePath, maxLines = 150, keepS
     return { compacted: false, reason: 'under-limit', lineCount: lines.length, archivedCount: 0 };
   }
 
-  // Split into sections by `### ` headings
+  // Split into sections at any `# `, `## `, or `### ` heading so `##` sections are never swallowed by a `###` block.
   const blocks = [];
   let cur = [];
   for (const line of lines) {
-    if (/^###\s+/.test(line) && cur.length > 0) {
+    if (/^#{1,3}\s+/.test(line) && cur.length > 0) {
       blocks.push(cur);
       cur = [line];
     } else {
@@ -219,7 +219,8 @@ export function compactRoadmap({ roadmapPath, archivePath, maxLines = 150, keepS
   }
   if (cur.length > 0) blocks.push(cur);
 
-  const isShippedBlock = (b) => /^###\s+/.test(b[0]) && b.some((l) => /^-\s+\*\*Status:\*\*\s*Shipped\b/i.test(l));
+  const isShippedBlock = (b) =>
+    /^###\s+\d+\.\d+\.\d+\b/.test(b[0]) && b.some((l) => /^-\s+\*\*Status:\*\*\s*Shipped\b/i.test(l));
   const shippedIndices = blocks.map((b, i) => (isShippedBlock(b) ? i : -1)).filter((i) => i !== -1);
   if (shippedIndices.length <= keepShipped) {
     return { compacted: false, reason: 'nothing-to-archive', lineCount: lines.length, archivedCount: 0 };
@@ -233,12 +234,12 @@ export function compactRoadmap({ roadmapPath, archivePath, maxLines = 150, keepS
   const archiveAddition = archivedBlocks.map((b) => b.join('\n')).join('\n\n');
 
   if (!dryRun) {
-    writeFileSync(roadmapPath, `${nextRoadmap.trimEnd()}\n`, 'utf8');
     if (archivePath) {
       mkdirSync(dirname(archivePath), { recursive: true });
-      const prev = existsSync(archivePath) ? readFileSync(archivePath, 'utf8').trimEnd() : '# Roadmap Archive';
+      const prev = existsSync(archivePath) ? readFileSync(archivePath, 'utf8').trimEnd() : '# ADW Roadmap Archive';
       writeFileSync(archivePath, `${prev}\n\n${archiveAddition}\n`, 'utf8');
     }
+    writeFileSync(roadmapPath, `${nextRoadmap.trimEnd()}\n`, 'utf8');
   }
   return {
     compacted: true,
