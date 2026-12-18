@@ -527,6 +527,46 @@ test('adw refresh --json reports AI-Dev-Workflow, local-llm-router, context-plan
   assert.ok(Array.isArray(parsed.reloadBrief) && parsed.reloadBrief.length >= 2);
 });
 
+test('refresh records sibling HEAD baseline and doctor detects later MCP restart requirement', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local' });
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'fixture');
+  const router = join(f.root, 'siblings', 'router');
+  const contextPlane = join(f.root, 'siblings', 'context-plane');
+  for (const dir of [router, contextPlane]) {
+    mkdirSync(dir, { recursive: true });
+    execFileSync('git', ['init', '-b', 'main'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Test'], { cwd: dir });
+    execFileSync('git', ['config', 'user.email', 'test@example.invalid'], { cwd: dir });
+    writeFileSync(join(dir, 'version.txt'), 'one');
+    execFileSync('git', ['add', '.'], { cwd: dir });
+    execFileSync('git', ['commit', '-m', 'baseline'], { cwd: dir, stdio: 'ignore' });
+  }
+  const toolchain = { siblings: { 'local-llm-router': router, 'context-plane': contextPlane } };
+  const configPath = join(f.root, 'scripts', 'ticket.config.json');
+  const config = JSON.parse(readFileSync(configPath, 'utf8'));
+  config.toolchain = toolchain;
+  writeFileSync(configPath, JSON.stringify(config, null, 2));
+  const initial = f.run('refresh', ['--json'], [], { omitPlan: true });
+  assert.equal(initial.status, 0, initial.stderr);
+  assert.equal(JSON.parse(initial.stdout).restartNeeded, false);
+
+  writeFileSync(join(router, 'version.txt'), 'two');
+  execFileSync('git', ['add', '.'], { cwd: router });
+  execFileSync('git', ['commit', '-m', 'update'], { cwd: router, stdio: 'ignore' });
+  const changed = f.run('refresh', ['--json'], [], { omitPlan: true });
+  assert.equal(changed.status, 0, changed.stderr);
+  const refresh = JSON.parse(changed.stdout);
+  assert.equal(refresh.restartNeeded, true);
+  assert.deepEqual(refresh.changed.map((entry) => entry.name), ['local-llm-router']);
+  const doctor = f.run('doctor', ['--compact'], [], { omitPlan: true });
+  assert.equal(doctor.status, 0, doctor.stderr);
+  assert.match(doctor.stdout, /MCP restart needed/);
+});
+
 test('Milestone 4.2: checkDownstreamDrift detects manifest file changes', async () => {
   const { checkDownstreamDrift } = await import('../lib/commands/review-ship.mjs');
   const hit = checkDownstreamDrift({ changedFiles: ['scripts\\lib\\codex-routing.mjs'], manifestFiles: ['scripts/lib/codex-routing.mjs'] });
@@ -2132,10 +2172,33 @@ test('route --client codex exposes the -m flag in JSON and text', (t) => {
   const options = { omitPlan: true };
   const json = f.run('route', [...args, '--json'], [], options);
   assert.equal(json.status, 0, json.stderr);
-  assert.equal(JSON.parse(json.stdout).cliModelFlag, '-m gpt-6.3-astra');
+  const route = JSON.parse(json.stdout);
+  assert.equal(route.cliModelFlag, '-m gpt-6.3-astra');
+  assert.equal(route.executionContext.schema_version, 'adw-context/v1');
+  assert.equal(route.capabilities.localLlmRouter.available, false);
+  assert.equal(route.privacyPolicy.allowCloudFallback, false);
   const text = f.run('route', [...args, '--text'], [], options);
   assert.equal(text.status, 0, text.stderr);
   assert.equal(text.stdout.trim(), '-m gpt-6.3-astra');
+});
+
+test('start and resume --json include execution context while text output remains available', (t) => {
+  const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\n', [], { tracker: 'local' });
+  f.git('init', '-b', 'feat/context-contract');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'fixture');
+  const started = f.run('start', ['--json']);
+  assert.equal(started.status, 0, started.stderr);
+  assert.equal(JSON.parse(started.stdout).executionContext.schema_version, 'adw-context/v1');
+  assert.equal(JSON.parse(started.stdout).executionContext.phase, 'implement');
+  const resumed = f.run('resume', ['--json']);
+  assert.equal(resumed.status, 0, resumed.stderr);
+  assert.equal(JSON.parse(resumed.stdout).executionContext.schema_version, 'adw-context/v1');
+  const text = f.run('resume');
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /=== Resuming Session ===/);
 });
 
 test('role-to-model routing: config defaults, step/prime/review --prompt/run --dry-run, ADW_MODEL, and review --model', (t) => {
@@ -2218,14 +2281,14 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
   for (const [role, model] of Object.entries(codex.models)) {
     const res = f.run('route', ['--client', 'Codex', '--role', role]);
     assert.equal(res.status, 0, res.stderr);
-    assert.deepEqual(JSON.parse(res.stdout), {
-      client: 'codex',
-      role,
-      model,
-      cliModelFlag: '-m ' + model,
-      reasoning: codex.reasoning[role],
-      offload: codex.offload,
-    });
+    const routed = JSON.parse(res.stdout);
+    assert.equal(routed.client, 'codex');
+    assert.equal(routed.role, role);
+    assert.equal(routed.model, model);
+    assert.equal(routed.cliModelFlag, '-m ' + model);
+    assert.equal(routed.reasoning, codex.reasoning[role]);
+    assert.deepEqual(routed.offload, codex.offload);
+    assert.equal(routed.executionContext.schema_version, 'adw-context/v1');
   }
   const dispatchFile = join(f.root, 'handoff.md');
   const handoff = 'Implement the scoped change.\n';
@@ -2340,11 +2403,11 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
 
   const antigravity = f.run('route', ['--client', 'antigravity', '--role', 'planner']);
   assert.equal(antigravity.status, 0, antigravity.stderr);
-  assert.deepEqual(JSON.parse(antigravity.stdout), {
-    client: 'antigravity',
-    role: 'planner',
-    model: expectedModels.planner,
-  });
+  const antigravityRoute = JSON.parse(antigravity.stdout);
+  assert.equal(antigravityRoute.client, 'antigravity');
+  assert.equal(antigravityRoute.role, 'planner');
+  assert.equal(antigravityRoute.model, expectedModels.planner);
+  assert.equal(antigravityRoute.executionContext.schema_version, 'adw-context/v1');
   const unknown = f.run('route', ['--client', 'unknown', '--role', 'planner']);
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /no usable agentic\.modelProfiles entry/);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -9,7 +9,10 @@ import {
   validateExecutionContext,
   assertLocalPrivacy,
   discoverSiblingTools,
+  discoverCapabilities,
 } from '../lib/execution-context.mjs';
+
+const contract = JSON.parse(readFileSync(new URL('../../docs/contracts/adw-context-v1.fixtures.json', import.meta.url), 'utf8'));
 
 test('buildExecutionContext and validateExecutionContext handle valid and invalid payloads', () => {
   const ctx = buildExecutionContext({
@@ -75,4 +78,32 @@ test('discoverSiblingTools finds Local-LLM-Router-Proxy, Context-Gatekeeper-MCP,
   });
   assert.equal(overridden[1].dir, customRouterDir);
   assert.equal(overridden[1].head, '9999999');
+});
+
+test('shared adw-context/v1 consumer fixtures validate and missing siblings degrade gracefully', (t) => {
+  assert.equal(contract.schema_version, EXECUTION_CONTEXT_SCHEMA);
+  assert.equal(contract.fixtures.length, 2);
+  for (const fixture of contract.fixtures) {
+    assert.equal(validateExecutionContext(fixture.context).ok, true, fixture.name);
+  }
+
+  const root = mkdtempSync(join(tmpdir(), 'adw-capabilities-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repoDir = join(root, 'AI-Dev-Workflow');
+  mkdirSync(repoDir);
+  const missing = discoverCapabilities({ repoRoot: repoDir });
+  assert.deepEqual(missing, {
+    contextPlane: { available: false, present: false, head: null },
+    localLlmRouter: { available: false, present: false, head: null },
+  });
+
+  mkdirSync(join(root, 'Local-LLM-Router-Proxy'));
+  const discoveredButNotConnected = discoverCapabilities({ repoRoot: repoDir });
+  assert.equal(discoveredButNotConnected.localLlmRouter.present, true);
+  assert.equal(discoveredButNotConnected.localLlmRouter.available, false);
+  const policy = assertLocalPrivacy(buildExecutionContext({ privacy: 'local' }), {
+    localAvailable: discoveredButNotConnected.localLlmRouter.available,
+  });
+  assert.equal(policy.ok, false);
+  assert.equal(policy.allowCloudFallback, false);
 });

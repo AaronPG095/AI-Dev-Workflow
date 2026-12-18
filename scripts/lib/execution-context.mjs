@@ -86,6 +86,18 @@ export function assertLocalPrivacy(ctx, { localAvailable = false } = {}) {
   return { ok: true };
 }
 
+/** Describe locally discoverable sibling capabilities without requiring either MCP server. */
+export function discoverCapabilities({ repoRoot, config = {}, gitFn = defaultGit, tools, runtime = {} } = {}) {
+  const siblings = tools || discoverSiblingTools({ repoRoot, config, gitFn });
+  const find = (name) => siblings.find((tool) => tool.name === name);
+  const router = find('local-llm-router');
+  const contextPlane = find('context-plane');
+  return {
+    contextPlane: { available: runtime.contextPlane === true, present: Boolean(contextPlane?.present), head: contextPlane?.present ? contextPlane.head : null },
+    localLlmRouter: { available: runtime.localLlmRouter === true, present: Boolean(router?.present), head: router?.present ? router.head : null },
+  };
+}
+
 /**
  * Discover ADW and sibling toolchain repositories (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`).
  */

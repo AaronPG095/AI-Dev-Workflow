@@ -14,12 +14,32 @@ import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
+import { buildExecutionContext, discoverCapabilities, assertLocalPrivacy } from '../execution-context.mjs';
 
 export function createPlanOps(deps, commands = {}) {
   const {
     ctx, isRequireReviewProvenance,
     process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
   } = deps;
+  const executionMetadata = (plan, phase) => {
+    const executionContext = buildExecutionContext({
+      repoRoot,
+      planId: plan?.meta?.devTicketKey || plan?.meta?.ticket || plan?.rel || null,
+      phase,
+      privacy: 'local',
+    });
+    const capabilities = discoverCapabilities({
+      repoRoot, config, gitFn: git,
+      runtime: {
+        contextPlane: process.env.ADW_CONTEXT_PLANE_AVAILABLE === '1',
+        localLlmRouter: process.env.ADW_LOCAL_LLM_ROUTER_AVAILABLE === '1',
+      },
+    });
+    const privacyPolicy = assertLocalPrivacy(executionContext, {
+      localAvailable: capabilities.localLlmRouter.available,
+    });
+    return { executionContext, capabilities, privacyPolicy };
+  };
   Object.assign(commands, {
   async init() { return initCommand(ctx); },
   async 'model-check'() {
@@ -52,13 +72,22 @@ export function createPlanOps(deps, commands = {}) {
   },
   async route() {
     if (opts.task) {
-      const decision = resolveOffloadTier({
-        task: opts.task,
-        privacy: opts.privacy || 'non_sensitive',
-        complexity: opts.complexity || 'low',
+      const privacy = String(opts.privacy || 'non_sensitive').trim().toLowerCase();
+      const executionContext = buildExecutionContext({ repoRoot, phase: 'implement', privacy });
+      const capabilities = discoverCapabilities({
+        repoRoot, config, gitFn: git,
+        runtime: { localLlmRouter: process.env.ADW_LOCAL_LLM_ROUTER_AVAILABLE === '1' },
       });
+      const privacyPolicy = assertLocalPrivacy(executionContext, {
+        localAvailable: capabilities.localLlmRouter.available,
+      });
+      const decision = privacyPolicy.ok ? resolveOffloadTier({
+        task: opts.task,
+        privacy: executionContext.privacy,
+        complexity: opts.complexity || 'low',
+      }) : { tier: 'blocked', reason: 'privacy=local and local runtime is unavailable; cloud fallback is disabled' };
       if (opts.json) {
-        console.log(JSON.stringify(decision, null, 2));
+        console.log(JSON.stringify({ ...decision, executionContext, capabilities, privacyPolicy }, null, 2));
       } else {
         console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
       }
@@ -125,6 +154,7 @@ export function createPlanOps(deps, commands = {}) {
       ...(profile?.escalation ? { escalation: profile.escalation } : {}),
       ...(profile?.optIn ? { optIn: profile.optIn } : {}),
       ...(profile?.offload ? { offload: profile.offload } : {}),
+      ...executionMetadata(null, role === 'reviewer' ? 'review' : 'implement'),
     };
     if (result.client === 'codex') result.cliModelFlag = '-m ' + model;
     if (opts.text) {
@@ -1377,6 +1407,10 @@ export function createPlanOps(deps, commands = {}) {
     writePlan(plan);
     const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
     syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress');
+    if (opts.json) {
+      console.log(JSON.stringify({ plan: plan.rel, status: plan.meta.status, branch, ...executionMetadata(plan, 'implement') }, null, 2));
+      return;
+    }
     console.log(
       `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}`,
     );
@@ -1485,6 +1519,14 @@ export function createPlanOps(deps, commands = {}) {
       .filter((l) => l.startsWith('- [ ]'));
 
     const baselineLine = runBootBaselineCheck();
+    const metadata = executionMetadata(plan, 'implement');
+    if (opts.json) {
+      console.log(JSON.stringify({
+        plan: plan.rel, status: localPlanStatus(plan) || 'unknown', branch, clean,
+        lastHandoff, nextStep, openCriteria: openCriteria.length, ...metadata,
+      }, null, 2));
+      return;
+    }
     console.log(`\n=== Resuming Session ===`);
     console.log(`Plan:         ${plan.rel} (${localPlanStatus(plan) || 'unknown'})`);
     console.log(`Branch:       ${branch} (${clean ? 'clean' : 'dirty'})`);
