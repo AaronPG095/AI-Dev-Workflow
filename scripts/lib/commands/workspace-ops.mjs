@@ -14,6 +14,7 @@ import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
+import { discoverSiblingTools } from '../execution-context.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -807,32 +808,20 @@ export function createWorkspaceOps(deps, commands = {}) {
   async refresh() {
     const pull = process.argv.includes('--pull');
     const json = process.argv.includes('--json') || opts.json;
-    const parentDir = resolve(repoRoot, '..');
-    const candidates = [
-      { name: 'AI-Dev-Workflow', dir: repoRoot },
-      { name: 'local-llm-router', dir: join(parentDir, 'local-llm-router') },
-      { name: 'context-plane', dir: join(parentDir, 'context-plane') },
-    ];
-    const repos = [];
-    for (const c of candidates) {
-      if (!existsSync(c.dir)) {
-        repos.push({ name: c.name, dir: c.dir, present: false });
-        continue;
-      }
-      const branch = git(['symbolic-ref', '--short', 'HEAD'], { cwd: c.dir, allowFail: true }) || '(detached)';
-      const head = git(['rev-parse', '--short', 'HEAD'], { cwd: c.dir, allowFail: true }) || 'unknown';
-      const dirty = Boolean(git(['status', '--porcelain'], { cwd: c.dir, allowFail: true }));
+    const discovered = discoverSiblingTools({ repoRoot, config, gitFn: git });
+    const repos = discovered.map((r) => {
+      if (!r.present) return r;
       let pulled = false;
-      if (pull && !dirty) {
+      if (pull && !r.dirty) {
         try {
-          execFileSync('git', ['pull', '--ff-only'], { cwd: c.dir, encoding: 'utf8', stdio: 'pipe' });
+          execFileSync('git', ['pull', '--ff-only'], { cwd: r.dir, encoding: 'utf8', stdio: 'pipe' });
           pulled = true;
         } catch {
           pulled = false;
         }
       }
-      repos.push({ name: c.name, dir: c.dir, present: true, branch, head, dirty, ...(pull ? { pulled } : {}) });
-    }
+      return { ...r, ...(pull ? { pulled } : {}) };
+    });
     const payload = {
       repos,
       reloadBrief: [
