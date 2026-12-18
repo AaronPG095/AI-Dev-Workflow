@@ -11,11 +11,12 @@ How to read this: each milestone is a versioned release with a status (`Active`,
 ## Active Milestone
 
 ### 5.3.0: Shared execution context and toolchain doctor
+- [x] Milestone 5.3 Context Wiring and Contract Suite — `docs/plans/ADW-Plan-Milestone-5-3-Context-Wiring-and-Contract-Suite-2026-12.plan.md`
 - [x] Milestone 5.3 Execution Context and Toolchain Doctor — `docs/plans/ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12.plan.md`
 - [x] Roadmap restore and next era - `docs/plans/ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12.plan.md`
-- [ ] Define `adw-context/v1` schema (`session_id`, `plan_id`, `phase`, `revision`, `privacy`, `budget`) in `docs/architecture/ADW-Contract-Execution-Context.md` and emit it on `start`, `resume`, and `route`.
-- [ ] Add capability discovery for ContextPlane and Local LLM Router with graceful degradation, plus fail-closed enforcement for `privacy: local` (zero cloud calls when local is unavailable).
-- [ ] Add shared consumer-driven contract fixture suite and fix `adw refresh` / `toolchain doctor` to read sibling paths from config (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`) and report HEAD changes needing an MCP restart.
+- [x] Define `adw-context/v1` schema (`session_id`, `plan_id`, `phase`, `revision`, `privacy`, `budget`) in `docs/architecture/ADW-Contract-Execution-Context.md` and emit it on `start`, `resume`, and `route`.
+- [x] Add capability discovery for ContextPlane and Local LLM Router with graceful degradation, plus fail-closed enforcement for `privacy: local` (zero cloud calls when local is unavailable).
+- [x] Add shared consumer-driven contract fixture suite and fix `adw refresh` / `toolchain doctor` to read sibling paths from config (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`) and report HEAD changes needing an MCP restart.
 
 ## Next era: Connected toolchain (5.3.0 to 5.8.0)
 

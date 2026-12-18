@@ -822,8 +822,22 @@ export function createWorkspaceOps(deps, commands = {}) {
       }
       return { ...r, ...(pull ? { pulled } : {}) };
     });
+    const stateDir = join(repoRoot, '.adw');
+    const statePath = join(stateDir, 'adw-refresh-state.json');
+    const restartRepos = repos.filter((r) => r.present && ['local-llm-router', 'context-plane'].includes(r.name));
+    let savedState = {};
+    try { savedState = JSON.parse(readFileSync(statePath, 'utf8')); } catch {}
+    const baseline = savedState.baseline || Object.fromEntries(restartRepos.map((r) => [r.name, r.head]));
+    const changed = restartRepos.filter((r) => baseline[r.name] && baseline[r.name] !== r.head)
+      .map((r) => ({ name: r.name, from: baseline[r.name], to: r.head }));
+    try {
+      mkdirSync(stateDir, { recursive: true });
+      writeFileSync(statePath, `${JSON.stringify({ baseline, observedAt: new Date().toISOString(), restartNeeded: changed.length > 0, changed }, null, 2)}\n`);
+    } catch {}
     const payload = {
       repos,
+      restartNeeded: changed.length > 0,
+      changed,
       reloadBrief: [
         'Re-read AGENTS.md (Development process), active .plan.md, and scripts/ticket.config.json (agentic.modelProfiles.codex).',
         'If local-llm-router or context-plane HEAD changed since session start, restart/reconnect those MCP servers to reload tool schemas.',
@@ -839,6 +853,7 @@ export function createWorkspaceOps(deps, commands = {}) {
       else console.log(`- ${r.name}: ${r.branch} @ ${r.head}${r.dirty ? ' (dirty)' : ''}${r.pulled ? ' [pulled]' : ''}`);
     }
     console.log('Reload Brief:');
+    if (changed.length) console.log(`  Restart/reconnect MCP servers for: ${changed.map((r) => r.name).join(', ')}`);
     for (const line of payload.reloadBrief) console.log(`  • ${line}`);
   },
 
@@ -1073,6 +1088,8 @@ export function createWorkspaceOps(deps, commands = {}) {
 
     for (const dir of dirs) {
       const name = basename(dir);
+      let refreshState = {};
+      try { refreshState = JSON.parse(readFileSync(join(dir, '.adw', 'adw-refresh-state.json'), 'utf8')); } catch {}
       const isGit = existsSync(join(dir, '.git'));
       if (!isGit) {
         if (opts.compact) {
@@ -1157,6 +1174,11 @@ export function createWorkspaceOps(deps, commands = {}) {
       const inv = runInvariants(repoCfg, dir);
       const protectedList = repoCfg.protectedBranches || ['main', 'master', 'develop'];
       const dirtyProtected = protectedList.includes(branch) && dirty > 0;
+      const siblingHeads = discoverSiblingTools({ repoRoot: dir, config: repoCfg })
+        .filter((r) => r.present && ['local-llm-router', 'context-plane'].includes(r.name));
+      const restartChanges = siblingHeads.filter((sibling) =>
+        refreshState.baseline?.[sibling.name] && refreshState.baseline[sibling.name] !== sibling.head);
+      const restartNeeded = restartChanges.length > 0;
       if (opts.compact) {
         const invShort = inv.total ? (inv.passed ? `${inv.total}/${inv.total}` : 'FAIL') : 'none';
         const warns = [
@@ -1172,7 +1194,7 @@ export function createWorkspaceOps(deps, commands = {}) {
             ? syncStatus === 0 ? 'universal' : 'DRIFT'
             : syncStatus === 0 ? 'synced' : syncStatus === 1 ? 'DRIFT' : 'ERR',
           inv: invShort,
-          warn: warns.slice(0, 48),
+          warn: `${restartNeeded ? 'MCP restart needed; ' : ''}${warns}`.slice(0, 48),
         });
         continue;
       }
@@ -1194,6 +1216,7 @@ export function createWorkspaceOps(deps, commands = {}) {
         `Pre-push:  ${hasHook ? `installed${prePushTier ? ` (prePushVerify: ${prePushTier})` : ''}` : 'not installed'}`,
       );
       console.log(`Workflow:  ${syncDrift}`);
+      if (restartNeeded) console.log(`MCP:       restart/reconnect required (${restartChanges.map((r) => r.name).join(', ')})`);
       console.log(
         `Review:    ${isRequireReview(repoCfg) ? (isAllowSelfReview(repoCfg) ? 'required (self-review override allowed)' : 'required (independent sub-agent / second model; self-review blocked)') : 'DISABLED (requireReview: false)'}`,
       );

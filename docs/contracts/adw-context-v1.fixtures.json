@@ -1,0 +1,29 @@
+{
+  "schema_version": "adw-context/v1",
+  "fixtures": [
+    {
+      "name": "local-implement",
+      "context": {
+        "schema_version": "adw-context/v1",
+        "session_id": "fixture-local-1",
+        "plan_id": "ADW-Plan-Example",
+        "phase": "implement",
+        "revision": "abc1234",
+        "privacy": "local",
+        "budget": { "frontier_tokens": 24000, "context_tokens": 8000 }
+      }
+    },
+    {
+      "name": "non-sensitive-review",
+      "context": {
+        "schema_version": "adw-context/v1",
+        "session_id": "fixture-review-1",
+        "plan_id": null,
+        "phase": "review",
+        "revision": "unknown",
+        "privacy": "non_sensitive",
+        "budget": {}
+      }
+    }
+  ]
+}

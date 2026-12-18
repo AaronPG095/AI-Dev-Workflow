@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.3 Context Wiring and Contract Suite
 ticket: local://ADW:ADW-Plan-Milestone-5-3-Context-Wiring-and-Contract-Suite-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-5-3-Context-Wiring-and-Contract-Suite-2026-12
 agent: Codex
+branch: feat/m5-3-context-wiring
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-18
 ---
 # Milestone 5.3 Context Wiring and Contract Suite
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `route`, `start`, and `resume` emit/include valid `adw-context/v1` metadata (`buildExecutionContext`) in JSON/structured output and preserve existing CLI behavior.
-- [ ] AC2: Capability discovery for ContextPlane and Local LLM Router degrades gracefully when missing, and `assertLocalPrivacy` enforces fail-closed `privacy: "local"` (zero cloud fallback).
-- [ ] AC3: Shared consumer-driven contract fixture file (`docs/contracts/adw-context-v1.fixtures.json`) is validated by tests, and `adw refresh` / `doctor` detect sibling HEAD changes (against a recorded baseline) that require an MCP restart.
-- [ ] AC4: `node --check scripts/ticket.mjs` and `node --test scripts/tests/execution-context.test.mjs scripts/tests/commands.test.mjs` pass.
+- [x] AC1: `route`, `start`, and `resume` emit/include valid `adw-context/v1` metadata (`buildExecutionContext`) in JSON/structured output and preserve existing CLI behavior. verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] AC2: Capability discovery for ContextPlane and Local LLM Router degrades gracefully when missing, and `assertLocalPrivacy` enforces fail-closed `privacy: "local"` (zero cloud fallback). verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] AC3: Shared consumer-driven contract fixture file (`docs/contracts/adw-context-v1.fixtures.json`) is validated by tests, and `adw refresh` / `doctor` detect sibling HEAD changes (against a recorded baseline) that require an MCP restart. verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] AC4: `node --check scripts/ticket.mjs` and `node --test scripts/tests/execution-context.test.mjs scripts/tests/commands.test.mjs` pass. verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
 
 ## Steps
 
-- [ ] Emit `adw-context/v1` on `route`, `start`, and `resume` in `scripts/lib/commands/plan-ops.mjs` (AC1)
-- [ ] Wire capability discovery + fail-closed `privacy: "local"` enforcement in `execution-context.mjs` / `plan-ops.mjs` (AC2)
-- [ ] Add `docs/contracts/adw-context-v1.fixtures.json` and HEAD-change restart detection in `workspace-ops.mjs` (`refresh` / `doctor`) (AC3)
-- [ ] Add unit tests in `scripts/tests/execution-context.test.mjs` and run full verification (AC4)
+- [x] Emit `adw-context/v1` on `route`, `start`, and `resume` in `scripts/lib/commands/plan-ops.mjs` (AC1) verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] Wire capability discovery + fail-closed `privacy: "local"` enforcement in `execution-context.mjs` / `plan-ops.mjs` (AC2) verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] Add `docs/contracts/adw-context-v1.fixtures.json` and HEAD-change restart detection in `workspace-ops.mjs` (`refresh` / `doctor`) (AC3) verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
+- [x] Add unit tests in `scripts/tests/execution-context.test.mjs` and run full verification (AC4) verified: execution-context.test.mjs 4/4 + commands.test.mjs 83/83 pass
 
 ## Risks
 
