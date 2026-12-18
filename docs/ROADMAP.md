@@ -1,139 +1,98 @@
-# ADW Product & Release Roadmap
+# ADW Product and Release Roadmap
 
-Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, â€¦) is a milestone with a checklist linked to `docs/plans/*.plan.md` or `docs/architecture/*.md`.
+How to read this: each milestone is a versioned release with a status (`Active`, `Planned`, or `Shipped`), a plain-English goal, and linked plans (`docs/plans/*.plan.md`). Single-PR work uses a plan only; multi-PR work uses a blueprint. Older shipped releases (0.8.0 to 4.6.0) live in [ROADMAP-ARCHIVE.md](archive/ROADMAP-ARCHIVE.md).
 
-> **When to use this file:** New products, work spanning â‰¥ 2 milestones/subversions, or release prioritization. Single-PR work uses a `Plan` only; multi-PR work within one milestone uses a `Blueprint`.
+## Current status
 
----
+- **Latest shipped:** 5.2.0 (`ticket.mjs` final decomposition).
+- **Active milestone:** 5.3.0 (Shared execution context and toolchain doctor).
+- **On hold:** Codex token efficiency global and fleet rollout (awaiting paired pilot telemetry).
 
 ## Active Milestone
-- [x] ADW-Plan-Milestone-5-2-2026-12 — `docs/plans/ADW-Plan-Milestone-5-2-2026-12.plan.md`
-- [x] ADW-Plan-Milestone-5-1-2026-12 — `docs/plans/ADW-Plan-Milestone-5-1-2026-12.plan.md`
-- [x] Roadmap Compact 5.0 — `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`
 
-## Shipped Milestones
+### 5.3.0: Shared execution context and toolchain doctor
+- [x] Roadmap restore and next era - `docs/plans/ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12.plan.md`
+- [ ] Define `adw-context/v1` schema (`session_id`, `plan_id`, `phase`, `revision`, `privacy`, `budget`) in `docs/architecture/ADW-Contract-Execution-Context.md` and emit it on `start`, `resume`, and `route`.
+- [ ] Add capability discovery for ContextPlane and Local LLM Router with graceful degradation, plus fail-closed enforcement for `privacy: local` (zero cloud calls when local is unavailable).
+- [ ] Add shared consumer-driven contract fixture suite and fix `adw refresh` / `toolchain doctor` to read sibling paths from config (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`) and report HEAD changes needing an MCP restart.
 
-### Phase 0 â€” Codex routing and response style
+## Next era: Connected toolchain (5.3.0 to 5.8.0)
 
-#### Phase 1: Canonical Codex Resolver
-- [x] Use one bundled Codex policy and diagnose downstream drift. â€” `docs/plans/ADW-Plan-Canonical-Codex-Resolver-2026-12.plan.md`
+Keep AI-Dev-Workflow (ADW), ContextPlane (`Context-Gatekeeper-MCP`), and Local LLM Router (`Local-LLM-Router-Proxy`) as separate repositories. Connect them through versioned contracts, shared telemetry, and policy boundaries rather than merging codebases.
 
-#### Phase 2: Codex Dispatch Evidence
-- [x] Apply approved role assignments to native, CLI, review and MCP dispatch. â€” `docs/plans/ADW-Plan-Codex-Dispatch-Evidence-2026-12.plan.md`
+**How we work across repositories:** Use one coordinator chat in AI-Dev-Workflow. Each change is a repo-local plan, ticket, branch, and PR under that repo's own process. Provider PRs (ContextPlane, Router) merge before the ADW consumer PR, and are skipped if the existing interface already suffices. No fleet or global rollout happens without explicit approval.
 
-#### Phase 3: Response Style Enforcement
-- [x] Carry mandatory response style through execution and evaluate observable messages. â€” `docs/plans/ADW-Plan-Response-Style-Enforcement-2026-12.plan.md`
+### 5.3.0: Shared execution context and toolchain doctor
+- **Status:** Planned
+- **Goal:** Establish the `adw-context/v1` contract, fail-closed local privacy, capability discovery, contract fixtures, and working `adw refresh` sibling path resolution.
+- **Repositories:** AI-Dev-Workflow, Context-Gatekeeper-MCP, Local-LLM-Router-Proxy
+- **Depends on:** None
+- **Done when:** All three repos pass the shared contract fixture suite and `adw refresh` accurately detects sibling HEAD changes.
 
-#### Phase 4: Codex Installation Parity
-- [x] Verify installation and sync of canonical routing without changing downstream repositories. â€” `docs/plans/ADW-Plan-Codex-Installation-Parity-2026-12.plan.md`
-- [x] Reconcile Plans â€” `docs/plans/ADW-Plan-Reconcile-Plans-2026-12.plan.md`
-- [x] Explain Takeover â€” `docs/plans/ADW-Plan-Explain-Takeover-2026-12.plan.md`
-- [x] Continue Approved Work â€” `docs/plans/ADW-Plan-Continue-Approved-Work-2026-12.plan.md`
-- [x] Standardize Handoffs â€” `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
-- [x] Auto Update README on Ship â€” `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
-- [x] Milestone 3.2 â€” `docs/plans/ADW-Plan-Milestone-3-2-2026-12.plan.md`
-- [x] Milestone 3.3 â€” `docs/plans/ADW-Plan-Milestone-3-3-2026-12.plan.md`
-- [x] Milestone 3.4 â€” `docs/plans/ADW-Plan-Milestone-3-4-2026-12.plan.md`
-- [x] Milestone 3.5 â€” `docs/plans/ADW-Plan-Milestone-3-5-2026-12.plan.md`
-- [x] Milestone 3.6 â€” `docs/plans/ADW-Plan-Milestone-3-6-2026-12.plan.md`
-- [x] Milestone 3.7 â€” `docs/plans/ADW-Plan-Milestone-3-7-2026-12.plan.md`
-- [x] Milestone 4.0 â€” `docs/plans/ADW-Plan-Milestone-4-0-2026-12.plan.md`
-- [x] Milestone 4.1 â€” `docs/plans/ADW-Plan-Milestone-4-1-2026-12.plan.md`
-- [x] Adw Refresh â€” `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
-- [x] Milestone 4.2 â€” `docs/plans/ADW-Plan-Milestone-4-2-2026-12.plan.md`
-- [x] Milestone 4.3 â€” `docs/plans/ADW-Plan-Milestone-4-3-2026-12.plan.md`
-- [x] Milestone 4.4 to 4.6 â€” `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
-- [x] Portfolio Compass â€” `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
-- [x] Codex Audit Code Mode Hints â€” `docs/plans/ADW-Plan-Codex-Audit-Code-Mode-Hints-2026-12.plan.md`
-- [ ] Roadmap Compact 5.0 *(in progress)* â€” `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`
+### 5.4.0: Context integration
+- **Status:** Planned
+- **Goal:** Feed ContextPlane repo maps, symbols, and federated impact into ADW planning and impact mapping (3.4.0 Phase 12), attach per-phase context ledger usage and coverage gaps to plan/revision, and build a review-phase context pack (changed symbols, callers, tests).
+- **Repositories:** Context-Gatekeeper-MCP (provider), AI-Dev-Workflow (consumer)
+- **Depends on:** 5.3.0 and ContextPlane Era 8 Milestone 2 (v7.4-v7.7)
+- [ ] Connect ContextPlane repo maps, impact analysis, context ledger, and review-phase pack to ADW.
+- **Done when:** ADW retrieves bounded context per phase, records ledger usage/gaps, and degrades gracefully if ContextPlane is unavailable.
 
-## Upcoming Milestones
+### 5.5.0: Inference integration
+- **Status:** Planned
+- **Goal:** Pass `adw-context/v1` through `offload_llm`, enable phase-aware routing and revision-aware cache keys (Router Milestone 15), return cost and cache hit/miss metrics, and replace `route --task` `non_sensitive` default with local-only eligibility for Codex. The Router never decides whether its own output passes an ADW gate.
+- **Repositories:** Local-LLM-Router-Proxy (provider), AI-Dev-Workflow (consumer)
+- **Depends on:** 5.3.0
+- [ ] Propagate `adw-context/v1` through `offload_llm`, enforce local-only Codex support routing, and collect cost/cache metrics.
+- **Done when:** Local-only tasks stay local, stale caches invalidate on revision change, and token/cost usage is attributable to a plan.
 
-**Proposed outcome for 4.0.** Take one product request through several repositories, survive a client switch and show independent evidence for every release decision. Phases 1â€“10 cover continuity. Specification work (11â€“14) can proceed independently of the live pilot. Recovery and verification (15â€“22) converge in the three-repository rehearsal (23â€“26), which supplies the benchmark for 27â€“30.
+### 5.6.0: Cross-system ledger and observability
+- **Status:** Planned
+- **Goal:** Add a local append-only JSONL event log (no new service) joining ADW traces (4.0.0 Phase 27), ContextPlane ledger, and Router metrics by session/plan/phase/revision. Extend `adw stats` (5.1.0 waste telemetry) to report cost per verified change, re-fetch rate after compressed context, and local-to-frontier correction rate (marking unlinked usage as unknown).
+- **Repositories:** AI-Dev-Workflow, Context-Gatekeeper-MCP, Local-LLM-Router-Proxy
+- **Depends on:** 5.4.0, 5.5.0
+- [ ] Emit correlated JSONL events and add cross-system cost/quality metrics to `adw stats`.
+- **Done when:** `adw stats` reports end-to-end cost per verified change and correction/re-fetch rates for any completed plan.
 
-### Phase 0. Ecosystem architecture audit
+### 5.7.0: Integrated pilot and evaluation
+- **Status:** Planned
+- **Goal:** Run matched benchmarks (4.0.0 Phase 28) with vs. without integration under independent scoring, record the outcome in `docs/decisions/`, and supply the missing evidence for the Codex efficiency third milestone. Requires separate approval before running.
+- **Repositories:** AI-Dev-Workflow, Context-Gatekeeper-MCP, Local-LLM-Router-Proxy
+- **Depends on:** 5.6.0
+- [ ] Execute matched pilot runs and publish an independently scored decision record.
+- **Done when:** A decision record compares integrated vs. baseline cost, latency, and correctness with zero privacy violations.
 
-**Planning baseline, 2026-12-12.** ADW owns which approved plan can advance, what evidence it needs and when to stop. No sibling installation, live pilot or policy change is required to read a roadmap or resume a local plan.
+### 5.8.0: Phase-adaptive policies
+- **Status:** Planned
+- **Goal:** Tune context and routing policies per workflow phase using 5.6/5.7 data, with predeclared quality/cost thresholds and automatic rollback (4.0.0 Phase 30 staging). Opt-in only; no fleet rollout without approval.
+- **Repositories:** AI-Dev-Workflow, Context-Gatekeeper-MCP, Local-LLM-Router-Proxy
+- **Depends on:** 5.7.0
+- [ ] Add opt-in phase-adaptive policy tuning with threshold-based automatic rollback.
+- **Done when:** Degraded policy candidates auto-rollback in sandbox and opt-in runs meet predeclared thresholds.
 
-| Owner and evidence | What ADW should exchange | Missing or conflicting evidence |
-|---|---|---|
-| Local LLM Router Â· `Local-LLM-Router-Proxy/ROADMAP.md` M14â€“16 and `docs/WORKFLOW_INTEGRATION.md` | Send allowlisted support tasks via `offload_llm` with explicit local privacy. The Router owns provider eligibility, ranking, caching, fallback, reservations and adaptive rollout. M16 is planned. | Skip optional offload or block required work. Never upgrade to cloud on failure. |
-| ContextPlane Â· `Context-Gatekeeper-MCP/docs/ROADMAP.md` v2.3â€“3.0 | Read federated impact, symbol and ADR evidence plus session ledger totals where available. ADW converts confirmed edges into plan dependencies. | Use declared contracts and Git. Mark coverage gaps and require confirmation before removing a contract. |
-| TokenHUD Â· `TokenHUD/docs/plans/TH-Plan-Session-Handoff-And-Fluent-Styling-2026-11.plan.md` | TokenHUD owns chat summaries and live token display. Accept a user-supplied state packet as a hint. ADW owns the verified plan checkpoint. | No transcript scanning. Ignore stale hints and resolve against Git, PR state and the plan. |
-| MCP-Audit Â· `MCP-Audit/docs/architecture/MCPA-Blueprint-v0-4-Local-Audit-Roadmap.md` | Consume redacted coverage and offline snapshot differences when an MCP surface changes. ADW decides whether the change needs review. | Report missing coverage. Never use an audit to modify configuration or invoke audited tools. |
-| AI-Cortex and Fluent Studio Atlas Â· respective READMEs | Keep general skills and company architecture with their owners. Reference approved material only when needed. | Keep private sources optional and out of shared workflow artifacts. |
+**Research basis:** [W3C Trace Context](https://www.w3.org/TR/trace-context/), [Pact Consumer-Driven Contracts](https://docs.pact.io/), [MCP Specification](https://modelcontextprotocol.io/specification), [OpenTelemetry Context Propagation](https://opentelemetry.io/docs/concepts/context-propagation/).
 
-**Proposed change to `$adw-era`.** Before proposing features, consult the user-scoped project inventory, current code and roadmaps. For each capability record its owner, source, shipped or planned status, integration gap, fallback and test. Flag conflicts for a decision. A fixture with an existing router and a missing optional tool must yield a reuse plan and a degraded path. Update the command generator and mirrored skills together only under an approved plan.
+## Standing policies
 
-#### Codex routing and response style Â· agreed policy, implementation pending
+- **Ecosystem ownership:** Local LLM Router owns provider eligibility, routing, caching, and fallback; ContextPlane owns repo maps, symbols, federated impact, and context ledger; TokenHUD owns chat summaries and live token display; MCP-Audit owns redacted MCP coverage/drift; ADW owns plans, gates, and verification.
+- **Codex role table:** Planner `gpt-6.3-astra` (medium), Builder `gpt-6-luna` (medium), Fixer `gpt-6-luna` (medium), Independent Reviewer `gpt-6.3-astra` (medium).
 
-This is the first work under Phase 0 and the existing Codex efficiency initiative. It supersedes older routing examples for new work. Historical pilot results remain tied to their original profiles. The policy is settled. Each implementation PR still needs its own approved plan.
-
-| Codex role | Model | Reasoning effort |
-|---|---|---|
-| Planner | `gpt-6.3-astra` | `medium` |
-| Builder | `gpt-6-luna` | `medium` |
-| Fixer | `gpt-6-luna` | `medium` |
-| Independent reviewer | `gpt-6.3-astra` | `medium` |
-
-**Read-only fleet baseline.** The Desktop configuration already selects Astra 6.3 medium. All four repository route probes returned the former Sol medium or Luna high assignments. Both discovered global CLI paths link to the same main checkout. All 11 in-scope registered downstream repositories lack a Codex profile, including ContextPlane. A separate sibling, Open-Study-System, carries a local CLI with the former profile. Distinguish missing profiles from conflicts and check effective resolution after installation. No downstream writes are authorized. Router PR 45 and the two successful MCP smoke tests are user-reported evidence of transport support. Repeat them during verification.
-
-1. **PR 1 Â· Canonical resolver and inheritance.** Use ADWâ€™s bundled `scripts/ticket.config.json` â†’ `agentic.modelProfiles.codex` as the sole maintained role table. Generate or validate examples and manifest defaults against it. Load the installed policy independently of target repository configuration. A missing downstream profile inherits globally. Report conflicting, malformed or partial profiles with field, source and expected value. Stop affected dispatch on unresolved conflicts or a missing canonical source. Test exact model and effort for all four `route --client codex --role <role>` commands, matching profiles, missing profiles, conflicting overrides and unchanged Claude, Gemini and Antigravity behavior.
-2. **PR 2 Â· Dispatch and evidence.** Use that resolver for Codex Desktop delegation, CLI, native subagents, `codex_exec`, ADW MCP and independent review. Pass both model and reasoning explicitly. Preserve `allowSelfReview: false` and a distinct reviewer identity. Remove implicit alternatives in `complexExecution`, `escalation` and `optIn`. Reject unauthorized flags, stale overrides, unsupported effort and unavailable models before dispatch. Require explicit user approval scoped to the role, model, effort and task for any exception. Test denial and approved expiry. Record requested and observed model and effort separately with role, adapter, revision and evidence source. Mark unavailable observations unknown and surface mismatches. Document where a host cannot switch an existing session or attest actual execution.
-3. **PR 3 Â· Mandatory response style.** Apply the existing `response-style` skill at start, resume, delegation, intermediate progress, review and closeout. The active-plan prompt currently shortens the reminder and the stop hook runs a plan check. Neither validates prior commentary. Provide a compact checklist at each transition and validate available output before sending on controlled paths. Require concise answer-first GFM, ordered progress, explicit step transitions, clickable `file://` basename links for referenced files, evidence-backed verification, decision cards for consequential choices, blockers and outstanding work. Replay the ContextPlane failure with a compliant final answer but missing links and progress in the middle. Require detection plus a passing corrected sequence. Test resumed and delegated turns. Where native commentary is invisible to hooks, document the gap, use instruction reminders and independent sampled checks, and never claim automated coverage for unseen messages.
-4. **PR 4 Â· Install and verify.** Update global installation, managed instructions, both mirrored skill trees, hooks, templates, README and sync behavior. Derive global shortcut install, update, check and uninstall from the command registry. Detect missing, stale and broken entries. Test all nine shortcuts and a future entry in universal and local CLI modes. Verify Codex discovery and invocation outside the source checkout. Test clean installs, upgrades with missing shortcuts, idempotent repair, user-owned skill conflicts, pinned local CLIs and dry-run drift reports. Verify model and effort on every role and surface, including explicit Router overrides and native dispatch, before and after a fresh session. Reaudit effective fleet results read-only, separating inherited, conflicting and unverifiable repositories. Keep the existing rollout hold. Any downstream edits require a separate decision.
-
-**Support boundary.** Keep deterministic transforms local. Route eligible mechanical model work through the Local LLM Router with `privacy: local`. The current `route --task` suggestion defaults to `non_sensitive` and duplicates provider ranking in `scripts/lib/offload-router.mjs`. Replace that Codex recommendation with local-only eligibility without changing other clients. Test omitted privacy, unavailable Ollama and denied tasks with zero cloud requests.
-
-**Per-PR gates.** Record approval under Notes, create the plan and ticket, branch and start, then track verified steps. Run `node --test scripts/tests/*.test.mjs`, verify skill parity and package checks, and collect a review packet. Require a fresh independent review and recorded verdict, passing `check`, linked PR and merge gates. Close the ticket only after merge.
-
-### 4.6.0 â€” Autonomous Self-Improvement Loop
-- **Status:** Shipped
-- **Goal:** Wire `4.0.0` offline evals (`evaluateOfflineCandidate()`) into `adw improve --loop` so recurring failures generate regression fixtures and staged, opt-in skill upgrades.
-- [x] **Phase 1.** Add `runSelfImprovementCycle()` in `scripts/lib/adw-self-eval.mjs`. â€” `docs/plans/ADW-Plan-Milestone-4-4-to-4-6-2026-12.plan.md`
-
-### 4.7.0 â€” Portfolio Compass & Dec 2026 Baseline
-- **Status:** Shipped
-- **Goal:** Periodic 8â€“12 week fleet audit (`scripts/fleet-snapshot.mjs`), `portfolio-compass` skill + `/adw-compass`, and Dec 2026 portfolio baseline ([ADR-005](decisions/ADR-005-december-2026-portfolio-compass-baseline.md)).
-- [x] **Phase 1.** Add `scripts/fleet-snapshot.mjs`, mirrored `portfolio-compass` skill (`SKILL.md` < 100 lines + `REFERENCE.md`), `/adw-compass`, and record Dec 2026 baseline (`Close Out`: `TokenHUD`, `ContextPlane`, `Fluent-Studio-Website`; `Q1 2027`: `Local-LLM-Router-Proxy` v1.0; `Q2 2027`: `Durable-Workflow-Engine`; `Maintain`: `FluentOverlay`, `FluentTimer`, `MCP-Audit`, `AI-Dev-Workflow`, `kollektiv-spinnen-website`; `Freeze`: `Open-Study-System` + net-new until `Doing` WIP â‰¤ 2). â€” `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
-
-## Approved Initiative Â· Codex Token Efficiency and Orchestration
+## Open initiative: Codex token efficiency and orchestration
 
 - **Status:** Milestones 1 and 2 merged; pilot reported; global and fleet rollout remain on hold.
-- **Goal:** Match the efficiency of Aaronâ€™s Antigravity workflow while preserving completion quality and independent review. Follow the agreed Phase 0 Codex role table and local-only support policy.
 - **Blueprint:** [Codex Token Efficiency and Orchestration](architecture/ADW-Blueprint-Codex-Token-Efficiency-and-Orchestration.md)
-- [x] **First milestone Â· Context and polling enforcement.** Compact Gatekeeper reads and scoped enforcement merged in [PR #81](https://github.com/AaronPG095/AI-Dev-Workflow/pull/81). Native direct polling remains unenforced. [First plan](plans/ADW-Plan-Codex-Context-and-Polling-Enforcement-2026-12.plan.md).
-- [x] **Second milestone Â· Orchestration and support routing.** Sol/Luna role dispatch merged in [PR #82](https://github.com/AaronPG095/AI-Dev-Workflow/pull/82); local-first support routing merged in [PR #83](https://github.com/AaronPG095/AI-Dev-Workflow/pull/83). Wider remote routing remains out of scope.
-- [ ] **Third milestone Â· Pilot and rollout.** The [December 2026 pilot report](architecture/ADW-Codex-Efficiency-Pilot-2026-12.md) records the paired role-audit results and hold decision. The sample does not establish lower account usage; further paired runs and comparable Antigravity telemetry remain open before global or fleet rollout.
+- [x] **First milestone - Context and polling enforcement.** Merged in [PR #81](https://github.com/AaronPG095/AI-Dev-Workflow/pull/81).
+- [x] **Second milestone - Orchestration and support routing.** Merged in [PR #82](https://github.com/AaronPG095/AI-Dev-Workflow/pull/82) and [PR #83](https://github.com/AaronPG095/AI-Dev-Workflow/pull/83).
+- [ ] **Third milestone - Pilot and rollout.** [December 2026 pilot report](architecture/ADW-Codex-Efficiency-Pilot-2026-12.md); further paired runs and comparable Antigravity telemetry remain open before rollout.
 
----
+## Recently shipped
 
-## Proposed Initiative Â· Cross-repo ecosystem integration
+- **5.2.0** (`Shipped`, [PR #156](https://github.com/AaronPG095/AI-Dev-Workflow/pull/156)): Extracted `hygiene.mjs` from `scripts/ticket.mjs` - `docs/plans/ADW-Plan-Milestone-5-2-2026-12.plan.md`
+- **5.1.0** (`Shipped`, [PR #155](https://github.com/AaronPG095/AI-Dev-Workflow/pull/155)): Added pre-review gate to `review --codex`, `waste` telemetry to `adw stats`, and `compactRoadmap()` hook to `adw merge` - `docs/plans/ADW-Plan-Milestone-5-1-2026-12.plan.md`
+- **5.0.0** (`Shipped`, [PR #154](https://github.com/AaronPG095/AI-Dev-Workflow/pull/154)): Added `compactRoadmap()` and `adw roadmap compact` - `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`
+- **4.7.0** (`Shipped`): Portfolio Compass (`scripts/fleet-snapshot.mjs`, `/adw-compass`, Dec 2026 baseline) - `docs/plans/ADW-Plan-Portfolio-Compass-2026-12.plan.md`
 
-Connect AI-Dev-Workflow (ADW), Context-Gatekeeper-MCP (ContextPlane, CGK) and Local-LLM-Router-Proxy (LLRP) using the [Phase 0 ownership and fallback rules](#phase-0-ecosystem-architecture-audit).
+For 0.8.0 to 4.6.0, Phase 0 Codex routing, and completed backlog items, see [ROADMAP-ARCHIVE.md](archive/ROADMAP-ARCHIVE.md).
 
-- [ ] **M1 Â· Integration Contracts.** Define a shared execution context schema with `session_id`, `plan_id`, `phase`, `revision`, `privacy` and `budget`. Discover capabilities before use and test Phase 0 fallbacks for missing or incompatible tools. Fail closed for local requests if local execution cannot be guaranteed.
-- [ ] **M2 Â· Context Integration.** Feed CGK repository maps and retrieved symbols into ADWâ€™s Phase 12 impact analysis. Attach context ledger usage and coverage gaps to the corresponding plan phase and revision.
-- [ ] **M3 Â· Inference Integration.** Pass the shared context through the existing `offload_llm` path. Have LLRP route by phase, invalidate stale cache entries on revision changes and return cost and cache hit/miss metrics to ADW.
-- [ ] **M4 Â· End-to-End Pilot & Cross-System Observability/Eval.** With separate pilot approval, use Phase 27 traces and Phase 28 benchmarks to compare matched runs with and without integration. Correlate CGK context usage, LLRP cost and cache hits, end-to-end latency and independently scored correctness by session, plan, phase and revision. Keep the Codex rollout hold in place.
+## Backlog
 
----
-
-## Backlog (Unassigned)
-
-- [x] Merge `fluent-study-system#1` and fast-forward `AI-Cortex` `master`
-- [x] Finish `my-minimalist-portfolio` (`PW`) Universal V5 PR and merge `Fluent-Studio-Automations` local branch
-
-### 5.0.0 — Automated Roadmap & Plan Hygiene
-- **Status:** Shipped
-- **Goal:** Auto-compact docs/ROADMAP.md via dw roadmap compact into docs/archive/ROADMAP-ARCHIVE.md and archive stale merged plans.
-- [x] **Phase 1.** Add compactRoadmap() and dw roadmap compact. — docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`n
-### 5.1.0 — Zero-Waste Pre-Review Gate & Token-Waste Telemetry
-- **Status:** Planned
-- **Goal:** Run dw pack --test + sync --check --bundle-only automatically before eview --codex to cut the 25.3% block rate, add a zero-token waste report to dw stats, and auto-compact docs/ROADMAP.md on dw merge.
-- [ ] **Phase 1.** Add pre-review gate to eview --codex, add waste telemetry to dw stats, and hook compactRoadmap() into dw merge.
-
-### 5.2.0 — ticket.mjs Final Decomposition
-- **Status:** Planned
-- **Goal:** Extract remaining inline helpers from scripts/ticket.mjs into scripts/lib/ to eliminate the 4-defect monolith hotspot.
-- [ ] **Phase 1.** Extract remaining inline helpers from scripts/ticket.mjs.
+- None currently unassigned.
