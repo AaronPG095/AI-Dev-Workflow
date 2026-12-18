@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.3 Context Wiring and Contract Suite
 ticket: local://ADW:ADW-Plan-Milestone-5-3-Context-Wiring-and-Contract-Suite-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 84449e32-9b8d-449d-a13b-3a3a9054bdf8
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: cdf577f6e97420960e498f01beebdef51161a4c496dfde28511b472238b243a5
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/160
 ---
 # Milestone 5.3 Context Wiring and Contract Suite
 
