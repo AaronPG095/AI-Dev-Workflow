@@ -75,7 +75,7 @@
     "tagPrefix": "v",
     "requireVersionOnPlans": false
   },
-  "knownRepos": [],
+  "knownRepos": ["ContextPlane"],
   "agentic": {
     "maxRetries": 3,
     "verifyTier": "test",

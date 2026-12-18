@@ -27,15 +27,16 @@ test('adw init bootstraps Universal repositories idempotently and keeps explicit
       env: { ...process.env, ADW_GLOBAL: '', ADW_REPO_ROOT: '', HOME: home, USERPROFILE: home, CODEX_HOME: '' },
     },
   );
-  const first = run(['--prefix', 'TEST', '--tools', 'MCP-Audit,adw-mcp']);
+  const first = run(['--prefix', 'TEST', '--tools', 'MCP-Audit,adw-mcp,context-gatekeeper']);
   assert.equal(first.status, 0, first.stderr);
   const read = (file) => readFileSync(join(root, file), 'utf8');
   const configFile = 'scripts/ticket.config.json';
   const config = JSON.parse(read(configFile));
   assert.equal(config.prefix, 'TEST');
   assert.equal(config.mode, 'universal');
-  assert.deepEqual(config.adjacentTools, ['mcp-audit', 'adw-mcp']);
+  assert.deepEqual(config.adjacentTools, ['mcp-audit', 'adw-mcp', 'contextplane']);
   assert.match(read('AGENTS.md'), /TEST-Plan-/);
+  assert.ok(read('AGENTS.md').includes('[ContextPlane](https://github.com/AaronPG095/ContextPlane)'));
   assert.match(read('CLAUDE.md'), /^@AGENTS\.md/);
   assert.match(read('.cursor/rules/adw-workflow.mdc'), /AGENTS\.md/);
   assert.match(read('.github/copilot-instructions.md'), /AGENTS\.md/);
@@ -60,12 +61,12 @@ test('adw init bootstraps Universal repositories idempotently and keeps explicit
   assert.match(read('.cursor/rules/adw-workflow.mdc'), /^Repo-owned cursor instructions[\s\S]+AGENTS\.md/);
   assert.ok(!existsSync(join(root, '.agents')));
   assert.ok(!existsSync(join(root, '.claude')));
-  for (const name of ['Context-Gatekeeper-MCP', 'Local-LLM-Router-Proxy', 'MCP-Audit']) {
+  for (const name of ['ContextPlane', 'Local-LLM-Router-Proxy', 'MCP-Audit']) {
     assert.match(second.stdout, new RegExp(`${name}[^\\r\\n]+\\bdetected\\b`, 'i'));
     assert.doesNotMatch(second.stdout, new RegExp(`${name}[^\\r\\n]+not detected`, 'i'));
   }
   assert.match(second.stdout, /Durable-Workflow-Engine[^\r\n]+not detected/i);
-  assert.match(second.stdout, /adw init --tools context-gatekeeper/);
+  assert.match(second.stdout, /adw init --tools contextplane/);
   const none = run(['--prefix', 'NEW', '--tools', 'none'], 'ticket.mjs');
   assert.equal(none.status, 0, none.stderr);
   assert.deepEqual(JSON.parse(read(configFile)).adjacentTools, []);
@@ -101,7 +102,7 @@ test('session-start shows bootstrap notice only for unconfigured git repositorie
   assert.equal(hook.status, 0, hook.stderr);
   assert.match(hook.stdout, /ADW Bootstrap Notice/);
   assert.match(hook.stdout, /adw init/);
-  for (const name of ['Context-Gatekeeper-MCP', 'Local-LLM-Router-Proxy', 'MCP-Audit', 'Durable-Workflow-Engine', 'adw-mcp']) {
+  for (const name of ['ContextPlane', 'Local-LLM-Router-Proxy', 'MCP-Audit', 'Durable-Workflow-Engine', 'adw-mcp']) {
     assert.ok(hook.stdout.includes(name), name);
   }
   writeFileSync(join(root, 'AGENTS.md'), '## Development process\nConfigured\n');
@@ -543,7 +544,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   assert.equal(ssRes.status, 0);
   assert.match(ssRes.stdout, /Active plan: NONE/);
   const codexSession = runCodexHook('session-start', {});
-  assert.match(codexSession.stdout, /Context Gatekeeper/);
+  assert.match(codexSession.stdout, /ContextPlane/);
   assert.match(codexSession.stdout, /yield_time_ms >= 15000/);
   assert.match(codexSession.stdout, /interception is unverified/);
   const claudeSession = runHook('session-start', {}, ['--client', 'claude']);
@@ -593,7 +594,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
   });
   assert.equal(broadDiff.status, 2);
   assert.match(broadDiff.stderr, /no verifiable output cap/);
-  assert.match(broadDiff.stderr, /Context Gatekeeper/);
+  assert.match(broadDiff.stderr, /ContextPlane/);
   const chainedBroadDiff = runCodexHook('pre-tool', {
     tool_name: 'Bash',
     tool_input: { command: 'cd . && git diff' },

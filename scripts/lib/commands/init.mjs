@@ -1,7 +1,7 @@
 export async function init(ctx) {
   const { opts, rest, fail, git, process, resolve, basename, join, existsSync, readFileSync, homedir, dirname, statSync, lstatSync, workflowRoot, spawnSync, mkdirSync, writeFileSync, renderRoadmap, here } = ctx;
   const catalog = [
-    { slug: 'context-gatekeeper', label: 'Context-Gatekeeper-MCP', aliases: [] },
+    { slug: 'contextplane', label: 'ContextPlane', aliases: ['context-gatekeeper', 'Context-Gatekeeper-MCP'] },
     { slug: 'local-llm-router', label: 'Local-LLM-Router-Proxy', aliases: ['llm-router'] },
     { slug: 'mcp-audit', label: 'MCP-Audit', aliases: [] },
     { slug: 'durable-workflow-engine', label: 'Durable-Workflow-Engine', aliases: [] },
