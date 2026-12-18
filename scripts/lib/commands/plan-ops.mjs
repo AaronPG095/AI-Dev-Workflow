@@ -72,7 +72,7 @@ export function createPlanOps(deps, commands = {}) {
   },
   async route() {
     if (opts.task) {
-      const privacy = opts.privacy || 'non_sensitive';
+      const privacy = String(opts.privacy || 'non_sensitive').trim().toLowerCase();
       const executionContext = buildExecutionContext({ repoRoot, phase: 'implement', privacy });
       const capabilities = discoverCapabilities({
         repoRoot, config, gitFn: git,
@@ -83,7 +83,7 @@ export function createPlanOps(deps, commands = {}) {
       });
       const decision = privacyPolicy.ok ? resolveOffloadTier({
         task: opts.task,
-        privacy,
+        privacy: executionContext.privacy,
         complexity: opts.complexity || 'low',
       }) : { tier: 'blocked', reason: 'privacy=local and local runtime is unavailable; cloud fallback is disabled' };
       if (opts.json) {
