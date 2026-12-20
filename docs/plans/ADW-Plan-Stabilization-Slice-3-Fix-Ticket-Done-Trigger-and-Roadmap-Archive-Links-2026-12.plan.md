@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Stabilization Slice 3 Fix Ticket Done Trigger and Roadmap Archive Links
 ticket: local://ADW:ADW-Plan-Stabilization-Slice-3-Fix-Ticket-Done-Trigger-and-Roadmap-Archive-Links-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewProvenance: codex-exec
 reviewModel: gpt-6.3-astra
 baseBranch: main
 reviewFingerprint: d98f269b79ed41fbf9d2f39db43f4d7a491f9ccd3fdbb13c3c7565ea65f2724c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/165
 ---
 # Stabilization Slice 3 Fix Ticket Done Trigger and Roadmap Archive Links
 
