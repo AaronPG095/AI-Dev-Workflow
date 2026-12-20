@@ -1,7 +1,7 @@
 ---
 title: Plan - Bug: Stabilization Slice 1 Workflow and Parity Fixes
 ticket: local://ADW:ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewSession: 01a29387-6b46-7e11-9ab8-9e1c79ecc315
 reviewProvenance: codex-exec
 baseBranch: main
 reviewFingerprint: 9a829121536a0920e41d71414e83d69a1895e7d2778800ddba6bb496f31cc15c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/163
 ---
 # Stabilization Slice 1 Workflow and Parity Fixes
 
