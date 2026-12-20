@@ -482,7 +482,7 @@ export function createReviewShip(deps, commands = {}) {
     if (verdict === 'block') {
       delete plan.meta.reviewFingerprint;
     } else {
-      if (git(['ls-files', '--others', '--exclude-standard', '--', '.', `:(exclude,literal)${plan.rel}`, ':(exclude,literal)docs/lessons.md']))
+      if (git(['ls-files', '--others', '--exclude-standard', '--', '.', `:(exclude,literal)${plan.rel}`, ':(exclude,literal)docs/lessons.md', ':(exclude,glob).adw/**']))
         fail('review omits untracked files; stage the reviewed files before stamping a verdict');
       if (!opts.base || configuredPrBase(opts.base)) {
         const baseBranch = plannedBaseBranch(plan);

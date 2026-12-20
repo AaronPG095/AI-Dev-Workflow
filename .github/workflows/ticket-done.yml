@@ -41,5 +41,5 @@ jobs:
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.pr || github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.inputs.pr || github.event.pull_request.number }}
         run: node scripts/ticket.mjs ci-done --pr-number "$PR_NUMBER"

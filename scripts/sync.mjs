@@ -358,6 +358,11 @@ async function sync() {
       const vendoredTests = hasTestDirectory
         ? manifest.copy.filter((path) => /^scripts\/tests\/[^/]+$/.test(path))
         : [];
+      const slashSkillDirs = Array.isArray(manifest?.copy)
+        ? manifest.copy
+            .filter((p) => /^\.(agents|claude)\/skills\/adw-[^/]+\/SKILL\.md$/.test(p))
+            .map((p) => p.replace(/\/SKILL\.md$/, ''))
+        : [];
       for (const rel of [
         'scripts/adw.mjs',
         'scripts/ticket.mjs',
@@ -378,7 +383,6 @@ async function sync() {
         '.agents/skills/era-architect',
         '.agents/skills/portfolio-compass',
         '.agents/skills/repo-health',
-        '.agents/skills/adw-health',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -390,12 +394,29 @@ async function sync() {
         '.claude/skills/era-architect',
         '.claude/skills/portfolio-compass',
         '.claude/skills/repo-health',
-        '.claude/skills/adw-health',
+        ...slashSkillDirs,
       ]) {
         const full = join(repo, rel);
+        const parts = rel.split('/');
+        let hasSymlinkAncestor = false;
+        for (let i = 1; i < parts.length; i++) {
+          const anc = lstatSync(join(repo, ...parts.slice(0, i)), { throwIfNoEntry: false });
+          if (anc?.isSymbolicLink()) { hasSymlinkAncestor = true; break; }
+        }
+        if (hasSymlinkAncestor) continue;
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
+        }
+        if (/^\.(agents|claude)\/skills\/adw-/.test(rel)) {
+          const dirEntry = lstatSync(full, { throwIfNoEntry: false });
+          if (!dirEntry?.isDirectory() || dirEntry.isSymbolicLink()) continue;
+          const dirEntries = readdirSync(full);
+          if (dirEntries.length !== 1 || dirEntries[0] !== 'SKILL.md') continue;
+          const skillRel = `${rel}/SKILL.md`;
+          const skillFull = join(repo, skillRel);
+          const entry = lstatSync(skillFull, { throwIfNoEntry: false });
+          if (!files.has(skillRel) || !entry?.isFile() || readNorm(skillFull) !== norm(files.get(skillRel))) continue;
         }
         if (existsSync(full)) removals.push({ repo, repoName, rel, full });
       }

@@ -7,12 +7,14 @@ import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { SLASH_COMMANDS } from './lib/command-registry.mjs';
 
 const workflowRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const checkOnly = args.has('--check');
 const uninstall = args.has('--uninstall');
 const dryRun = args.has('--dry-run');
+const skipNpm = args.has('--skip-npm') || process.env.ADW_SKIP_NPM === '1';
 
 const WORKFLOW_SKILLS = [
   'dev-workflow',
@@ -26,8 +28,8 @@ const WORKFLOW_SKILLS = [
   'era-architect',
   'portfolio-compass',
   'repo-health',
-  'adw-health',
 ];
+const GLOBAL_SKILLS = [...new Set([...WORKFLOW_SKILLS, ...SLASH_COMMANDS.map((s) => s.name)])];
 const home = homedir();
 const SKILL_ROOTS = [
   join(home, '.gemini', 'config', 'skills'),
@@ -51,7 +53,9 @@ function runNpm(npmArgs) {
 let issues = 0;
 
 // 1. Global binaries
-if (checkOnly) {
+if (skipNpm) {
+  // Skipped in isolated test environments (--skip-npm / ADW_SKIP_NPM=1)
+} else if (checkOnly) {
   for (const bin of ['adw', 'adw-mcp']) {
     const candidates = process.platform === 'win32' ? [bin, `${bin}.cmd`] : [bin];
     let foundPath = '';
@@ -96,7 +100,7 @@ if (checkOnly) {
 // 2. Global skill junctions / symlinks
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
 for (const root of SKILL_ROOTS) {
-  for (const skill of WORKFLOW_SKILLS) {
+  for (const skill of GLOBAL_SKILLS) {
     const target = join(workflowRoot, '.agents', 'skills', skill);
     const dest = join(root, skill);
     if (!existsSync(target)) {
@@ -121,8 +125,12 @@ for (const root of SKILL_ROOTS) {
 
     if (uninstall) {
       if (stat) {
-        if (!dryRun) rmSync(dest, { recursive: true, force: true });
-        console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${dest}`);
+        if (stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target)) {
+          if (!dryRun) rmSync(dest, { recursive: true, force: true });
+          console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${dest}`);
+        } else {
+          console.warn(`[SKIP] ${dest} is not a managed link to ${target}`);
+        }
       }
       continue;
     }
@@ -132,9 +140,14 @@ for (const root of SKILL_ROOTS) {
       continue;
     }
 
+    if (stat) {
+      console.warn(`[SKIP] ${dest} exists and is not a managed link to ${target}; remove it manually to replace.`);
+      issues++;
+      continue;
+    }
+
     if (!dryRun) {
       mkdirSync(root, { recursive: true });
-      if (stat) rmSync(dest, { recursive: true, force: true });
       symlinkSync(target, dest, linkType);
     }
     console.log(`${dryRun ? '[dry-run] ' : '[LINKED] '}${dest} -> ${target}`);
