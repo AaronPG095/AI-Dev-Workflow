@@ -12,6 +12,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SLASH_COMMANDS } from './lib/command-registry.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workflowRoot = resolve(here, '..');
@@ -378,7 +379,6 @@ async function sync() {
         '.agents/skills/era-architect',
         '.agents/skills/portfolio-compass',
         '.agents/skills/repo-health',
-        '.agents/skills/adw-health',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -390,7 +390,7 @@ async function sync() {
         '.claude/skills/era-architect',
         '.claude/skills/portfolio-compass',
         '.claude/skills/repo-health',
-        '.claude/skills/adw-health',
+        ...SLASH_COMMANDS.flatMap((s) => [`.agents/skills/${s.name}`, `.claude/skills/${s.name}`]),
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {

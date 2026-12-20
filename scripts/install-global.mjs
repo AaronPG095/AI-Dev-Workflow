@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { SLASH_COMMANDS } from './lib/command-registry.mjs';
 
 const workflowRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
@@ -26,8 +27,8 @@ const WORKFLOW_SKILLS = [
   'era-architect',
   'portfolio-compass',
   'repo-health',
-  'adw-health',
 ];
+const GLOBAL_SKILLS = [...new Set([...WORKFLOW_SKILLS, ...SLASH_COMMANDS.map((s) => s.name)])];
 const home = homedir();
 const SKILL_ROOTS = [
   join(home, '.gemini', 'config', 'skills'),
@@ -96,7 +97,7 @@ if (checkOnly) {
 // 2. Global skill junctions / symlinks
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
 for (const root of SKILL_ROOTS) {
-  for (const skill of WORKFLOW_SKILLS) {
+  for (const skill of GLOBAL_SKILLS) {
     const target = join(workflowRoot, '.agents', 'skills', skill);
     const dest = join(root, skill);
     if (!existsSync(target)) {

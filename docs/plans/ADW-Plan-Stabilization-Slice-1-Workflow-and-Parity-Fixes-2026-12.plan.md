@@ -1,7 +1,7 @@
 ---
 title: Plan - Bug: Stabilization Slice 1 Workflow and Parity Fixes
 ticket: local://ADW:ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12
 agent: Gemini
+branch: fix/stabilization-p0-p1-core
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-20
 ---
 # Stabilization Slice 1 Workflow and Parity Fixes
 
@@ -43,18 +46,18 @@ Static workflow expression check in `scripts/tests/commands.test.mjs` plus tight
 
 ## Acceptance criteria
 
-- [ ] AC1: `.github/workflows/ticket-done.yml` uses `github.event.inputs.pr || github.event.pull_request.number` (no bare `inputs.` in `pull_request_target`) and has a regression test guarding against it.
-- [ ] AC2: `.adw/` is ignored in `.gitignore` and excluded in `scripts/lib/commands/review-ship.mjs` untracked-file check, with a test verifying `.adw/` does not block `review`.
-- [ ] AC3: `scripts/install-global.mjs` links all core `WORKFLOW_SKILLS` plus all `SLASH_COMMANDS` from `scripts/lib/command-registry.mjs` (and `scripts/sync.mjs` cleans them consistently on `--universal`), verified by test and `install-global.mjs --check`.
-- [ ] AC4: `scripts/tests/commands.test.mjs` asserts the specific health-gate and stabilize-first rules (7-day freshness, `RED` research stop, `YELLOW` re-audit gate, `loop` auto-selection), and full test suite, `lint`, `hygiene`, and `roadmap lint --strict` pass.
+- [x] AC1: `.github/workflows/ticket-done.yml` uses `github.event.inputs.pr || github.event.pull_request.number` (no bare `inputs.` in `pull_request_target`) and has a regression test guarding against it. verified: test: commands.test.mjs stabilization regression verifies github.event.inputs.pr and no bare inputs. in pull_request_target (198/198 pass)
+- [x] AC2: `.adw/` is ignored in `.gitignore` and excluded in `scripts/lib/commands/review-ship.mjs` untracked-file check, with a test verifying `.adw/` does not block `review`. verified: test: commands.test.mjs verifies .adw/ in .gitignore and :(exclude,glob).adw/** in review-ship.mjs (198/198 pass)
+- [x] AC3: `scripts/install-global.mjs` links all core `WORKFLOW_SKILLS` plus all `SLASH_COMMANDS` from `scripts/lib/command-registry.mjs` (and `scripts/sync.mjs` cleans them consistently on `--universal`), verified by test and `install-global.mjs --check`. verified: test: commands.test.mjs verifies install-global.mjs imports SLASH_COMMANDS and --dry-run covers all entries (198/198 pass)
+- [x] AC4: `scripts/tests/commands.test.mjs` asserts the specific health-gate and stabilize-first rules (7-day freshness, `RED` research stop, `YELLOW` re-audit gate, `loop` auto-selection), and full test suite, `lint`, `hygiene`, and `roadmap lint --strict` pass. verified: test: 198/198 pass, lint clean, hygiene clean, roadmap lint --strict pass (0 warnings)
 
 ## Steps
 
-- [ ] Fix `.github/workflows/ticket-done.yml:44` expression (`github.event.inputs.pr`) (AC1)
-- [ ] Add `.adw/` to `.gitignore` and exclude `.adw/**` in `scripts/lib/commands/review-ship.mjs` (AC2)
-- [ ] Link all `SLASH_COMMANDS` in `scripts/install-global.mjs` and clean them in `scripts/sync.mjs` (AC3)
-- [ ] Add regression tests for AC1-AC4 in `scripts/tests/commands.test.mjs` (AC1, AC2, AC3, AC4)
-- [ ] Verify with full test suite, `lint`, `hygiene`, `roadmap lint --strict`, and `roadmap sync --done` (AC4)
+- [x] Fix `.github/workflows/ticket-done.yml:44` expression (`github.event.inputs.pr`) (AC1)
+- [x] Add `.adw/` to `.gitignore` and exclude `.adw/**` in `scripts/lib/commands/review-ship.mjs` (AC2)
+- [x] Link all `SLASH_COMMANDS` in `scripts/install-global.mjs` and clean them in `scripts/sync.mjs` (AC3)
+- [x] Add regression tests for AC1-AC4 in `scripts/tests/commands.test.mjs` (AC1, AC2, AC3, AC4)
+- [x] Verify with full test suite, `lint`, `hygiene`, `roadmap lint --strict`, and `roadmap sync --done` (AC4)
 - [ ] Run independent `review --codex`, pass `check` and `ci-check`, open PR, pass CI, merge, and update global links (AC1, AC2, AC3, AC4)
 
 ## Risks

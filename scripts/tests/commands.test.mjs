@@ -2621,10 +2621,46 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
   for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop', 'Scope: full-repo', 'Working Tree: clean', 'clean']) {
     assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
   }
+  assert.match(eraSkill, /≤7 days/);
+  assert.match(eraSkill, /skip external feature research/i);
+  assert.match(eraSkill, /GREEN.*re-audit exit gate/i);
 
   const improveSkill = readFileSync(join(root, '.agents/skills/recursive-improve/SKILL.md'), 'utf8');
   assert.match(improveSkill, /Stabilize-First Priority Rule/i);
   assert.match(improveSkill, /repo-health/);
+  assert.match(improveSkill, /auto-selected in `loop` mode/i);
+  assert.match(improveSkill, /`P0`\/`P1`/);
+});
+
+test('stabilization regressions: ticket-done workflow expression, .adw ignore/exclude, and global slash-command linking', async () => {
+  const { SLASH_COMMANDS } = await import('../lib/command-registry.mjs');
+  const root = dirname(scripts);
+
+  // AC1: ticket-done.yml must not use bare `inputs.` inside a pull_request_target workflow.
+  const ticketDone = readFileSync(join(root, '.github/workflows/ticket-done.yml'), 'utf8');
+  assert.match(ticketDone, /pull_request_target:/);
+  assert.match(ticketDone, /github\.event\.inputs\.pr\s*\|\|\s*github\.event\.pull_request\.number/);
+  assert.doesNotMatch(ticketDone, /\$\{\{\s*inputs\./);
+
+  // AC2: .adw/ is ignored in .gitignore and excluded by review-ship.mjs untracked check.
+  const gitignore = readFileSync(join(root, '.gitignore'), 'utf8');
+  assert.match(gitignore, /^\.adw\/$/m);
+  const reviewShip = readFileSync(join(scripts, 'lib/commands/review-ship.mjs'), 'utf8');
+  assert.match(reviewShip, /:\(exclude,glob\)\.adw\/\*\*/);
+
+  // AC3: install-global.mjs links every SLASH_COMMANDS entry and sync.mjs cleans them.
+  const installGlobal = readFileSync(join(scripts, 'install-global.mjs'), 'utf8');
+  assert.match(installGlobal, /import\s*\{\s*SLASH_COMMANDS\s*\}\s*from\s*'\.\/lib\/command-registry\.mjs'/);
+  const dryRun = spawnSync(process.execPath, [join(scripts, 'install-global.mjs'), '--dry-run'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(dryRun.status, 0, dryRun.stderr || dryRun.stdout);
+  for (const cmd of SLASH_COMMANDS) {
+    assert.ok(dryRun.stdout.includes(cmd.name), `install-global.mjs --dry-run missing ${cmd.name}`);
+  }
+  const syncSrc = readFileSync(join(scripts, 'sync.mjs'), 'utf8');
+  assert.match(syncSrc, /import\s*\{\s*SLASH_COMMANDS\s*\}\s*from\s*'\.\/lib\/command-registry\.mjs'/);
 });
 
 test('roadmap lint accepts canonical v2 and maintenance state', (t) => {
