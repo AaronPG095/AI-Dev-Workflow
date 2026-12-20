@@ -397,6 +397,12 @@ async function sync() {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }
+        if (/^\.(agents|claude)\/skills\/adw-/.test(rel)) {
+          const skillRel = `${rel}/SKILL.md`;
+          const skillFull = join(repo, skillRel);
+          const entry = lstatSync(skillFull, { throwIfNoEntry: false });
+          if (!files.has(skillRel) || !entry?.isFile() || readNorm(skillFull) !== norm(files.get(skillRel))) continue;
+        }
         if (existsSync(full)) removals.push({ repo, repoName, rel, full });
       }
       const ignorePath = join(repo, '.ignore');

@@ -2622,8 +2622,8 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
     assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
   }
   assert.match(eraSkill, /≤7 days/);
-  assert.match(eraSkill, /skip external feature research/i);
-  assert.match(eraSkill, /GREEN.*re-audit exit gate/i);
+  assert.match(eraSkill, /^- \*\*`RED`.*skip external feature research/im);
+  assert.match(eraSkill, /^- \*\*`YELLOW`.*GREEN.*re-audit exit gate/im);
 
   const improveSkill = readFileSync(join(root, '.agents/skills/recursive-improve/SKILL.md'), 'utf8');
   assert.match(improveSkill, /Stabilize-First Priority Rule/i);
@@ -2632,7 +2632,7 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
   assert.match(improveSkill, /`P0`\/`P1`/);
 });
 
-test('stabilization regressions: ticket-done workflow expression, .adw ignore/exclude, and global slash-command linking', async () => {
+test('stabilization regressions: ticket-done workflow expression, .adw ignore/exclude, and global slash-command linking', async (t) => {
   const { SLASH_COMMANDS } = await import('../lib/command-registry.mjs');
   const root = dirname(scripts);
 
@@ -2642,15 +2642,30 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   assert.match(ticketDone, /github\.event\.inputs\.pr\s*\|\|\s*github\.event\.pull_request\.number/);
   assert.doesNotMatch(ticketDone, /\$\{\{\s*inputs\./);
 
-  // AC2: .adw/ is ignored in .gitignore and excluded by review-ship.mjs untracked check.
+  // AC2: .adw/ is ignored in .gitignore and excluded by review-ship.mjs untracked check (even without .gitignore).
   const gitignore = readFileSync(join(root, '.gitignore'), 'utf8');
   assert.match(gitignore, /^\.adw\/$/m);
-  const reviewShip = readFileSync(join(scripts, 'lib/commands/review-ship.mjs'), 'utf8');
-  assert.match(reviewShip, /:\(exclude,glob\)\.adw\/\*\*/);
+  const f = fixture(t, '# Demo\n\n- [x] AC1: ok verified: manual\n', [], { allowSelfReview: true, requireReviewProvenance: false });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: f.root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: f.root, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.email', 'test@example.invalid'], { cwd: f.root, stdio: 'ignore' });
+  execFileSync('git', ['add', '.'], { cwd: f.root, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-m', 'init'], { cwd: f.root, stdio: 'ignore' });
+  execFileSync('git', ['checkout', '-b', 'feat/adw-ignore'], { cwd: f.root, stdio: 'ignore' });
+  mkdirSync(join(f.root, '.adw'), { recursive: true });
+  writeFileSync(join(f.root, '.adw/adw-refresh-state.json'), '{"ok":true}\n', 'utf8');
+  const rev = spawnSync(
+    process.execPath,
+    [join(scripts, 'ticket.mjs'), 'review', 'docs/plans/FO-Plan-Test.plan.md', '--agent', 'Codex', '--reviewer-id', 'test-reviewer-1', '--verdict', 'pass', '--summary', 'allows untracked .adw'],
+    { cwd: f.root, encoding: 'utf8' },
+  );
+  assert.equal(rev.status, 0, rev.stderr || rev.stdout);
+  assert.doesNotMatch(`${rev.stdout}\n${rev.stderr}`, /review omits untracked files/);
 
-  // AC3: install-global.mjs links every SLASH_COMMANDS entry and sync.mjs cleans them.
+  // AC3: install-global.mjs links every SLASH_COMMANDS entry and preserves unmanaged directories; sync.mjs preserves unmanaged slash dirs.
   const installGlobal = readFileSync(join(scripts, 'install-global.mjs'), 'utf8');
   assert.match(installGlobal, /import\s*\{\s*SLASH_COMMANDS\s*\}\s*from\s*'\.\/lib\/command-registry\.mjs'/);
+  assert.match(installGlobal, /is not a managed link/);
   const dryRun = spawnSync(process.execPath, [join(scripts, 'install-global.mjs'), '--dry-run'], {
     cwd: root,
     encoding: 'utf8',
@@ -2659,8 +2674,19 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   for (const cmd of SLASH_COMMANDS) {
     assert.ok(dryRun.stdout.includes(cmd.name), `install-global.mjs --dry-run missing ${cmd.name}`);
   }
-  const syncSrc = readFileSync(join(scripts, 'sync.mjs'), 'utf8');
-  assert.match(syncSrc, /import\s*\{\s*SLASH_COMMANDS\s*\}\s*from\s*'\.\/lib\/command-registry\.mjs'/);
+  const syncRoot = mkdtempSync(join(tmpdir(), 'adw-sync-preserve-'));
+  t.after(() => rmSync(syncRoot, { recursive: true, force: true }));
+  mkdirSync(join(syncRoot, 'scripts'), { recursive: true });
+  mkdirSync(join(syncRoot, '.agents/skills/adw-health'), { recursive: true });
+  writeFileSync(join(syncRoot, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'TST', tracker: 'local' }), 'utf8');
+  const customContent = '# Custom user skill\n';
+  writeFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), customContent, 'utf8');
+  const syncRun = spawnSync(process.execPath, [join(scripts, 'sync.mjs'), syncRoot, '--universal'], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+  assert.equal(syncRun.status, 0, syncRun.stderr || syncRun.stdout);
+  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), 'utf8'), customContent);
 });
 
 test('roadmap lint accepts canonical v2 and maintenance state', (t) => {

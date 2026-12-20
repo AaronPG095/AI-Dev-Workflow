@@ -122,8 +122,12 @@ for (const root of SKILL_ROOTS) {
 
     if (uninstall) {
       if (stat) {
-        if (!dryRun) rmSync(dest, { recursive: true, force: true });
-        console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${dest}`);
+        if (stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target)) {
+          if (!dryRun) rmSync(dest, { recursive: true, force: true });
+          console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${dest}`);
+        } else {
+          console.warn(`[SKIP] ${dest} is not a managed link to ${target}`);
+        }
       }
       continue;
     }
@@ -133,9 +137,14 @@ for (const root of SKILL_ROOTS) {
       continue;
     }
 
+    if (stat) {
+      console.warn(`[SKIP] ${dest} exists and is not a managed link to ${target}; remove it manually to replace.`);
+      issues++;
+      continue;
+    }
+
     if (!dryRun) {
       mkdirSync(root, { recursive: true });
-      if (stat) rmSync(dest, { recursive: true, force: true });
       symlinkSync(target, dest, linkType);
     }
     console.log(`${dryRun ? '[dry-run] ' : '[LINKED] '}${dest} -> ${target}`);
