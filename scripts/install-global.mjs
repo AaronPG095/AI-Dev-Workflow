@@ -26,6 +26,7 @@ const WORKFLOW_SKILLS = [
   'era-architect',
   'portfolio-compass',
   'repo-health',
+  'adw-health',
 ];
 const home = homedir();
 const SKILL_ROOTS = [
