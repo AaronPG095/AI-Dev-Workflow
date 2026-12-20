@@ -15,6 +15,7 @@
 - [x] PR #159 — Milestone 5.3 Execution Context and Toolchain Doctor — `docs/plans/ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12.plan.md`
 - [x] Roadmap restore and next era — `docs/plans/ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12.plan.md`
 - [x] Canonical Roadmap Contract and Linter — `docs/plans/ADW-Plan-Canonical-Roadmap-Contract-and-Linter-2026-12.plan.md`
+- [x] Repo Health Audit and Era Stabilization Gate — `docs/plans/ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12.plan.md`
 - [ ] Define the `adw-context/v1` schema and emit it on `start`, `resume`, and `route` *(no plan yet)*
 - [ ] Add ContextPlane and Router capability discovery with fail-closed local privacy *(no plan yet)*
 - [ ] Add shared consumer contract fixtures and correct sibling path detection *(no plan yet)*

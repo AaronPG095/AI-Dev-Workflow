@@ -19,10 +19,10 @@ Default interactive scope: **`slice`** (or **`phase`** when multiple related PRs
 
 ## 5-Stage Read-Only Audit
 1. **Orient:** Run `adw takeover` (or `node scripts/ticket.mjs takeover`), read `docs/ROADMAP.md`, `CHANGELOG.md`, recent `git log -n 10 --oneline`, and open PRs/issues (`gh pr list`, `gh issue list`).
-2. **Audit:** Inspect across 5 axes (prefer `context-gatekeeper` `repo_map` / `symbol_outline` on large repos): **User Value**, **Architecture & Coupling**, **Reliability & Tests**, **DX & Velocity**, **Hygiene & Security**.
+2. **Audit:** Verify existing capabilities and tests first (referencing `repo-health` checks for `P0`/`P1` broken wiring, bugs, and performance bottlenecks), then inspect across 5 axes (prefer `context-gatekeeper` `repo_map` / `symbol_outline` on large repos): **User Value**, **Architecture & Coupling**, **Reliability & Tests**, **DX & Velocity**, **Hygiene & Security**.
 3. **Brainstorm & Research:** Generate **3–5 concrete candidates** at the requested scope, grounded in observed `path:line` or telemetry.
-4. **Score & Select #1:** Rank by **Impact × Leverage ÷ Effort** and alignment with the active milestone; reject low-ROI busywork.
-5. **Visual Decision Card:** Present **Option A (Recommended)** + **2 alternatives (B, C)** with scope, appetite, and why now, ending with Approval Shorthand (`go`, `go, change X`, `B`, `C`, `grill-me`).
+4. **Score & Select #1 (Stabilize-First Priority Rule):** Observed `P0`/`P1` `repo-health` findings (broken wiring, bugs, bottlenecks, critical test gaps) automatically take **Option A (Recommended)** — and are auto-selected in `loop` mode — ahead of milestone feature slices. Otherwise rank by **Impact × Leverage ÷ Effort** and alignment with the active milestone; reject low-ROI busywork.
+5. **Visual Decision Card:** Present **Option A (Recommended)** + **2 alternatives (B, C)** (milestone features may still appear as B/C interactively) with scope, appetite, and why now, ending with Approval Shorthand (`go`, `go, change X`, `B`, `C`, `grill-me`).
 
 ## Autonomous Loop Mode (`recursive-improve loop <stop-condition> [scope]`)
 When the user asks to run an autonomous improvement loop (default scope: `slice`):

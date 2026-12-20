@@ -25,6 +25,8 @@ const WORKFLOW_SKILLS = [
   'recursive-improve',
   'era-architect',
   'portfolio-compass',
+  'repo-health',
+  'adw-health',
 ];
 const home = homedir();
 const SKILL_ROOTS = [
