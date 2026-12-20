@@ -8,6 +8,7 @@
 ## Active Milestone
 
 ### 5.3.0 — Shared execution context and toolchain doctor
+- [x] Stabilization Slice 2 Test Parallelism and Plan Hygiene — `docs/plans/ADW-Plan-Stabilization-Slice-2-Test-Parallelism-and-Plan-Hygiene-2026-12.plan.md`
 - [x] Stabilization Slice 1 Workflow and Parity Fixes — `docs/plans/ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12.plan.md`
 - **Status:** In Progress
 - **Goal:** Establish shared execution context contracts, capability discovery, local privacy enforcement, and working sibling-repository resolution.

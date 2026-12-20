@@ -2676,6 +2676,7 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   mkdirSync(dirname(unmanagedFile), { recursive: true });
   writeFileSync(unmanagedFile, 'keep me\n', 'utf8');
   const firstInstall = spawnSync(process.execPath, [join(scripts, 'install-global.mjs')], { cwd: root, encoding: 'utf8', env: isolatedEnv });
+  assert.notEqual(firstInstall.status, 0, 'incomplete install with unmanaged conflict must exit nonzero');
   assert.match(`${firstInstall.stdout}\n${firstInstall.stderr}`, /\[SKIP\].*adw-help.*not a managed link/);
   assert.equal(readFileSync(unmanagedFile, 'utf8'), 'keep me\n');
   rmSync(dirname(unmanagedFile), { recursive: true, force: true });

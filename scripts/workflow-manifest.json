@@ -40,6 +40,7 @@
     "scripts/tests/helpers.mjs",
     "scripts/tests/plans-workflow.test.mjs",
     "scripts/tests/quality-gates.test.mjs",
+    "scripts/tests/quality-gates-metrics.test.mjs",
     "scripts/tests/ticket-lifecycle.test.mjs",
     "scripts/hooks/adw-hook.mjs",
     "scripts/sync.mjs",
