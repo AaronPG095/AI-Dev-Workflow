@@ -12,7 +12,7 @@ Design a multi-milestone, **health-gated** Next-Era Architecture grounded in liv
 ## 1. Grounding & Mandatory Health Gate (Read-Only)
 - Run `adw takeover` and `adw roadmap status` to see shipped milestones, active work, and current bottlenecks.
 - Inspect `CHANGELOG.md`, `docs/architecture/`, and file sizes/hotspots (`scripts/` or `src/`).
-- Run **`repo-health`** (`/adw-health`) — or reuse a saved `docs/audits/health-*.md` report **only** if it has `Scope: full-repo` (never reuse a scoped subsystem audit), the working tree is **clean** (no uncommitted code changes), and either `HEAD` matches or the audit is ≤7 days old with no code changes since that audit commit. Record the verdict (`RED` / `YELLOW` / `GREEN`) and any `P0`/`P1`/`P2` findings with `path:line` evidence.
+- Run **`repo-health`** (`/adw-health`) — or reuse a saved `docs/audits/health-*.md` report **only** if the saved report recorded `Scope: full-repo` (never reuse a scoped subsystem audit) **and** `Working Tree: clean`, **and** the current working tree is also **clean** (no uncommitted code changes), and either `HEAD` matches or the audit is ≤7 days old with no code changes since that audit commit. Record the verdict (`RED` / `YELLOW` / `GREEN`) and any `P0`/`P1`/`P2` findings with `path:line` evidence.
 
 ## 2. Health-Gated Branching
 - **`RED` (any `P0`):** **Hard-stop** — skip external feature research completely. Synthesize **only** a Stabilization & Optimization Era (1–3 phases) to clear all `P0` and `P1` findings and bring existing capabilities to `GREEN`. Do not propose expansion eras until a fresh `repo-health` re-audit returns `GREEN`.
