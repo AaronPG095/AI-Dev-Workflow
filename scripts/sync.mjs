@@ -397,18 +397,18 @@ async function sync() {
         ...slashSkillDirs,
       ]) {
         const full = join(repo, rel);
+        const parts = rel.split('/');
+        let hasSymlinkAncestor = false;
+        for (let i = 1; i < parts.length; i++) {
+          const anc = lstatSync(join(repo, ...parts.slice(0, i)), { throwIfNoEntry: false });
+          if (anc?.isSymbolicLink()) { hasSymlinkAncestor = true; break; }
+        }
+        if (hasSymlinkAncestor) continue;
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {
           const entry = lstatSync(full, { throwIfNoEntry: false });
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }
         if (/^\.(agents|claude)\/skills\/adw-/.test(rel)) {
-          const parts = rel.split('/');
-          let hasSymlinkAncestor = false;
-          for (let i = 1; i < parts.length; i++) {
-            const anc = lstatSync(join(repo, ...parts.slice(0, i)), { throwIfNoEntry: false });
-            if (anc?.isSymbolicLink()) { hasSymlinkAncestor = true; break; }
-          }
-          if (hasSymlinkAncestor) continue;
           const dirEntry = lstatSync(full, { throwIfNoEntry: false });
           if (!dirEntry?.isDirectory() || dirEntry.isSymbolicLink()) continue;
           const dirEntries = readdirSync(full);

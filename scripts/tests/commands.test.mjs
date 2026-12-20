@@ -2722,7 +2722,9 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   const externalSkills = mkdtempSync(join(tmpdir(), 'adw-external-skills-'));
   t.after(() => rmSync(externalSkills, { recursive: true, force: true }));
   mkdirSync(join(externalSkills, 'adw-health'), { recursive: true });
+  mkdirSync(join(externalSkills, 'dev-workflow'), { recursive: true });
   writeFileSync(join(externalSkills, 'adw-health/SKILL.md'), readFileSync(join(root, '.claude/skills/adw-health/SKILL.md')));
+  writeFileSync(join(externalSkills, 'dev-workflow/SKILL.md'), readFileSync(join(root, '.claude/skills/dev-workflow/SKILL.md')));
   mkdirSync(join(syncRoot, '.claude'), { recursive: true });
   symlinkSync(externalSkills, join(syncRoot, '.claude/skills'), process.platform === 'win32' ? 'junction' : 'dir');
   const syncRun = spawnSync(process.execPath, [join(scripts, 'sync.mjs'), syncRoot, '--universal'], {
@@ -2740,6 +2742,7 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
     }
   }
   assert.equal(existsSync(join(externalSkills, 'adw-health/SKILL.md')), true, 'symlinked ancestor must not allow deleting external skill');
+  assert.equal(existsSync(join(externalSkills, 'dev-workflow/SKILL.md')), true, 'symlinked ancestor must not allow deleting external core skill');
 
   // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must run cleanly offline and clean slash wrappers in --universal mode.
   const standaloneDir = mkdtempSync(join(tmpdir(), 'adw-sync-standalone-'));
