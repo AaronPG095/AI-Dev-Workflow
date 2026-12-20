@@ -23,3 +23,7 @@ Use for a new product, work spanning two or more release milestones/subversions,
 - Keep architecture blueprints opt-in for single-PR work. Do not mark a milestone shipped while required criteria or merge gates remain open.
 - Do not create duplicate plans for the same slice. Preserve stable `devTicketKey` values when renaming plans.
 - Follow `dev-workflow` for tickets, implementation, review, shipping, and merge authorization.
+
+## Roadmap contract
+
+Follow `docs/_ROADMAP.template.md` for every roadmap edit. Before finalizing roadmap changes, run `adw roadmap lint --strict` and resolve all errors.

@@ -74,8 +74,8 @@ export function parseActiveMilestonePhases(roadmapText) {
   return { milestone, phases };
 }
 
-function roadmapData(root, textOverride) {
-  const fullPath = join(root, ROADMAP_PATH);
+function roadmapData(root, textOverride, roadmapPath = ROADMAP_PATH) {
+  const fullPath = join(root, roadmapPath);
   if (textOverride === undefined && !existsSync(fullPath)) return null;
   const text = textOverride === undefined ? readFileSync(fullPath, 'utf8') : String(textOverride || '');
   const lines = text.split(/\r?\n/);
@@ -112,10 +112,10 @@ function insertRoadmapItem(data, item, preferLastPhase = true) {
   writeFileSync(data.fullPath, data.lines.join(data.eol));
 }
 
-export function syncRoadmapPlan(root, planRelPath, title, state) {
+export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
   if (!['in-progress', 'done'].includes(state)) throw new Error(`Unknown roadmap state: ${state}`);
   const planPath = normalizedPlanPath(planRelPath);
-  const data = roadmapData(root);
+  const data = roadmapData(root, undefined, config.versioning?.roadmapPath || ROADMAP_PATH);
   if (!data) return { ok: true, changed: false };
 
   const matchingIndexes = [];
@@ -166,16 +166,24 @@ export function syncRoadmapPlan(root, planRelPath, title, state) {
 
 export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   if (opts.noRoadmap) return { ok: true };
-  const data = roadmapData(root, opts.roadmapText);
+  const roadmapPath = opts.roadmapPath || opts.config?.versioning?.roadmapPath || ROADMAP_PATH;
+  const strictHeading = Boolean(opts.strict || opts.config?.roadmap?.lint === 'strict');
+  if (roadmapPath === ROADMAP_PATH && (opts.rootRoadmapPresent ?? existsSync(join(root, 'ROADMAP.md'))) && strictHeading) {
+    return { ok: false, reason: 'Competing root ROADMAP.md exists; use docs/ROADMAP.md as the canonical roadmap.' };
+  }
+  const data = roadmapData(root, opts.roadmapText, roadmapPath);
   if (!data) {
     const candidateMissing = opts.roadmapPresent === false ||
       (opts.roadmapPresent === undefined &&
-        (opts.roadmapText === null || (opts.roadmapText === undefined && !existsSync(join(root, ROADMAP_PATH)))));
+        (opts.roadmapText === null || (opts.roadmapText === undefined && !existsSync(join(root, roadmapPath)))));
     const basePresent = opts.baseRoadmapPresent === true ||
       (opts.baseRoadmapPresent === undefined && opts.baseRoadmapText != null);
     if (candidateMissing && basePresent) {
       return { ok: false, reason: 'docs/ROADMAP.md was removed from the candidate head.' };
     }
+    const candidateRoadmapExists = opts.roadmapPresent === true || (opts.roadmapPresent === undefined && (opts.roadmapText !== undefined ? opts.roadmapText !== null : existsSync(join(root, roadmapPath))));
+    if (strictHeading && candidateRoadmapExists && !/^##\s+Active Milestone\s*$/m.test(String(opts.roadmapText ?? readFileSync(join(root, roadmapPath), 'utf8'))))
+      return { ok: false, reason: 'Strict roadmap enforcement requires ## Active Milestone.' };
     return { ok: true };
   }
   const planPath = normalizedPlanPath(planRelPath);
@@ -190,8 +198,84 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   if (checkedOff) return { ok: true };
   return {
     ok: false,
-    reason: `${planRelPath} is not checked off in docs/ROADMAP.md; run adw roadmap sync ${planRelPath} --done.`,
+    reason: `${planRelPath} is not checked off in ${roadmapPath}; run adw roadmap sync ${planRelPath} --done.`,
   };
+}
+
+export function lintRoadmap({ root = process.cwd(), roadmapText, config = {}, strict = false, maxLines = 150, roadmapPath, rootRoadmapPresent } = {}) {
+  const path = roadmapPath || config.versioning?.roadmapPath || ROADMAP_PATH;
+  const strictHeading = Boolean(strict || config.roadmap?.lint === 'strict');
+  const errors = [];
+  const warnings = [];
+  const add = (message, hard = false) => (hard || strictHeading ? errors : warnings).push(message);
+  if (path === ROADMAP_PATH && (rootRoadmapPresent ?? existsSync(join(root, 'ROADMAP.md')))) errors.push('Competing root ROADMAP.md exists; canonical path is docs/ROADMAP.md.');
+  const text = roadmapText === undefined
+    ? (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : '')
+    : String(roadmapText || '');
+  const lines = text.split(/\r?\n/);
+  const lineCount = text ? lines.length : 0;
+  const headings = lines.map((line, index) => ({ line, index })).filter(({ line }) => /^##\s+/.test(line));
+  const required = ['Current Status', 'Active Milestone', 'Upcoming Milestones', 'Recently Shipped', 'Backlog (Unassigned)'];
+  const observed = headings.map(({ line }) => line.replace(/^##\s+/, '').trim());
+  let prev = -1;
+  for (const name of required) {
+    const at = observed.indexOf(name);
+    if (at < 0 || at <= prev) add(`Missing or out-of-order heading: ## ${name}`);
+    else prev = at;
+  }
+  const known = [...required, 'Standing Principles'];
+  const orderedKnown = observed.filter((name) => known.includes(name));
+  if (orderedKnown.some((name, i) => i > 0 && known.indexOf(name) <= known.indexOf(orderedKnown[i - 1]))) add('Required roadmap headings are not in canonical order.');
+  const activeIdx = observed.indexOf('Active Milestone');
+  const activeEnd = activeIdx < 0 ? lines.length : (headings[activeIdx + 1]?.index ?? lines.length);
+  const activeLines = activeIdx < 0 ? [] : lines.slice(headings[activeIdx].index + 1, activeEnd);
+  const activeHeads = activeLines.filter((line) => /^###\s+/.test(line));
+  const maintenance = activeLines.some((line) => /^\s*-\s+None currently active\.\s*$/.test(line));
+  let activeId = null;
+  if ((maintenance && activeHeads.length > 0) || (!maintenance && activeHeads.length !== 1)) add('Active Milestone must contain exactly one milestone heading, or - None currently active.');
+  if (!maintenance && activeHeads.length === 1) {
+    activeId = activeHeads[0].match(/^###\s+((?:v?\d+\.\d+(?:\.\d+)?|M\d+)\b)/)?.[1] || null;
+    if (!activeId) add('Active milestone heading must begin with a version or M-number ID.');
+    for (const label of ['Status', 'Goal', 'Done when']) {
+      const rx = new RegExp(`^- \\*\\*${label}:\\*\\*\\s*\\S`, 'im');
+      if (!rx.test(activeLines.join('\n'))) add(`Active Milestone is missing - **${label}:**.`);
+    }
+  }
+  const milestoneSectionLines = [];
+  for (const section of ['Active Milestone', 'Upcoming Milestones', 'Recently Shipped']) {
+    const at = observed.indexOf(section);
+    if (at >= 0) {
+      const end = headings[at + 1]?.index ?? lines.length;
+      milestoneSectionLines.push(...lines.slice(headings[at].index + 1, end));
+    }
+  }
+  const blocks = milestoneSectionLines.join('\n').split(/(?=^###\s+)/m);
+  const ids = new Map();
+  const statuses = ['Planned', 'In Progress', 'Shipped', 'Deferred', 'Baseline'];
+  for (const block of blocks) {
+    const heading = block.match(/^###\s+(.+)$/m)?.[1];
+    if (!heading) continue;
+    const id = heading.match(/^(v?\d+\.\d+(?:\.\d+)?(?:[–-]v?\d+\.\d+(?:\.\d+)?)?|M\d+)\b/i)?.[1];
+    if (!id) continue;
+    const norm = id.toLowerCase().replace(/^v/, '').replace(/-v?/g, '–');
+    if (ids.has(norm)) errors.push(`Duplicate milestone ID: ${norm}`);
+    else ids.set(norm, heading);
+    const status = block.match(/^-\s+\*\*Status:\*\*\s*([^\n]*)/m)?.[1]?.trim().match(/^(Planned|In Progress|Shipped|Deferred|Baseline)(?=\s*(?:$|[—–(-]))/i)?.[1];
+    if (!status || !statuses.some((s) => s.toLowerCase() === status.toLowerCase())) errors.push(`Invalid or missing status enum for milestone: ${heading}`);
+  }
+  if (!maintenance) {
+    for (const line of activeLines) {
+      if (!/^\s*-\s*\[ \]\s*/.test(line) || /release closeout|closeout|\*\(no plan yet\)\*/i.test(line)) continue;
+      if (!parsePlanPath(line)) add(`Unchecked active deliverable needs a .plan.md link: ${line.trim()}`);
+    }
+  }
+  if (lineCount > maxLines) (strict ? errors : warnings).push(`Roadmap has ${lineCount} lines; maximum is ${maxLines}.`);
+  if (config.versioning?.enabled === true) {
+    const current = text.match(/^[-*]\s+\*\*Latest shipped:\*\*\s*([^\s(]+)/im)?.[1];
+    if (config.versioning.currentVersion && current !== config.versioning.currentVersion) add(`versioning.currentVersion (${config.versioning.currentVersion}) does not match Latest shipped (${current || 'missing'}).`);
+    if (activeId && config.versioning.activeTrain && activeId.replace(/^v/, '') !== String(config.versioning.activeTrain).replace(/^v/, '')) add(`versioning.activeTrain (${config.versioning.activeTrain}) does not match active milestone (${activeId}).`);
+  }
+  return { ok: errors.length === 0, errors, warnings, lineCount, roadmapPath: path };
 }
 
 /**
@@ -220,13 +304,26 @@ export function compactRoadmap({ roadmapPath, archivePath, maxLines = 150, keepS
   if (cur.length > 0) blocks.push(cur);
 
   const isShippedBlock = (b) =>
-    /^###\s+\d+\.\d+\.\d+\b/.test(b[0]) && b.some((l) => /^-\s+\*\*Status:\*\*\s*Shipped\b/i.test(l));
+    /^###\s+(?:v?\d+\.\d+(?:\.\d+)?|M\d+)\b/.test(b[0]) && b.some((l) => /^-\s+\*\*Status:\*\*\s*Shipped\b/i.test(l));
   const shippedIndices = blocks.map((b, i) => (isShippedBlock(b) ? i : -1)).filter((i) => i !== -1);
   if (shippedIndices.length <= keepShipped) {
     return { compacted: false, reason: 'nothing-to-archive', lineCount: lines.length, archivedCount: 0 };
   }
 
-  const toArchive = new Set(shippedIndices.slice(0, shippedIndices.length - keepShipped));
+  // Archive the oldest shipped milestones regardless of ascending or descending document order.
+  const idTuple = (heading) => {
+    const m = heading.match(/^###\s+(?:v|M)?(\d+)(?:\.(\d+))?(?:\.(\d+))?\b/i);
+    return m ? [Number(m[1]), Number(m[2] ?? 0), Number(m[3] ?? 0)] : null;
+  };
+  const firstTuple = idTuple(blocks[shippedIndices[0]][0]);
+  const lastTuple = idTuple(blocks[shippedIndices.at(-1)][0]);
+  const cmpTuple = (a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]);
+  const isDescending = firstTuple && lastTuple && cmpTuple(firstTuple, lastTuple) > 0;
+  const toArchive = new Set(
+    isDescending
+      ? shippedIndices.slice(keepShipped)
+      : shippedIndices.slice(0, shippedIndices.length - keepShipped),
+  );
   const archivedBlocks = blocks.filter((_, i) => toArchive.has(i));
   const keptBlocks = blocks.filter((_, i) => !toArchive.has(i));
 

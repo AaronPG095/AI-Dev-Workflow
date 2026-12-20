@@ -1376,7 +1376,7 @@ export function createPlanOps(deps, commands = {}) {
     if (isLocal && !plan.meta.startedAt) plan.meta.startedAt = today();
     writePlan(plan);
     const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
-    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress');
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress', config);
     console.log(
       `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}`,
     );

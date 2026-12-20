@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { scripts, defaultNotionConfig, fixture, repository } from './helpers.mjs';
-import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from '../lib/roadmap-sync.mjs';
+import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases, lintRoadmap, compactRoadmap } from '../lib/roadmap-sync.mjs';
 import { selectRoadmapLoopQueue, executeRoadmapPlan, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger, appendLoopLedger, captureRatchetBaseline, evaluateRatchetGate } from '../lib/roadmap-loop.mjs';
 import { verifyRecallEntryJit } from '../lib/stats-lessons.mjs';
 import { evaluateSkills, runTaskEvals, formatTaskEvalReport } from '../lib/eval-harness.mjs';
@@ -2597,4 +2597,97 @@ test('Milestone 5.2: hygiene.mjs artifactPatterns and isArtifact match disallowe
   assert.equal(isArtifact('coverage/lcov.info', patterns), true);
   assert.equal(isArtifact('debug.log', patterns), true);
   assert.equal(isArtifact('scripts/ticket.mjs', patterns), false);
+});
+
+test('roadmap lint accepts canonical v2 and maintenance state', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const valid = `## Current Status\n- **Latest shipped:** 1.0.0\n## Active Milestone\n### 1.1.0 — Active\n- **Status:** In Progress\n- **Goal:** Goal\n- **Done when:** Done\n- [ ] Plan — \`docs/plans/Next.plan.md\`\n## Upcoming Milestones\n### 1.2.0 — Next\n- **Status:** Planned\n## Recently Shipped\n### 1.0.0 — Shipped\n- **Status:** Shipped\n## Backlog (Unassigned)\n`;
+  assert.equal(lintRoadmap({ root, roadmapText: valid }).ok, true);
+  assert.equal(lintRoadmap({ root, roadmapText: valid.replace('### 1.1.0 — Active', '- None currently active.').replace('- **Goal:** Goal\n- **Done when:** Done\n', '').replace('- [ ] Plan — `docs/plans/Next.plan.md`\n', '') }).ok, true);
+});
+
+test('roadmap lint hard errors competing roots, duplicate IDs, and invalid status', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-hard-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const valid = `## Current Status\n- **Latest shipped:** 1.0.0\n## Active Milestone\n### 1.1.0 — Active\n- **Status:** In Progress\n- **Goal:** Goal\n- **Done when:** Done\n## Upcoming Milestones\n### 1.1.0 — Duplicate\n- **Status:** Planned\n## Recently Shipped\n### M32 — Old\n- **Status:** Shipped\n## Backlog (Unassigned)\n`;
+  assert.ok(lintRoadmap({ root, roadmapText: valid }).errors.some((e) => /Duplicate milestone ID/.test(e)));
+  assert.ok(lintRoadmap({ root, roadmapText: valid.replace('In Progress', 'Active') }).errors.some((e) => /Invalid or missing status/.test(e)));
+  writeFileSync(join(root, 'ROADMAP.md'), 'competing', 'utf8');
+  assert.ok(lintRoadmap({ root, roadmapText: valid }).errors.some((e) => /Competing root/.test(e)));
+});
+
+test('roadmap lint warns by default and errors in strict mode for structure, plan links, and line budget', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-mode-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const malformed = `## Active Milestone\n### 1.1.0 — Active\n- **Status:** In Progress\n- **Goal:** Goal\n- **Done when:** Done\n- [ ] unlinked work\n` + '\n'.repeat(150);
+  const normal = lintRoadmap({ root, roadmapText: malformed });
+  assert.equal(normal.errors.length, 0);
+  assert.ok(normal.warnings.length >= 3);
+  const strict = lintRoadmap({ root, roadmapText: malformed, strict: true });
+  assert.ok(strict.errors.length >= 4);
+  assert.ok(lintRoadmap({ root, roadmapText: malformed, config: { roadmap: { lint: 'strict' } } }).errors.some((e) => /unchecked active deliverable/i.test(e)));
+});
+
+test('roadmap lint checks version config and compactRoadmap recognizes semantic IDs', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-version-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const roadmapText = `## Current Status\n- **Latest shipped:** 1.0.0\n## Active Milestone\n### 1.1.0 — Active\n- **Status:** In Progress\n- **Goal:** Goal\n- **Done when:** Done\n## Upcoming Milestones\n### M32 — Next\n- **Status:** Planned\n## Recently Shipped\n### 1.0.0 — Shipped\n- **Status:** Shipped\n## Backlog (Unassigned)\n`;
+  const aligned = lintRoadmap({ root, roadmapText, config: { versioning: { enabled: true, currentVersion: '1.0.0', activeTrain: '1.1.0' } } });
+  assert.equal(aligned.errors.length, 0);
+  assert.ok(lintRoadmap({ root, roadmapText, config: { versioning: { enabled: true, currentVersion: '9.0.0', activeTrain: '9.1.0' } } }).warnings.length >= 2);
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  const archivePath = join(root, 'docs/archive/ROADMAP-ARCHIVE.md');
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  writeFileSync(roadmapPath, `## Recently Shipped\n### 5.1.0 — Title\n- **Status:** Shipped\n### M32 — Title\n- **Status:** Shipped\n### 1.0.0 — Old\n- **Status:** Shipped\n`, 'utf8');
+  assert.equal(compactRoadmap({ roadmapPath, archivePath, maxLines: 1, keepShipped: 2 }).archivedCount, 1);
+  assert.match(readFileSync(archivePath, 'utf8'), /### 1\.0\.0 — Old/);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /### 5\.1\.0 — Title/);
+  assert.match(readFileSync(roadmapPath, 'utf8'), /### M32 — Title/);
+});
+
+test('roadmap lint CLI supports JSON and strict flags', (t) => {
+  const f = fixture(t, '', [], { roadmap: { lint: 'strict' } });
+  const roadmap = `## Current Status\n- **Latest shipped:** 1.0.0\n## Active Milestone\n### 1.1.0 — Active\n- **Status:** In Progress\n- **Goal:** Goal\n- **Done when:** Done\n## Upcoming Milestones\n### 1.2.0 — Next\n- **Status:** Planned\n## Recently Shipped\n### 1.0.0 — Old\n- **Status:** Shipped\n## Backlog (Unassigned)\n`;
+  writeFileSync(join(f.root, 'docs/ROADMAP.md'), roadmap, 'utf8');
+  const result = f.run('roadmap', ['lint', '--strict', '--json'], [], { omitPlan: true });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).ok, true);
+});
+
+test('universal ticket CLI resolves a configured repository from cwd without ADW_GLOBAL', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'ticket-cwd-root-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: root, stdio: 'ignore' });
+  const targetConfig = JSON.parse(readFileSync(join(scripts, 'ticket.config.json'), 'utf8'));
+  targetConfig.versioning.roadmapPath = 'docs/TARGET-ROADMAP.md';
+  writeFileSync(join(root, 'scripts/ticket.config.json'), JSON.stringify(targetConfig), 'utf8');
+  const result = spawnSync(process.execPath, [join(scripts, 'ticket.mjs'), 'roadmap', 'lint', '--json'], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ADW_GLOBAL: '', ADW_REPO_ROOT: '' },
+  });
+  assert.equal(result.status, 1, result.stderr);
+  assert.equal(JSON.parse(result.stdout).roadmapPath, 'docs/TARGET-ROADMAP.md');
+});
+
+test('roadmap sync and strict plan checks honor configured paths and fail closed only when configured', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-path-config-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const custom = join(root, 'docs/CUSTOM.md');
+  writeFileSync(custom, [
+    '## Active Milestone', '### 1.1.0 — Active', '- **Status:** In Progress', '- **Goal:** Goal', '- **Done when:** Done',
+    '- [ ] Work — `docs/plans/Work.plan.md`',
+  ].join('\n'), 'utf8');
+  const config = { versioning: { roadmapPath: 'docs/CUSTOM.md' }, roadmap: { lint: 'strict' } };
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Work.plan.md', 'Feature', { config }).ok, false);
+  syncRoadmapPlan(root, 'docs/plans/Work.plan.md', 'Work', 'done', config);
+  assert.match(readFileSync(custom, 'utf8'), /- \[x\] Work/);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Work.plan.md', 'Feature', { config }).ok, true);
+  writeFileSync(join(root, 'ROADMAP.md'), 'root competitor', 'utf8');
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Work.plan.md', 'Feature', { config: { roadmap: { lint: 'strict' } } }).ok, false);
+  const absentRoot = mkdtempSync(join(tmpdir(), 'roadmap-absent-default-'));
+  t.after(() => rmSync(absentRoot, { recursive: true, force: true }));
+  assert.equal(checkRoadmapPlanSynced(absentRoot, 'docs/plans/Work.plan.md', 'Feature', { config: { roadmap: { lint: 'strict' } } }).ok, true);
+  assert.equal(checkRoadmapPlanSynced(absentRoot, 'docs/plans/Work.plan.md', 'Feature', { config: { roadmap: { lint: 'strict' } }, roadmapText: '## Current Status\n', roadmapPresent: true }).ok, false);
 });
