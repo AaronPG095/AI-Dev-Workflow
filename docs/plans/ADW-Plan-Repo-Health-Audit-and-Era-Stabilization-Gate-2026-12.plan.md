@@ -1,0 +1,63 @@
+---
+title: Plan - Feature: Repo Health Audit and Era Stabilization Gate
+ticket: local://ADW:ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12
+agent: Gemini
+---
+# Repo Health Audit and Era Stabilization Gate
+
+## Summary
+
+Add a standalone, read-only `repo-health` skill and `/adw-health` slash command for periodic bug, bottleneck, and existing-capability verification audits, wire it as a mandatory health-first stabilization gate in `era-architect` (`/adw-era`), and add a stabilize-first priority rule to `recursive-improve` (`/adw-improve`). This ensures existing capabilities are verified healthy before planning or expanding new surface area.
+
+## Context
+
+- `era-architect` (`.agents/skills/era-architect/SKILL.md`) currently moves straight from shallow orientation to external pattern research and 5–10+ phase expansion without verifying that existing capabilities work properly.
+- `recursive-improve` (`.agents/skills/recursive-improve/SKILL.md`) ranks candidates by alignment with the active milestone, allowing feature work to outrank `P0`/`P1` bugs or bottlenecks.
+- `/adw-audit` is already used for Codex config/token auditing, so the new codebase auditor uses `repo-health` / `/adw-health`.
+- Distribution parity requires byte-identical copies in `.agents/skills/` and `.claude/skills/`, plus registration in `scripts/lib/command-registry.mjs`, `scripts/workflow-manifest.json`, `scripts/install-global.mjs`, `scripts/sync.mjs`, `README.md`, and tests (`scripts/tests/distribution-sync.test.mjs`, `scripts/tests/commands.test.mjs`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `repo-health` and `/adw-health` exist byte-identically in `.agents/skills/` and `.claude/skills/`, with strict no-new-surface-area rules, two-tier verification (empirical checks + 5-axis sweep), optional `--adversarial` pass, `RED`/`YELLOW`/`GREEN` verdict rubric, and optional `--save` to `docs/audits/health-<YYYY-MM-DD>.md`.
+- [ ] AC2: `era-architect` (`/adw-era`) enforces a mandatory `repo-health` Step 1 gate (freshness: same `HEAD` or ≤7 days with no code changes), hard-stops external research on `RED`, locks Era 2+ expansion behind a `GREEN` re-audit gate on `YELLOW`, and proceeds to expansion only on `GREEN`.
+- [ ] AC3: `recursive-improve` (`/adw-improve`) prioritizes observed `P0`/`P1` health findings as Option A (and auto-selects them in `loop` mode) ahead of milestone feature slices.
+- [ ] AC4: `adw-health` is registered in `SLASH_COMMANDS` (`scripts/lib/command-registry.mjs`), `repo-health`/`adw-health` are registered in `scripts/workflow-manifest.json`, `scripts/install-global.mjs`, and `scripts/sync.mjs`, `README.md` is updated, and tests/lint/hygiene pass.
+
+## Steps
+
+- [ ] Create mirrored `repo-health` skill and `/adw-health` slash skill, and register `adw-health` in `scripts/lib/command-registry.mjs` (AC1, AC4)
+- [ ] Update mirrored `era-architect` and `recursive-improve` skills with health-first gating and stabilize-first priority (AC2, AC3)
+- [ ] Wire `scripts/workflow-manifest.json`, `scripts/install-global.mjs`, `scripts/sync.mjs`, `README.md`, and tests (AC4)
+- [ ] Verify with `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs lint`, and `node scripts/ticket.mjs hygiene` (AC1, AC2, AC3, AC4)
+- [ ] Run `pack --test`, obtain independent review (`allowSelfReview: false`), and pass `node scripts/ticket.mjs check` (AC4)
+
+## Risks
+
+- Skill drift between `.agents/skills/` and `.claude/skills/` or missing registration in `workflow-manifest.json`, `install-global.mjs`, or `sync.mjs`: mitigated by `invariants-lint` and `scripts/tests/distribution-sync.test.mjs`.
+- Overly vague `RED`/`YELLOW`/`GREEN` thresholds causing endless `YELLOW` loops or rubber-stamped `GREEN`: mitigated by crisp `P0`/`P1`/`P2` criteria documented in `repo-health`.
+
+## Out of scope
+
+- Adding a new `adw health` CLI subcommand to `scripts/ticket.mjs` (skill-only for v1).
+- Rolling out changes to downstream fleet repos (ship in `AI-Dev-Workflow` first; `fleet-rollout` is separate).
+
+## Notes
+
+> User approval (2026-12-20): "All as per recommendation."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
