@@ -8,16 +8,17 @@
 ## Active Milestone
 
 ### 5.3.0 — Shared execution context and toolchain doctor
-- [x] Stabilization Slice 2 Test Parallelism and Plan Hygiene — `docs/plans/ADW-Plan-Stabilization-Slice-2-Test-Parallelism-and-Plan-Hygiene-2026-12.plan.md`
-- [x] Stabilization Slice 1 Workflow and Parity Fixes — `docs/plans/ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12.plan.md`
+- [x] Stabilization Slice 3 Fix Ticket Done Trigger and Roadmap Archive Links — `docs/plans/ADW-Plan-Stabilization-Slice-3-Fix-Ticket-Done-Trigger-and-Roadmap-Archive-Links-2026-12.plan.md`
+- [x] Stabilization Slice 2 Test Parallelism and Plan Hygiene — `docs/plans/archive/2026-12/ADW-Plan-Stabilization-Slice-2-Test-Parallelism-and-Plan-Hygiene-2026-12.plan.md`
+- [x] Stabilization Slice 1 Workflow and Parity Fixes — `docs/plans/archive/2026-12/ADW-Plan-Stabilization-Slice-1-Workflow-and-Parity-Fixes-2026-12.plan.md`
 - **Status:** In Progress
 - **Goal:** Establish shared execution context contracts, capability discovery, local privacy enforcement, and working sibling-repository resolution.
 - **Done when:** The shared contract fixtures pass and ADW resolves sibling changes accurately while local-only tasks remain local.
 - **Repositories:** AI-Dev-Workflow, Context-Gatekeeper-MCP, Local-LLM-Router-Proxy
-- [x] PR #159 — Milestone 5.3 Execution Context and Toolchain Doctor — `docs/plans/ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12.plan.md`
-- [x] Roadmap restore and next era — `docs/plans/ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12.plan.md`
-- [x] Canonical Roadmap Contract and Linter — `docs/plans/ADW-Plan-Canonical-Roadmap-Contract-and-Linter-2026-12.plan.md`
-- [x] Repo Health Audit and Era Stabilization Gate — `docs/plans/ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12.plan.md`
+- [x] PR #159 — Milestone 5.3 Execution Context and Toolchain Doctor — `docs/plans/archive/2026-12/ADW-Plan-Milestone-5-3-Execution-Context-and-Toolchain-Doctor-2026-12.plan.md`
+- [x] Roadmap restore and next era — `docs/plans/archive/2026-12/ADW-Plan-Roadmap-Restore-and-Next-Era-2026-12.plan.md`
+- [x] Canonical Roadmap Contract and Linter — `docs/plans/archive/2026-12/ADW-Plan-Canonical-Roadmap-Contract-and-Linter-2026-12.plan.md`
+- [x] Repo Health Audit and Era Stabilization Gate — `docs/plans/archive/2026-12/ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12.plan.md`
 - [ ] Define the `adw-context/v1` schema and emit it on `start`, `resume`, and `route` *(no plan yet)*
 - [ ] Add ContextPlane and Router capability discovery with fail-closed local privacy *(no plan yet)*
 - [ ] Add shared consumer contract fixtures and correct sibling path detection *(no plan yet)*
@@ -58,11 +59,11 @@
 
 ### 5.2.0 — Ticket CLI Final Decomposition
 - **Status:** Shipped
-- Extracted `hygiene.mjs` from `scripts/ticket.mjs` ([PR #156](https://github.com/AaronPG095/AI-Dev-Workflow/pull/156)); `docs/plans/ADW-Plan-Milestone-5-2-2026-12.plan.md`.
+- Extracted `hygiene.mjs` from `scripts/ticket.mjs` ([PR #156](https://github.com/AaronPG095/AI-Dev-Workflow/pull/156)); `docs/plans/archive/2026-12/ADW-Plan-Milestone-5-2-2026-12.plan.md`.
 
 ### 5.1.0 — Pre-Review Gate & Waste Telemetry
 - **Status:** Shipped
-- Added the pre-review gate, `adw stats` waste telemetry, and merge compaction ([PR #155](https://github.com/AaronPG095/AI-Dev-Workflow/pull/155)); `docs/plans/ADW-Plan-Milestone-5-1-2026-12.plan.md`.
+- Added the pre-review gate, `adw stats` waste telemetry, and merge compaction ([PR #155](https://github.com/AaronPG095/AI-Dev-Workflow/pull/155)); `docs/plans/archive/2026-12/ADW-Plan-Milestone-5-1-2026-12.plan.md`.
 
 ## Backlog (Unassigned)
 

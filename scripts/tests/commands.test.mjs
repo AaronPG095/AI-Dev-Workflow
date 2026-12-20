@@ -2658,9 +2658,10 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   // Canonical-only checks (files not distributed in downstream bundles).
   if (!isCanonicalRepo) return;
 
-  // AC1: ticket-done.yml must not use bare `inputs.` inside a pull_request_target workflow.
+  // AC1: ticket-done.yml uses pull_request (not pull_request_target) and no bare `inputs.`.
   const ticketDone = readFileSync(join(root, '.github/workflows/ticket-done.yml'), 'utf8');
-  assert.match(ticketDone, /pull_request_target:/);
+  assert.match(ticketDone, /^\s*pull_request:/m);
+  assert.doesNotMatch(ticketDone, /pull_request_target:/);
   assert.match(ticketDone, /github\.event\.inputs\.pr\s*\|\|\s*github\.event\.pull_request\.number/);
   assert.doesNotMatch(ticketDone, /\$\{\{\s*inputs\./);
 
