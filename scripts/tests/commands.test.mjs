@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -2718,6 +2718,13 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
       writeFileSync(join(dir, 'SKILL.md'), readFileSync(join(root, '.agents/skills', cmd.name, 'SKILL.md')));
     }
   }
+  // (d) symlinked ancestor (.claude/skills -> external dir) must never delete external matching wrappers.
+  const externalSkills = mkdtempSync(join(tmpdir(), 'adw-external-skills-'));
+  t.after(() => rmSync(externalSkills, { recursive: true, force: true }));
+  mkdirSync(join(externalSkills, 'adw-health'), { recursive: true });
+  writeFileSync(join(externalSkills, 'adw-health/SKILL.md'), readFileSync(join(root, '.claude/skills/adw-health/SKILL.md')));
+  mkdirSync(join(syncRoot, '.claude'), { recursive: true });
+  symlinkSync(externalSkills, join(syncRoot, '.claude/skills'), process.platform === 'win32' ? 'junction' : 'dir');
   const syncRun = spawnSync(process.execPath, [join(scripts, 'sync.mjs'), syncRoot, '--universal'], {
     cwd: root,
     encoding: 'utf8',
@@ -2732,8 +2739,9 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
       assert.equal(existsSync(join(syncRoot, '.agents/skills', cmd.name)), false, `expected ${cmd.name} to be cleaned up`);
     }
   }
+  assert.equal(existsSync(join(externalSkills, 'adw-health/SKILL.md')), true, 'symlinked ancestor must not allow deleting external skill');
 
-  // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must run cleanly offline via ADW_TEST_SYNC_SOURCE.
+  // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must run cleanly offline and clean slash wrappers in --universal mode.
   const standaloneDir = mkdtempSync(join(tmpdir(), 'adw-sync-standalone-'));
   const standaloneTarget = mkdtempSync(join(tmpdir(), 'adw-sync-target-'));
   t.after(() => {
@@ -2742,14 +2750,17 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   });
   copyFileSync(join(scripts, 'sync.mjs'), join(standaloneDir, 'sync.mjs'));
   mkdirSync(join(standaloneTarget, 'scripts'), { recursive: true });
+  mkdirSync(join(standaloneTarget, '.agents/skills/adw-health'), { recursive: true });
+  writeFileSync(join(standaloneTarget, '.agents/skills/adw-health/SKILL.md'), readFileSync(join(root, '.agents/skills/adw-health/SKILL.md')));
   writeFileSync(join(standaloneTarget, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'STD', tracker: 'local' }), 'utf8');
-  const standaloneRun = spawnSync(process.execPath, [join(standaloneDir, 'sync.mjs'), standaloneTarget, '--remote', '--dry-run'], {
+  const standaloneRun = spawnSync(process.execPath, [join(standaloneDir, 'sync.mjs'), standaloneTarget, '--remote', '--universal'], {
     cwd: standaloneDir,
     encoding: 'utf8',
     env: { ...process.env, ADW_TEST_SYNC_SOURCE: root },
   });
   assert.equal(standaloneRun.status, 0, standaloneRun.stderr || standaloneRun.stdout);
   assert.doesNotMatch(`${standaloneRun.stdout}\n${standaloneRun.stderr}`, /ERR_MODULE_NOT_FOUND/);
+  assert.equal(existsSync(join(standaloneTarget, '.agents/skills/adw-health')), false, 'standalone --remote --universal must clean canonical slash wrappers');
 });
 
 test('roadmap lint accepts canonical v2 and maintenance state', (t) => {
