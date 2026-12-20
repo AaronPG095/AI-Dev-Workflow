@@ -2635,16 +2635,9 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
 test('stabilization regressions: ticket-done workflow expression, .adw ignore/exclude, and global slash-command linking', async (t) => {
   const { SLASH_COMMANDS } = await import('../lib/command-registry.mjs');
   const root = dirname(scripts);
+  const isCanonicalRepo = existsSync(join(root, 'scripts/install-global.mjs'));
 
-  // AC1: ticket-done.yml must not use bare `inputs.` inside a pull_request_target workflow.
-  const ticketDone = readFileSync(join(root, '.github/workflows/ticket-done.yml'), 'utf8');
-  assert.match(ticketDone, /pull_request_target:/);
-  assert.match(ticketDone, /github\.event\.inputs\.pr\s*\|\|\s*github\.event\.pull_request\.number/);
-  assert.doesNotMatch(ticketDone, /\$\{\{\s*inputs\./);
-
-  // AC2: .adw/ is ignored in .gitignore and excluded by review-ship.mjs untracked check (even without .gitignore).
-  const gitignore = readFileSync(join(root, '.gitignore'), 'utf8');
-  assert.match(gitignore, /^\.adw\/$/m);
+  // AC2 (portable): review-ship.mjs excludes untracked .adw/ even without .gitignore.
   const f = fixture(t, '# Demo\n\n- [x] AC1: ok verified: manual\n', [], { allowSelfReview: true, requireReviewProvenance: false });
   execFileSync('git', ['init', '-b', 'main'], { cwd: f.root, stdio: 'ignore' });
   execFileSync('git', ['config', 'user.name', 'Test'], { cwd: f.root, stdio: 'ignore' });
@@ -2661,6 +2654,19 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   );
   assert.equal(rev.status, 0, rev.stderr || rev.stdout);
   assert.doesNotMatch(`${rev.stdout}\n${rev.stderr}`, /review omits untracked files/);
+
+  // Canonical-only checks (files not distributed in downstream bundles).
+  if (!isCanonicalRepo) return;
+
+  // AC1: ticket-done.yml must not use bare `inputs.` inside a pull_request_target workflow.
+  const ticketDone = readFileSync(join(root, '.github/workflows/ticket-done.yml'), 'utf8');
+  assert.match(ticketDone, /pull_request_target:/);
+  assert.match(ticketDone, /github\.event\.inputs\.pr\s*\|\|\s*github\.event\.pull_request\.number/);
+  assert.doesNotMatch(ticketDone, /\$\{\{\s*inputs\./);
+
+  // AC2: canonical .gitignore ignores .adw/.
+  const gitignore = readFileSync(join(root, '.gitignore'), 'utf8');
+  assert.match(gitignore, /^\.adw\/$/m);
 
   // AC3: install-global.mjs links every SLASH_COMMANDS entry in an isolated home, preserves unmanaged dirs, and sync.mjs preserves extra user files.
   const fakeHome = mkdtempSync(join(tmpdir(), 'adw-home-'));

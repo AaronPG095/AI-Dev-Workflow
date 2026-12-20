@@ -533,7 +533,9 @@ node scripts/sync.mjs --all-known [--ensure-invariants] [--ensure-ignore]
 node scripts/sync.mjs --ensure-bridges
 
 # Or switch to Universal (`adw`) Mode (install once globally, remove per-repo vendored copies)
-node scripts/install-global.mjs [--check|--uninstall]
+node scripts/install-global.mjs [--check|--uninstall] [--skip-npm]
+# ADW_SKIP_NPM=1 also skips global npm link/unlink checks (useful in isolated tests).
+# Links core skills plus all `/adw-*` slash wrappers and skips unmanaged directories instead of deleting them.
 node scripts/sync.mjs --all-known --universal
 
 # Bootstrap a brand-new repository with starter config
