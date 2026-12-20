@@ -223,7 +223,7 @@ if (checkOnly) {
   console.log(`${dryRun ? '[dry-run] ' : '[LINKED] '}${codexHooksPath} (${HOOK_SPEC.length}/${HOOK_SPEC.length} events)`);
 }
 
-if (checkOnly && issues > 0) {
-  console.error(`Detected ${issues} global install issue(s). Run: node scripts/install-global.mjs`);
+if (issues > 0 && !uninstall) {
+  console.error(`Detected ${issues} global install issue(s).${checkOnly ? ' Run: node scripts/install-global.mjs' : ''}`);
   process.exit(1);
 }
