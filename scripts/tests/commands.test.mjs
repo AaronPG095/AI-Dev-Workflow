@@ -2613,12 +2613,12 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
   }
 
   const healthSkill = readFileSync(join(root, '.agents/skills/repo-health/SKILL.md'), 'utf8');
-  for (const term of ['RED', 'YELLOW', 'GREEN', 'No-New-Surface-Area', '--adversarial', '--save']) {
+  for (const term of ['RED', 'YELLOW', 'GREEN', 'No-New-Surface-Area', '--adversarial', '--save', 'Scope: full-repo', 'Working Tree:']) {
     assert.ok(healthSkill.includes(term), `repo-health missing ${term}`);
   }
 
   const eraSkill = readFileSync(join(root, '.agents/skills/era-architect/SKILL.md'), 'utf8');
-  for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop']) {
+  for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop', 'Scope: full-repo', 'clean']) {
     assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
   }
 
