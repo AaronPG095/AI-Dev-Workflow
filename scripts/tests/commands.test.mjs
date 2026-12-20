@@ -2691,38 +2691,64 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   assert.equal(uninstallOk.status, 0, uninstallOk.stderr || uninstallOk.stdout);
   assert.equal(existsSync(join(fakeHome, '.claude/skills/adw-health')), false);
 
+  // Every SLASH_COMMANDS wrapper must be registered in workflow-manifest.json for both skill trees.
+  const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
+  for (const cmd of SLASH_COMMANDS) {
+    assert.ok(manifest.copy.includes(`.agents/skills/${cmd.name}/SKILL.md`), `manifest missing .agents/skills/${cmd.name}/SKILL.md`);
+    assert.ok(manifest.copy.includes(`.claude/skills/${cmd.name}/SKILL.md`), `manifest missing .claude/skills/${cmd.name}/SKILL.md`);
+  }
+
   const syncRoot = mkdtempSync(join(tmpdir(), 'adw-sync-preserve-'));
   t.after(() => rmSync(syncRoot, { recursive: true, force: true }));
   mkdirSync(join(syncRoot, 'scripts'), { recursive: true });
-  mkdirSync(join(syncRoot, '.agents/skills/adw-health'), { recursive: true });
-  mkdirSync(join(syncRoot, '.agents/skills/adw-loop'), { recursive: true });
-  mkdirSync(join(syncRoot, '.agents/skills/adw-era'), { recursive: true });
   writeFileSync(join(syncRoot, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'TST', tracker: 'local' }), 'utf8');
-  // (a) canonical-only wrapper should be removed
-  writeFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), readFileSync(join(root, '.agents/skills/adw-health/SKILL.md')));
-  // (b) modified wrapper should be preserved
   const customContent = '# Custom user skill\n';
-  writeFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), customContent, 'utf8');
-  // (c) canonical SKILL.md with extra user file should be preserved
-  writeFileSync(join(syncRoot, '.agents/skills/adw-era/SKILL.md'), readFileSync(join(root, '.agents/skills/adw-era/SKILL.md')));
-  writeFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'user notes\n', 'utf8');
+  for (const cmd of SLASH_COMMANDS) {
+    const dir = join(syncRoot, '.agents/skills', cmd.name);
+    mkdirSync(dir, { recursive: true });
+    if (cmd.name === 'adw-loop') {
+      // (b) modified wrapper should be preserved
+      writeFileSync(join(dir, 'SKILL.md'), customContent, 'utf8');
+    } else if (cmd.name === 'adw-era') {
+      // (c) canonical SKILL.md with extra user file should be preserved
+      writeFileSync(join(dir, 'SKILL.md'), readFileSync(join(root, '.agents/skills', cmd.name, 'SKILL.md')));
+      writeFileSync(join(dir, 'notes.md'), 'user notes\n', 'utf8');
+    } else {
+      // (a) canonical-only wrapper should be removed
+      writeFileSync(join(dir, 'SKILL.md'), readFileSync(join(root, '.agents/skills', cmd.name, 'SKILL.md')));
+    }
+  }
   const syncRun = spawnSync(process.execPath, [join(scripts, 'sync.mjs'), syncRoot, '--universal'], {
     cwd: root,
     encoding: 'utf8',
   });
   assert.equal(syncRun.status, 0, syncRun.stderr || syncRun.stdout);
-  assert.equal(existsSync(join(syncRoot, '.agents/skills/adw-health')), false);
-  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), 'utf8'), customContent);
-  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'utf8'), 'user notes\n');
+  for (const cmd of SLASH_COMMANDS) {
+    if (cmd.name === 'adw-loop') {
+      assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), 'utf8'), customContent);
+    } else if (cmd.name === 'adw-era') {
+      assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'utf8'), 'user notes\n');
+    } else {
+      assert.equal(existsSync(join(syncRoot, '.agents/skills', cmd.name)), false, `expected ${cmd.name} to be cleaned up`);
+    }
+  }
 
-  // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must not fail on missing ./lib imports.
+  // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must run cleanly offline via ADW_TEST_SYNC_SOURCE.
   const standaloneDir = mkdtempSync(join(tmpdir(), 'adw-sync-standalone-'));
-  t.after(() => rmSync(standaloneDir, { recursive: true, force: true }));
+  const standaloneTarget = mkdtempSync(join(tmpdir(), 'adw-sync-target-'));
+  t.after(() => {
+    rmSync(standaloneDir, { recursive: true, force: true });
+    rmSync(standaloneTarget, { recursive: true, force: true });
+  });
   copyFileSync(join(scripts, 'sync.mjs'), join(standaloneDir, 'sync.mjs'));
-  const standaloneRun = spawnSync(process.execPath, [join(standaloneDir, 'sync.mjs'), '--remote', '--check', '--dry-run'], {
+  mkdirSync(join(standaloneTarget, 'scripts'), { recursive: true });
+  writeFileSync(join(standaloneTarget, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'STD', tracker: 'local' }), 'utf8');
+  const standaloneRun = spawnSync(process.execPath, [join(standaloneDir, 'sync.mjs'), standaloneTarget, '--remote', '--dry-run'], {
     cwd: standaloneDir,
     encoding: 'utf8',
+    env: { ...process.env, ADW_TEST_SYNC_SOURCE: root },
   });
+  assert.equal(standaloneRun.status, 0, standaloneRun.stderr || standaloneRun.stdout);
   assert.doesNotMatch(`${standaloneRun.stdout}\n${standaloneRun.stderr}`, /ERR_MODULE_NOT_FOUND/);
 });
 
