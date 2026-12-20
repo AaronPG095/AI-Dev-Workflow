@@ -16,7 +16,7 @@ export function checkDownstreamDrift({ changedFiles = [], manifestFiles = [] } =
 }
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
-  compactRoadmap,
+  compactRoadmap, lintRoadmap,
 } from '../roadmap-sync.mjs';
 import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
@@ -512,8 +512,15 @@ export function createReviewShip(deps, commands = {}) {
 
   async check() {
     const plan = onePlan();
+    if (!opts.noRoadmap && config.roadmap?.enforce !== false) {
+      const lint = lintRoadmap({ root: repoRoot, config });
+      for (const warning of lint.warnings) console.warn(`Roadmap warning: ${warning}`);
+      if (lint.errors.length) fail(`Roadmap lint failed:\n- ${lint.errors.join('\n- ')}`);
+    }
     const roadmap = checkRoadmapPlanSynced(repoRoot, plan.rel, parsePlanTypeFromMeta(plan.meta), {
       noRoadmap: opts.noRoadmap || config.roadmap?.enforce === false,
+      roadmapPath: config.versioning?.roadmapPath,
+      config,
     });
     if (!roadmap.ok) fail(roadmap.reason);
     const found = problems(plan);
@@ -813,7 +820,7 @@ export function createReviewShip(deps, commands = {}) {
       console.log(`Ticket set to Done: ${plan.meta.ticket}`);
     }
     const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
-    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'done');
+    syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'done', config);
     autoCaptureBugLesson(plan);
     const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
     const rmFull = join(repoRoot, rmRel);
@@ -879,11 +886,17 @@ export function createReviewShip(deps, commands = {}) {
       const inv = runInvariants(config, repoRoot, opts.head);
       if (!inv.passed) fail(`repository invariants failed:\n- ${inv.failures.join('\n- ')}`);
     };
-    const roadmapRel = 'docs/ROADMAP.md';
+    const roadmapRel = config.versioning?.roadmapPath || 'docs/ROADMAP.md';
     const roadmapAtHead = git(['show', `${opts.head}:${roadmapRel}`], { allowFail: true });
     const roadmapAtBase = git(['show', `${opts.base}:${roadmapRel}`], { allowFail: true });
     const roadmapPresentAtHead = Boolean(git(['ls-tree', opts.head, roadmapRel], { allowFail: true }));
+    const rootRoadmapPresentAtHead = Boolean(git(['ls-tree', opts.head, 'ROADMAP.md'], { allowFail: true }));
     const roadmapPresentAtBase = Boolean(git(['ls-tree', opts.base, roadmapRel], { allowFail: true }));
+    if (!opts.noRoadmap && config.roadmap?.enforce !== false && (roadmapPresentAtHead || rootRoadmapPresentAtHead || config.roadmap?.lint === 'strict')) {
+      const lint = lintRoadmap({ root: repoRoot, roadmapText: roadmapAtHead, roadmapPath: roadmapRel, rootRoadmapPresent: rootRoadmapPresentAtHead, config });
+      for (const warning of lint.warnings) console.warn(`Roadmap warning: ${warning}`);
+      if (lint.errors.length) fail(`Roadmap lint failed:\n- ${lint.errors.join('\n- ')}`);
+    }
     const isPlanPath = (file) => file.startsWith(`${config.plansDir}/`) &&
         file.endsWith('.plan.md') && !basename(file).startsWith('_') &&
         !file.startsWith(`${config.plansDir}/archive/`);
@@ -989,6 +1002,9 @@ export function createReviewShip(deps, commands = {}) {
         baseRoadmapText: roadmapAtBase,
         roadmapPresent: roadmapPresentAtHead,
         baseRoadmapPresent: roadmapPresentAtBase,
+        rootRoadmapPresent: rootRoadmapPresentAtHead,
+        roadmapPath: roadmapRel,
+        config,
       });
       if (!roadmap.ok) found.push(roadmap.reason);
       const ticket = plan.meta.ticket || '';

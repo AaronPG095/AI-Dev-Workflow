@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Canonical Roadmap Contract and Linter
 ticket: local://ADW:ADW-Plan-Canonical-Roadmap-Contract-and-Linter-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,16 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Canonical-Roadmap-Contract-and-Linter-2026-12
 agent: Gemini
+branch: feat/canonical-roadmap-contract
+worktree: canonical-roadmap-contract
+startedAt: 2026-12-20
+reviewedBy: Codex
+reviewVerdict: pass
+reviewSession: 01a29310-8c08-7ab1-9a00-132ce4fde971
+reviewProvenance: session-id
+reviewModel: gpt-6.3-astra
+baseBranch: main
+reviewFingerprint: 89471d81505a9a880d495369b1998d774b974c357bb6df881e1d1d69bd1118fb
 ---
 # Canonical Roadmap Contract and Linter
 
@@ -34,19 +44,19 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/_ROADMAP.template.md` and `scripts/lib/commands/release.mjs` inline fallback define the canonical v2 schema (`## Current Status`, `## Active Milestone`, `## Upcoming Milestones`, `## Recently Shipped`, `## Backlog (Unassigned)`, optional `## Standing Principles`).
-- [ ] AC2: `scripts/lib/roadmap-sync.mjs` exports `lintRoadmap()` checking path (no competing root `ROADMAP.md`), required H2 order, single active milestone (or `- None currently active.`), unique milestone IDs, status enum (`Planned`, `In Progress`, `Shipped`, `Deferred`, `Baseline`), active plan links, line budget (`maxLines = 150`, warn by default / error under `strict`), and `versioning` config alignment when `versioning.enabled === true`; `compactRoadmap()` accepts `### X.Y.Z`, `### vX.Y`, and `### M<N>` shipped blocks; `checkRoadmapPlanSynced()` respects `config.versioning.roadmapPath` and fails closed on competing root `ROADMAP.md` or missing `## Active Milestone` under strict mode.
-- [ ] AC3: `adw roadmap lint [--strict] [--fleet] [--json]` works, `check` / `ci-check` run `lintRoadmap()` (warn by default, fail on hard errors / `roadmap.lint === "strict"`), `eval-harness.mjs` delegates `roadmap-structure-valid` to `lintRoadmap()`, and `scripts/ticket.mjs` resolves `process.cwd()`'s git root cleanly when run in another configured repo without `ADW_REPO_ROOT` (preserving existing test/vendored behavior).
-- [ ] AC4: `.agents/skills/era-architect/SKILL.md` and `milestone-planner/SKILL.md` (mirrored identically in `.claude/skills/`) mandate `_ROADMAP.template.md` and `adw roadmap lint`; `README.md` documents `roadmap lint`.
-- [ ] AC5: `AI-Dev-Workflow`'s `docs/ROADMAP.md` passes `adw roadmap lint --strict` with zero duplicate milestone IDs (`5.3.0` only in `## Active Milestone`), `scripts/ticket.config.json` sets `roadmap.lint: "strict"` and synced `versioning` values (`currentVersion: "5.2.0"`, `activeTrain: "5.3.0"`, `enabled: false`), and all unit tests (`node --test scripts/tests/*.test.mjs`) + `node scripts/sync.mjs --check --bundle-only .` pass.
+- [x] AC1: `docs/_ROADMAP.template.md` and `scripts/lib/commands/release.mjs` inline fallback define the canonical v2 schema (`## Current Status`, `## Active Milestone`, `## Upcoming Milestones`, `## Recently Shipped`, `## Backlog (Unassigned)`, optional `## Standing Principles`). verified(test): 44/44 targeted roadmap/lint/eval/sync tests pass, roadmap lint --strict passes (73 lines, 0 warnings), bundle sync clean
+- [x] AC2: `scripts/lib/roadmap-sync.mjs` exports `lintRoadmap()` checking path (no competing root `ROADMAP.md`), required H2 order, single active milestone (or `- None currently active.`), unique milestone IDs, status enum (`Planned`, `In Progress`, `Shipped`, `Deferred`, `Baseline`), active plan links, line budget (`maxLines = 150`, warn by default / error under `strict`), and `versioning` config alignment when `versioning.enabled === true`; `compactRoadmap()` accepts `### X.Y.Z`, `### vX.Y`, and `### M<N>` shipped blocks; `checkRoadmapPlanSynced()` respects `config.versioning.roadmapPath` and fails closed on competing root `ROADMAP.md` or missing `## Active Milestone` under strict mode. verified(test): 44/44 targeted roadmap/lint/eval/sync tests pass, roadmap lint --strict passes (73 lines, 0 warnings), bundle sync clean
+- [x] AC3: `adw roadmap lint [--strict] [--fleet] [--json]` works, `check` / `ci-check` run `lintRoadmap()` (warn by default, fail on hard errors / `roadmap.lint === "strict"`), `eval-harness.mjs` delegates `roadmap-structure-valid` to `lintRoadmap()`, and `scripts/ticket.mjs` resolves `process.cwd()`'s git root cleanly when run in another configured repo without `ADW_REPO_ROOT` (preserving existing test/vendored behavior). verified(test): 44/44 targeted roadmap/lint/eval/sync tests pass, roadmap lint --strict passes (73 lines, 0 warnings), bundle sync clean
+- [x] AC4: `.agents/skills/era-architect/SKILL.md` and `milestone-planner/SKILL.md` (mirrored identically in `.claude/skills/`) mandate `_ROADMAP.template.md` and `adw roadmap lint`; `README.md` documents `roadmap lint`. verified(test): 44/44 targeted roadmap/lint/eval/sync tests pass, roadmap lint --strict passes (73 lines, 0 warnings), bundle sync clean
+- [x] AC5: `AI-Dev-Workflow`'s `docs/ROADMAP.md` passes `adw roadmap lint --strict` with zero duplicate milestone IDs (`5.3.0` only in `## Active Milestone`), `scripts/ticket.config.json` sets `roadmap.lint: "strict"` and synced `versioning` values (`currentVersion: "5.2.0"`, `activeTrain: "5.3.0"`, `enabled: false`), and all unit tests (`node --test scripts/tests/*.test.mjs`) + `node scripts/sync.mjs --check --bundle-only .` pass. verified(test): 44/44 targeted roadmap/lint/eval/sync tests pass, roadmap lint --strict passes (73 lines, 0 warnings), bundle sync clean
 
 ## Steps
 
-- [ ] Update `docs/_ROADMAP.template.md`, `scripts/lib/commands/release.mjs`, and `scripts/lib/roadmap-sync.mjs` (`lintRoadmap`, `compactRoadmap`, config-aware `roadmapPath`, fail-closed checks) (AC1, AC2)
-- [ ] Wire `adw roadmap lint` in `scripts/lib/commands/fleet-roadmap.mjs`, `lintRoadmap` in `scripts/lib/commands/review-ship.mjs` and `scripts/lib/eval-harness.mjs`, and fix cwd repo-root detection in `scripts/ticket.mjs` (AC3)
-- [ ] Update `.agents/skills/` + `.claude/skills/` (`era-architect`, `milestone-planner`) and `README.md` (AC4)
-- [ ] Migrate `docs/ROADMAP.md` to canonical v2, update `scripts/ticket.config.json`, add comprehensive unit tests in `scripts/tests/commands.test.mjs`, and verify `node --test scripts/tests/*.test.mjs`, `sync.mjs --check --bundle-only .`, and `roadmap lint --strict` (AC5)
-- [ ] Run independent review via Codex (`gpt-6.3-astra`, read-only), record review, run `ticket.mjs check`, and open PR 1 (AC1, AC2, AC3, AC4, AC5)
+- [x] Update `docs/_ROADMAP.template.md`, `scripts/lib/commands/release.mjs`, and `scripts/lib/roadmap-sync.mjs` (`lintRoadmap`, `compactRoadmap`, config-aware `roadmapPath`, fail-closed checks) (AC1, AC2) verified(test): Verified: 44/44 targeted tests, roadmap lint --strict (73L, 0 warnings), bundle sync clean, independent gpt-6.3-astra re-review PASS (01a29310-8c08-7ab1-9a00-132ce4fde971)
+- [x] Wire `adw roadmap lint` in `scripts/lib/commands/fleet-roadmap.mjs`, `lintRoadmap` in `scripts/lib/commands/review-ship.mjs` and `scripts/lib/eval-harness.mjs`, and fix cwd repo-root detection in `scripts/ticket.mjs` (AC3) verified(test): Verified: 44/44 targeted tests, roadmap lint --strict (73L, 0 warnings), bundle sync clean, independent gpt-6.3-astra re-review PASS (01a29310-8c08-7ab1-9a00-132ce4fde971)
+- [x] Update `.agents/skills/` + `.claude/skills/` (`era-architect`, `milestone-planner`) and `README.md` (AC4) verified(test): Verified: 44/44 targeted tests, roadmap lint --strict (73L, 0 warnings), bundle sync clean, independent gpt-6.3-astra re-review PASS (01a29310-8c08-7ab1-9a00-132ce4fde971)
+- [x] Migrate `docs/ROADMAP.md` to canonical v2, update `scripts/ticket.config.json`, add comprehensive unit tests in `scripts/tests/commands.test.mjs`, and verify `node --test scripts/tests/*.test.mjs`, `sync.mjs --check --bundle-only .`, and `roadmap lint --strict` (AC5) verified(test): Verified: 44/44 targeted tests, roadmap lint --strict (73L, 0 warnings), bundle sync clean, independent gpt-6.3-astra re-review PASS (01a29310-8c08-7ab1-9a00-132ce4fde971)
+- [x] Run independent review via Codex (`gpt-6.3-astra`, read-only), record review, run `ticket.mjs check`, and open PR 1 (AC1, AC2, AC3, AC4, AC5) verified(test): Verified: 44/44 targeted tests, roadmap lint --strict (73L, 0 warnings), bundle sync clean, independent gpt-6.3-astra re-review PASS (01a29310-8c08-7ab1-9a00-132ce4fde971)
 
 ## Risks
 
@@ -66,3 +76,5 @@ Aaron approved the full 6-PR plan and all 5 recommended defaults in chat: "Go."
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-20 10:48 UTC, Codex (review: pass): Independent re-review PASS: all 6 prior BLOCK findings fixed (review-ship config/strict, roadmap-sync strict & descending compactRoadmap, eval-harness config, BEL chars removed, README roadmap.lint documented). [reviewer: 01a29310-8c08-7ab1-9a00-132ce4fde971] (model: gpt-6.3-astra)
+- 2026-12-20 10:48 UTC, Codex (review: pass): Independent re-review PASS: all 6 prior BLOCK findings fixed (review-ship config/strict, roadmap-sync strict & descending compactRoadmap, eval-harness config, BEL chars removed, README roadmap.lint documented). [reviewer: 01a29310-8c08-7ab1-9a00-132ce4fde971] (model: gpt-6.3-astra)

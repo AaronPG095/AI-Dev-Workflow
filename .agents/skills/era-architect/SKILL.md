@@ -26,3 +26,7 @@ Present the Next-Era proposal with:
 - **Option A (Recommended):** Seed the full 10-phase roadmap in `docs/ROADMAP.md` and ship Era 1 Phase 1 immediately.
 - **Option B:** Write a standalone `docs/architecture/ADW-Blueprint-Next-Era.md` first.
 - **Option C:** Stress-test the architecture via `grill-me`.
+
+## Roadmap contract
+
+Follow `docs/_ROADMAP.template.md` for every roadmap edit. Before finalizing roadmap changes, run `adw roadmap lint --strict` and resolve all errors.

@@ -68,8 +68,8 @@
   },
   "versioning": {
     "enabled": false,
-    "currentVersion": "2.1.0",
-    "activeTrain": "2.2.0",
+    "currentVersion": "5.2.0",
+    "activeTrain": "5.3.0",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",
     "tagPrefix": "v",
@@ -115,5 +115,8 @@
     "noNewFilesUnder": [
       "scripts"
     ]
+  },
+  "roadmap": {
+    "lint": "strict"
   }
 }

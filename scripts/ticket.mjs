@@ -42,7 +42,7 @@ import {
   linkSync,
 } from 'node:fs';
 import { isUtf8 } from 'node:buffer';
-import { dirname, join, resolve, relative, basename } from 'node:path';
+import { dirname, join, resolve, relative, basename, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync, execSync, spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -106,6 +106,14 @@ const usesRepoConfig = !['init', 'codex-audit'].includes(command);
 function resolveRepoRoot() {
   if (!usesRepoConfig) return workflowRoot;
   if (process.env.ADW_REPO_ROOT) return resolve(process.env.ADW_REPO_ROOT);
+  let cwdTop = '';
+  try {
+    cwdTop = resolve(execFileSync('git', ['rev-parse', '--show-toplevel'], {
+      cwd: process.cwd(), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim());
+  } catch {}
+  const insideWorkflow = cwdTop === workflowRoot || cwdTop.startsWith(`${workflowRoot}${sep}`);
+  if (cwdTop && cwdTop !== workflowRoot && !insideWorkflow && existsSync(join(cwdTop, 'scripts', 'ticket.config.json'))) return cwdTop;
   if (process.env.ADW_GLOBAL === '1') {
     let candidate = process.cwd();
     try {
@@ -128,7 +136,7 @@ function resolveRepoRoot() {
 }
 const repoRoot = resolveRepoRoot();
 const configPath =
-  process.env.ADW_REPO_ROOT || process.env.ADW_GLOBAL === '1'
+  repoRoot !== workflowRoot
     ? join(repoRoot, 'scripts', 'ticket.config.json')
     : join(here, 'ticket.config.json');
 const config = usesRepoConfig ? JSON.parse(readFileSync(configPath, 'utf8')) : {};

@@ -323,14 +323,15 @@ node scripts/ticket.mjs review [--base <protected-branch>] --agent Codex [--mode
 node scripts/ticket.mjs review --agent Gemini --reviewer-id subagent-61f13605 --model gemini-4-neon-low --standards pass --spec pass --summary "Independent sub-agent dual-pass pass"
 
 # 5. Finish & Gatekeeper
-# Inspect the active roadmap milestone or sync the selected plan's checklist state
-node scripts/ticket.mjs roadmap [status|sync [<plan>] [--in-progress|--done]]
+# Inspect, lint, or sync roadmap state
+node scripts/ticket.mjs roadmap [status|lint [--strict] [--fleet] [--json]|sync [<plan>] [--in-progress|--done]]
 # Preview the dependency-ordered queue (default / --dry-run); --run executes its next ready plan in a worktree
 node scripts/ticket.mjs roadmap loop [--dry-run|--run] [--max <N>] [--until <phase-done|milestone-done|codex-quota>] [--json]
 # `--run` executes start → run → independent review → check → Ratchet Gate → merge for ready plans, up to `--max` (unbounded when omitted). The gate rejects a lower passing-test count or bundle-sync failure before PR/merge. It recomputes the queue after each merge and resumes from `.git/adw-loop-ledger.jsonl`, skipping plans already recorded as merged; rejected regressions are recorded as `ratchet-rejected`. `--dry-run` always stays read-only.
 # The merge stage requires an existing PR (linked on the plan or discoverable by branch); roadmap loop never creates or publishes a PR.
 # `start` and `merge` sync roadmap state automatically. `--no-roadmap` skips the check for one closeout;
-# set `"roadmap": { "enforce": false }` in scripts/ticket.config.json to disable check/CI enforcement.
+# set `"roadmap": { "enforce": false }` in scripts/ticket.config.json to disable check/CI enforcement,
+# or `"roadmap": { "lint": "strict" }` to fail check/CI on canonical v2 schema errors (missing headings, active plan links, or versioning drift).
 
 # Verify all checkboxes are closed, roadmap state is synced, invariants pass, and working tree hygiene is clean
 node scripts/ticket.mjs check [--strict] [--no-roadmap]

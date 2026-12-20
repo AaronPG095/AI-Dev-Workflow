@@ -1,6 +1,6 @@
 import { findCheckboxes } from '../markdown-plan.mjs';
 import {
-  syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases, compactRoadmap,
+  syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases, compactRoadmap, lintRoadmap,
 } from '../roadmap-sync.mjs';
 import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
@@ -574,9 +574,31 @@ export function createFleetRoadmap(deps, commands = {}) {
       else console.log(`Roadmap compact: compacted=${res.compacted}, archived=${res.archivedCount || 0} (${res.reason || 'ok'})`);
       return;
     }
+    if (subcommand === 'lint') {
+      const lintOne = (dir, cfg) => lintRoadmap({
+        root: dir, config: cfg,
+        strict: Boolean(opts.strict),
+        roadmapPath: cfg.versioning?.roadmapPath,
+      });
+      const results = opts.fleet
+        ? getKnownRepoDirs().map((dir) => ({ repo: basename(dir), ...lintOne(dir, readRepoConfig(dir)) }))
+        : [lintOne(repoRoot, config)];
+      const ok = results.every((result) => result.ok);
+      if (opts.json) console.log(JSON.stringify(opts.fleet ? { ok, results } : results[0], null, 2));
+      else for (const result of results) {
+        const label = result.repo ? `${result.repo}: ` : '';
+        console.log(`${label}${result.ok ? 'Roadmap lint passed' : 'Roadmap lint failed'} (${result.lineCount} lines, ${result.warnings.length} warning(s))`);
+        for (const item of result.errors) console.error(`  ERROR: ${item}`);
+        for (const item of result.warnings) console.warn(`  WARN: ${item}`);
+      }
+      if (!ok) process.exitCode = 1;
+      return;
+    }
     if (subcommand === 'status') {
       if (!existsSync(roadmapPath)) return console.log('Roadmap: docs/ROADMAP.md not found.');
       const roadmapText = readFileSync(roadmapPath, 'utf8');
+      const lint = lintRoadmap({ root: repoRoot, roadmapText, config });
+      if (lint.warnings.length) console.log(`Roadmap lint: ${lint.warnings.length} warning(s)`);
       const { milestone, phases } = parseActiveMilestonePhases(roadmapText);
       if (!milestone) return console.log('Roadmap: no ## Active Milestone section.');
       console.log(`Active Milestone: ${milestone}`);
@@ -720,13 +742,13 @@ export function createFleetRoadmap(deps, commands = {}) {
       if (!payload.ready.length && !blocked.length) console.log('No unchecked plans in the active phase.');
       return;
     }
-    if (subcommand !== 'sync') fail('usage: adw roadmap [status|sync [<plan>] [--in-progress|--done]]');
+    if (subcommand !== 'sync') fail('usage: adw roadmap [status|lint [--strict] [--fleet] [--json]|sync [<plan>] [--in-progress|--done]]');
     if (opts.inProgress === opts.done) fail('roadmap sync requires exactly one of --in-progress or --done');
     const planArg = opts.files[1];
     const plan = planArg ? readPlan(planArg) : resolveActivePlan();
     const state = opts.done ? 'done' : 'in-progress';
     const title = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
-    const result = syncRoadmapPlan(repoRoot, plan.rel, title, state);
+    const result = syncRoadmapPlan(repoRoot, plan.rel, title, state, config);
     console.log(result.changed
       ? `Roadmap synced (${state}): ${plan.rel}`
       : `Roadmap already synced (${state}): ${plan.rel}`);

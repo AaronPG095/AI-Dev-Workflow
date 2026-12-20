@@ -269,3 +269,7 @@ ADW owns which approved plan can advance, what evidence it needs and when to sto
 - Standardize Handoffs: `docs/plans/ADW-Plan-Standardize-Handoffs-2026-12.plan.md`
 - Auto Update README on Ship: `docs/plans/ADW-Plan-Auto-Update-README-on-Ship-2026-12.plan.md`
 - Adw Refresh: `docs/plans/ADW-Plan-Adw-Refresh-2026-12.plan.md`
+
+### 5.0.0 — Roadmap Compact
+- **Status:** Shipped
+- Added `compactRoadmap()` and `adw roadmap compact` ([PR #154](https://github.com/AaronPG095/AI-Dev-Workflow/pull/154)); `docs/plans/ADW-Plan-Roadmap-Compact-5-0-2026-12.plan.md`.
