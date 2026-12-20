@@ -377,6 +377,7 @@ async function sync() {
         '.agents/skills/recursive-improve',
         '.agents/skills/era-architect',
         '.agents/skills/portfolio-compass',
+        '.agents/skills/repo-health',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -387,6 +388,7 @@ async function sync() {
         '.claude/skills/recursive-improve',
         '.claude/skills/era-architect',
         '.claude/skills/portfolio-compass',
+        '.claude/skills/repo-health',
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {

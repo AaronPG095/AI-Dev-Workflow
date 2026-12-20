@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Repo Health Audit and Era Stabilization Gate
 ticket: local://ADW:ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12
 agent: Gemini
+branch: feat/repo-health-and-era-gate
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-20
 ---
 # Repo Health Audit and Era Stabilization Gate
 
@@ -38,10 +41,10 @@ None
 
 ## Steps
 
-- [ ] Create mirrored `repo-health` skill and `/adw-health` slash skill, and register `adw-health` in `scripts/lib/command-registry.mjs` (AC1, AC4)
-- [ ] Update mirrored `era-architect` and `recursive-improve` skills with health-first gating and stabilize-first priority (AC2, AC3)
-- [ ] Wire `scripts/workflow-manifest.json`, `scripts/install-global.mjs`, `scripts/sync.mjs`, `README.md`, and tests (AC4)
-- [ ] Verify with `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs lint`, and `node scripts/ticket.mjs hygiene` (AC1, AC2, AC3, AC4)
+- [x] Create mirrored `repo-health` skill and `/adw-health` slash skill, and register `adw-health` in `scripts/lib/command-registry.mjs` (AC1, AC4)
+- [x] Update mirrored `era-architect` and `recursive-improve` skills with health-first gating and stabilize-first priority (AC2, AC3)
+- [x] Wire `scripts/workflow-manifest.json`, `scripts/install-global.mjs`, `scripts/sync.mjs`, `README.md`, and tests (AC4)
+- [x] Verify with `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs lint`, and `node scripts/ticket.mjs hygiene` (AC1, AC2, AC3, AC4)
 - [ ] Run `pack --test`, obtain independent review (`allowSelfReview: false`), and pass `node scripts/ticket.mjs check` (AC4)
 
 ## Risks

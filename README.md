@@ -38,9 +38,9 @@ Scaffold plans with `node scripts/ticket.mjs new`, blueprints with `blueprint`, 
 
 ---
 
-## Ten Portable Skills
+## Eleven Portable Skills
 
-The ten skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, `era-architect`, and `portfolio-compass`.
+The eleven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, `era-architect`, `portfolio-compass`, and `repo-health`.
 
 ---
 
@@ -176,13 +176,13 @@ Use **Visual Decision Cards** for architecture or workflow proposals. Include a 
 
 The generated development process in `AGENTS.md` includes **HARD STOPS**. Keep code edits off `protectedBranches` and under an active plan unless the trivial `no-plan` exception applies. Use the CLI to update `.plan.md` checkboxes and obtain independent review.
 
-Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans (optionally grouped into `#### Phase N: <Name>` batch-execution units while keeping 1 PR per Plan). Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `recursive-improve` to run a read-only 5-stage audit at any scope (`slice`, `phase`, `milestone`, `initiative`) or an autonomous `loop` (`loop <N>`, `until codex-quota`, `for <duration>`, `until phase-done|milestone-done`).
+Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans (optionally grouped into `#### Phase N: <Name>` batch-execution units while keeping 1 PR per Plan). Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `repo-health` (`/adw-health`) for periodic read-only bug, bottleneck, and existing-capability audits (`RED` / `YELLOW` / `GREEN` verdict, optional `--deep`, `--adversarial`, `--save` to `docs/audits/health-<YYYY-MM-DD>.md`) with a strict no-new-surface-area rule. `era-architect` (`/adw-era`) requires a fresh `repo-health` gate (same `HEAD` or ≤7 days with no code changes), hard-stops external research on `RED`, and locks Era 2+ expansion behind a `GREEN` re-audit gate on `YELLOW`. Use `recursive-improve` to run a read-only 5-stage audit at any scope (`slice`, `phase`, `milestone`, `initiative`) — prioritizing `P0`/`P1` health findings ahead of milestone features — or an autonomous `loop` (`loop <N>`, `until codex-quota`, `for <duration>`, `until phase-done|milestone-done`).
 
 ## Repository Structure
 
 ```text
 AI-Dev-Workflow/
-├── .agents/skills/               # Seven portable workflow skills
+├── .agents/skills/               # Eleven portable workflow skills
 ├── .claude/skills/               # Mirrored skills for Claude Code
 ├── .github/
 │   ├── workflows/                # CI, plan gates, reusable gates, ticket close-out

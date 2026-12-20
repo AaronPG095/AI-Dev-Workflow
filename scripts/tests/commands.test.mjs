@@ -2598,3 +2598,31 @@ test('Milestone 5.2: hygiene.mjs artifactPatterns and isArtifact match disallowe
   assert.equal(isArtifact('debug.log', patterns), true);
   assert.equal(isArtifact('scripts/ticket.mjs', patterns), false);
 });
+
+test('repo-health and adw-health are registered, mirrored, and wired into era-architect and recursive-improve', async () => {
+  const { SLASH_COMMANDS } = await import('../lib/command-registry.mjs');
+  const root = dirname(scripts);
+  const entry = SLASH_COMMANDS.find((cmd) => cmd.name === 'adw-health');
+  assert.ok(entry, 'Expected adw-health in SLASH_COMMANDS');
+  assert.match(entry.instruction, /repo-health/);
+
+  for (const rel of ['repo-health/SKILL.md', 'adw-health/SKILL.md', 'era-architect/SKILL.md', 'recursive-improve/SKILL.md']) {
+    const a = readFileSync(join(root, '.agents/skills', rel));
+    const c = readFileSync(join(root, '.claude/skills', rel));
+    assert.deepEqual(a, c, `${rel} must be byte-identical across .agents and .claude`);
+  }
+
+  const healthSkill = readFileSync(join(root, '.agents/skills/repo-health/SKILL.md'), 'utf8');
+  for (const term of ['RED', 'YELLOW', 'GREEN', 'No-New-Surface-Area', '--adversarial', '--save']) {
+    assert.ok(healthSkill.includes(term), `repo-health missing ${term}`);
+  }
+
+  const eraSkill = readFileSync(join(root, '.agents/skills/era-architect/SKILL.md'), 'utf8');
+  for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop']) {
+    assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
+  }
+
+  const improveSkill = readFileSync(join(root, '.agents/skills/recursive-improve/SKILL.md'), 'utf8');
+  assert.match(improveSkill, /Stabilize-First Priority Rule/i);
+  assert.match(improveSkill, /repo-health/);
+});
