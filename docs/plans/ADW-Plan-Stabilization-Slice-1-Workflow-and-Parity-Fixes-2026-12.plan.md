@@ -14,6 +14,22 @@ agent: Gemini
 branch: fix/stabilization-p0-p1-core
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-20
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: adaf2016b2cab1936c45ac8c6b1907625624520c
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: warn
+reviewModel: gpt-6.3-astra
+reviewSession: 01a29383-7ce1-7cb3-98e7-410f83fdcb58
+reviewProvenance: codex-exec
+baseBranch: main
+reviewFingerprint: 5a79298ee91a26b565b43f2dc749f69abb006f57b17dc673a5a24b0f73dcf3eb
 ---
 # Stabilization Slice 1 Workflow and Parity Fixes
 
@@ -58,7 +74,7 @@ Static workflow expression check in `scripts/tests/commands.test.mjs` plus tight
 - [x] Link all `SLASH_COMMANDS` in `scripts/install-global.mjs` and clean them in `scripts/sync.mjs` (AC3)
 - [x] Add regression tests for AC1-AC4 in `scripts/tests/commands.test.mjs` (AC1, AC2, AC3, AC4)
 - [x] Verify with full test suite, `lint`, `hygiene`, `roadmap lint --strict`, and `roadmap sync --done` (AC4)
-- [ ] Run independent `review --codex`, pass `check` and `ci-check`, open PR, pass CI, merge, and update global links (AC1, AC2, AC3, AC4)
+- [x] Run independent `review --codex`, pass `check` and `ci-check`, open PR, pass CI, merge, and update global links (AC1, AC2, AC3, AC4)
 
 ## Risks
 
@@ -78,3 +94,11 @@ Static workflow expression check in `scripts/tests/commands.test.mjs` plus tight
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-20 12:19 UTC, Codex (review: block): The expanded cleanup risks deleting user-owned skills, and regression coverage does not fully establish AC2–AC4. (model: gpt-6.3-astra)
+- 2026-12-20 12:25 UTC, Codex (review: block): AC3 still permits deletion of user-owned files and lacks behavioral verification of global installation and managed cleanup. (model: gpt-6.3-astra)
+- 2026-12-20 12:30 UTC, Codex (review: block): The new regression test breaks downstream test portability because it requires files absent from the distributed workflow bundle. Isolate canonical-only assertions and document the new installer options. (model: gpt-6.3-astra)
+- 2026-12-20 12:34 UTC, Codex (review: block): AC3 introduces a fresh-install regression affecting both supported bootstrap installers. (model: gpt-6.3-astra)
+- 2026-12-20 12:40 UTC, Codex (review: block): AC3 remains incomplete because universal cleanup skips two registered wrappers. The standalone bootstrap regression test also needs deterministic verification. (model: gpt-6.3-astra)
+- 2026-12-20 12:44 UTC, Codex (review: block): AC3 still permits deletion outside the target repository through symlinked parents and skips slash-wrapper cleanup in standalone universal mode. (model: gpt-6.3-astra)
+- 2026-12-20 12:49 UTC, Codex (review: block): Universal cleanup still risks deleting external core skills through symlinked parents. Extend the existing protection and regression coverage to all managed skills. (model: gpt-6.3-astra)
+- 2026-12-20 12:53 UTC, Codex (review: warn): All four acceptance criteria are substantially covered. Global installation can still report success when unmanaged directories prevent required skills from linking. [reviewer: 01a29383-7ce1-7cb3-98e7-410f83fdcb58] (model: gpt-6.3-astra)
