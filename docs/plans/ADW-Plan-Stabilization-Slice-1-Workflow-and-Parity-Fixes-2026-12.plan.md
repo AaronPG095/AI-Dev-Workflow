@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-20
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: adaf2016b2cab1936c45ac8c6b1907625624520c
+reviewRevision: b7949bdc7817edad541f36456b54229f369938be
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -26,10 +26,10 @@ reviewObservedSource: codex-exec
 reviewedBy: Codex
 reviewVerdict: warn
 reviewModel: gpt-6.3-astra
-reviewSession: 01a29383-7ce1-7cb3-98e7-410f83fdcb58
+reviewSession: 01a29387-6b46-7e11-9ab8-9e1c79ecc315
 reviewProvenance: codex-exec
 baseBranch: main
-reviewFingerprint: 5a79298ee91a26b565b43f2dc749f69abb006f57b17dc673a5a24b0f73dcf3eb
+reviewFingerprint: 9a829121536a0920e41d71414e83d69a1895e7d2778800ddba6bb496f31cc15c
 ---
 # Stabilization Slice 1 Workflow and Parity Fixes
 
@@ -102,3 +102,4 @@ Static workflow expression check in `scripts/tests/commands.test.mjs` plus tight
 - 2026-12-20 12:44 UTC, Codex (review: block): AC3 still permits deletion outside the target repository through symlinked parents and skips slash-wrapper cleanup in standalone universal mode. (model: gpt-6.3-astra)
 - 2026-12-20 12:49 UTC, Codex (review: block): Universal cleanup still risks deleting external core skills through symlinked parents. Extend the existing protection and regression coverage to all managed skills. (model: gpt-6.3-astra)
 - 2026-12-20 12:53 UTC, Codex (review: warn): All four acceptance criteria are substantially covered. Global installation can still report success when unmanaged directories prevent required skills from linking. [reviewer: 01a29383-7ce1-7cb3-98e7-410f83fdcb58] (model: gpt-6.3-astra)
+- 2026-12-20 12:58 UTC, Codex (review: warn): All four acceptance criteria are substantially covered. Global installation still reports success when unmanaged directories prevent required skills from linking. [reviewer: 01a29387-6b46-7e11-9ab8-9e1c79ecc315] (model: gpt-6.3-astra)
