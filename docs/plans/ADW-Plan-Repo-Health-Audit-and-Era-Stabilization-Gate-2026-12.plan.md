@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Repo Health Audit and Era Stabilization Gate
 ticket: local://ADW:ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewObservedModel: null
 reviewObservedReasoning: null
 reviewObservedStatus: unavailable
 reviewObservedSource: codex-exec
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/162
 ---
 # Repo Health Audit and Era Stabilization Gate
 
