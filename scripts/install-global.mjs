@@ -14,6 +14,7 @@ const args = new Set(process.argv.slice(2));
 const checkOnly = args.has('--check');
 const uninstall = args.has('--uninstall');
 const dryRun = args.has('--dry-run');
+const skipNpm = args.has('--skip-npm') || process.env.ADW_SKIP_NPM === '1';
 
 const WORKFLOW_SKILLS = [
   'dev-workflow',
@@ -52,7 +53,9 @@ function runNpm(npmArgs) {
 let issues = 0;
 
 // 1. Global binaries
-if (checkOnly) {
+if (skipNpm) {
+  // Skipped in isolated test environments (--skip-npm / ADW_SKIP_NPM=1)
+} else if (checkOnly) {
   for (const bin of ['adw', 'adw-mcp']) {
     const candidates = process.platform === 'win32' ? [bin, `${bin}.cmd`] : [bin];
     let foundPath = '';

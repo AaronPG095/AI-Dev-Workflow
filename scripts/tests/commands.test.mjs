@@ -2662,31 +2662,52 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   assert.equal(rev.status, 0, rev.stderr || rev.stdout);
   assert.doesNotMatch(`${rev.stdout}\n${rev.stderr}`, /review omits untracked files/);
 
-  // AC3: install-global.mjs links every SLASH_COMMANDS entry and preserves unmanaged directories; sync.mjs preserves unmanaged slash dirs.
-  const installGlobal = readFileSync(join(scripts, 'install-global.mjs'), 'utf8');
-  assert.match(installGlobal, /import\s*\{\s*SLASH_COMMANDS\s*\}\s*from\s*'\.\/lib\/command-registry\.mjs'/);
-  assert.match(installGlobal, /is not a managed link/);
-  const dryRun = spawnSync(process.execPath, [join(scripts, 'install-global.mjs'), '--dry-run'], {
-    cwd: root,
-    encoding: 'utf8',
-  });
-  assert.equal(dryRun.status, 0, dryRun.stderr || dryRun.stdout);
+  // AC3: install-global.mjs links every SLASH_COMMANDS entry in an isolated home, preserves unmanaged dirs, and sync.mjs preserves extra user files.
+  const fakeHome = mkdtempSync(join(tmpdir(), 'adw-home-'));
+  t.after(() => rmSync(fakeHome, { recursive: true, force: true }));
+  const isolatedEnv = { ...process.env, HOME: fakeHome, USERPROFILE: fakeHome, ADW_SKIP_NPM: '1' };
+  const unmanagedFile = join(fakeHome, '.claude/skills/adw-help/custom.txt');
+  mkdirSync(dirname(unmanagedFile), { recursive: true });
+  writeFileSync(unmanagedFile, 'keep me\n', 'utf8');
+  const firstInstall = spawnSync(process.execPath, [join(scripts, 'install-global.mjs')], { cwd: root, encoding: 'utf8', env: isolatedEnv });
+  assert.match(`${firstInstall.stdout}\n${firstInstall.stderr}`, /\[SKIP\].*adw-help.*not a managed link/);
+  assert.equal(readFileSync(unmanagedFile, 'utf8'), 'keep me\n');
+  rmSync(dirname(unmanagedFile), { recursive: true, force: true });
+
+  const installOk = spawnSync(process.execPath, [join(scripts, 'install-global.mjs')], { cwd: root, encoding: 'utf8', env: isolatedEnv });
+  assert.equal(installOk.status, 0, installOk.stderr || installOk.stdout);
+  const checkOk = spawnSync(process.execPath, [join(scripts, 'install-global.mjs'), '--check'], { cwd: root, encoding: 'utf8', env: isolatedEnv });
+  assert.equal(checkOk.status, 0, checkOk.stderr || checkOk.stdout);
   for (const cmd of SLASH_COMMANDS) {
-    assert.ok(dryRun.stdout.includes(cmd.name), `install-global.mjs --dry-run missing ${cmd.name}`);
+    assert.match(checkOk.stdout, new RegExp(`\\[OK\\].*\\\\${cmd.name}|\\[OK\\].*/${cmd.name}`));
   }
+  const uninstallOk = spawnSync(process.execPath, [join(scripts, 'install-global.mjs'), '--uninstall'], { cwd: root, encoding: 'utf8', env: isolatedEnv });
+  assert.equal(uninstallOk.status, 0, uninstallOk.stderr || uninstallOk.stdout);
+  assert.equal(existsSync(join(fakeHome, '.claude/skills/adw-health')), false);
+
   const syncRoot = mkdtempSync(join(tmpdir(), 'adw-sync-preserve-'));
   t.after(() => rmSync(syncRoot, { recursive: true, force: true }));
   mkdirSync(join(syncRoot, 'scripts'), { recursive: true });
   mkdirSync(join(syncRoot, '.agents/skills/adw-health'), { recursive: true });
+  mkdirSync(join(syncRoot, '.agents/skills/adw-loop'), { recursive: true });
+  mkdirSync(join(syncRoot, '.agents/skills/adw-era'), { recursive: true });
   writeFileSync(join(syncRoot, 'scripts/ticket.config.json'), JSON.stringify({ prefix: 'TST', tracker: 'local' }), 'utf8');
+  // (a) canonical-only wrapper should be removed
+  writeFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), readFileSync(join(root, '.agents/skills/adw-health/SKILL.md')));
+  // (b) modified wrapper should be preserved
   const customContent = '# Custom user skill\n';
-  writeFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), customContent, 'utf8');
+  writeFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), customContent, 'utf8');
+  // (c) canonical SKILL.md with extra user file should be preserved
+  writeFileSync(join(syncRoot, '.agents/skills/adw-era/SKILL.md'), readFileSync(join(root, '.agents/skills/adw-era/SKILL.md')));
+  writeFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'user notes\n', 'utf8');
   const syncRun = spawnSync(process.execPath, [join(scripts, 'sync.mjs'), syncRoot, '--universal'], {
     cwd: root,
     encoding: 'utf8',
   });
   assert.equal(syncRun.status, 0, syncRun.stderr || syncRun.stdout);
-  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-health/SKILL.md'), 'utf8'), customContent);
+  assert.equal(existsSync(join(syncRoot, '.agents/skills/adw-health')), false);
+  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), 'utf8'), customContent);
+  assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'utf8'), 'user notes\n');
 });
 
 test('roadmap lint accepts canonical v2 and maintenance state', (t) => {

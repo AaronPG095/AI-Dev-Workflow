@@ -398,6 +398,10 @@ async function sync() {
           if (!files.has(rel) || !entry?.isFile() || readNorm(full) !== norm(files.get(rel))) continue;
         }
         if (/^\.(agents|claude)\/skills\/adw-/.test(rel)) {
+          const dirEntry = lstatSync(full, { throwIfNoEntry: false });
+          if (!dirEntry?.isDirectory()) continue;
+          const dirEntries = readdirSync(full);
+          if (dirEntries.length !== 1 || dirEntries[0] !== 'SKILL.md') continue;
           const skillRel = `${rel}/SKILL.md`;
           const skillFull = join(repo, skillRel);
           const entry = lstatSync(skillFull, { throwIfNoEntry: false });
