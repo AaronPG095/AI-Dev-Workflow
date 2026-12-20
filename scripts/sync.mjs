@@ -12,7 +12,6 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, lstatSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SLASH_COMMANDS } from './lib/command-registry.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workflowRoot = resolve(here, '..');
@@ -359,6 +358,9 @@ async function sync() {
       const vendoredTests = hasTestDirectory
         ? manifest.copy.filter((path) => /^scripts\/tests\/[^/]+$/.test(path))
         : [];
+      const slashCommands = existsSync(join(here, 'lib', 'command-registry.mjs'))
+        ? (await import('./lib/command-registry.mjs')).SLASH_COMMANDS
+        : [];
       for (const rel of [
         'scripts/adw.mjs',
         'scripts/ticket.mjs',
@@ -390,7 +392,7 @@ async function sync() {
         '.claude/skills/era-architect',
         '.claude/skills/portfolio-compass',
         '.claude/skills/repo-health',
-        ...SLASH_COMMANDS.flatMap((s) => [`.agents/skills/${s.name}`, `.claude/skills/${s.name}`]),
+        ...slashCommands.flatMap((s) => [`.agents/skills/${s.name}`, `.claude/skills/${s.name}`]),
       ]) {
         const full = join(repo, rel);
         if (rel === 'scripts/adw.mjs' || rel.startsWith('scripts/tests/')) {

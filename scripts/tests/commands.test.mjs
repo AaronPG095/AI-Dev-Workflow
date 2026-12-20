@@ -2714,6 +2714,16 @@ test('stabilization regressions: ticket-done workflow expression, .adw ignore/ex
   assert.equal(existsSync(join(syncRoot, '.agents/skills/adw-health')), false);
   assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-loop/SKILL.md'), 'utf8'), customContent);
   assert.equal(readFileSync(join(syncRoot, '.agents/skills/adw-era/notes.md'), 'utf8'), 'user notes\n');
+
+  // Standalone bootstrap: sync.mjs copied alone (like install.sh / install.ps1) must not fail on missing ./lib imports.
+  const standaloneDir = mkdtempSync(join(tmpdir(), 'adw-sync-standalone-'));
+  t.after(() => rmSync(standaloneDir, { recursive: true, force: true }));
+  copyFileSync(join(scripts, 'sync.mjs'), join(standaloneDir, 'sync.mjs'));
+  const standaloneRun = spawnSync(process.execPath, [join(standaloneDir, 'sync.mjs'), '--remote', '--check', '--dry-run'], {
+    cwd: standaloneDir,
+    encoding: 'utf8',
+  });
+  assert.doesNotMatch(`${standaloneRun.stdout}\n${standaloneRun.stderr}`, /ERR_MODULE_NOT_FOUND/);
 });
 
 test('roadmap lint accepts canonical v2 and maintenance state', (t) => {
