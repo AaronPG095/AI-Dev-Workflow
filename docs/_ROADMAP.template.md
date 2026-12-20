@@ -1,47 +1,40 @@
 # <PREFIX> Product & Release Roadmap
 
-Canonical milestone roadmap. Each subversion (`0.8`, `0.9`, `1.0`, …) is a milestone with a checklist linked to `docs/plans/*.plan.md` or `docs/architecture/*.md`.
+## Current Status
 
-> **When to use this file:** New products, work spanning ≥ 2 milestones/subversions, or release prioritization. Single-PR work uses a `Plan` only; multi-PR work within one milestone uses a `Blueprint`.
-
----
-
-## Shipped Milestones
-
-### <CURRENT_VERSION>
-- **Status:** Shipped
-- [x] Baseline production release
-
----
+- **Latest shipped:** <CURRENT_VERSION>
+- **Active milestone:** <ACTIVE_TRAIN>
 
 ## Active Milestone
 
-### <ACTIVE_TRAIN>
+### <ACTIVE_TRAIN> — <Milestone Title>
 - **Status:** In Progress
-- **Goal:** <1-sentence outcome for this milestone>
+- **Goal:** <1-sentence outcome>
+- **Done when:** <observable completion condition>
+- **Depends on:** <milestone or None>
+- **Repositories:** <repositories, when cross-repo>
 
-#### Phase 1: <Optional Batch Name> (approve & execute 2–4 related PRs in one go; keep 1 PR per Plan)
-- [ ] <Capability / deliverable 1> — `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md`
-- [ ] <Capability / deliverable 2> — `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md`
-- [ ] Milestone verification & release closeout (`node scripts/ticket.mjs release closeout <ACTIVE_TRAIN>`)
-
----
+#### Phase 1: <Optional Batch Name>
+- [ ] <Deliverable> — `docs/plans/<PREFIX>-Plan-<Topic>-<YYYY-MM>.plan.md`
+- [ ] Release closeout (`node scripts/ticket.mjs release closeout <ACTIVE_TRAIN>`)
 
 ## Upcoming Milestones
 
-### <NEXT_MINOR>
+### <NEXT_MINOR> — <Milestone Title>
 - **Status:** Planned
 - **Goal:** <1-sentence outcome>
-- [ ] <Planned capability 1>
-- [ ] <Planned capability 2>
+- **Depends on:** <milestone or None>
+- **Done when:** <observable completion condition>
 
-### <FUTURE_MINOR>
-- **Status:** Planned
-- **Goal:** <1-sentence outcome>
-- [ ] <Planned capability 1>
+## Recently Shipped
 
----
+### <CURRENT_VERSION> — <Milestone Title>
+- **Status:** Shipped
 
 ## Backlog (Unassigned)
 
 - [ ] <Candidate idea awaiting milestone assignment>
+
+## Standing Principles
+
+- <Stable policy or ownership rule>

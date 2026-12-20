@@ -3,6 +3,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { KNOWN_COMMANDS, SLASH_COMMANDS } from './command-registry.mjs';
 import { buildThinOrchestratorDispatch } from './codex-routing.mjs';
+import { lintRoadmap } from './roadmap-sync.mjs';
 
 const DEFAULT_KNOWN_COMMANDS = KNOWN_COMMANDS;
 
@@ -222,16 +223,13 @@ export const GOLDEN_TASKS = [
   {
     name: 'roadmap-structure-valid',
     description: 'docs/ROADMAP.md exists and contains milestone headings',
-    run: ({ rootDir }) => {
-      const roadmapPath = path.join(rootDir, 'docs', 'ROADMAP.md');
-      if (!fs.existsSync(roadmapPath)) {
-        return { pass: false, detail: 'Missing docs/ROADMAP.md' };
+    run: ({ rootDir, config = {} }) => {
+      const rmPath = path.join(rootDir, config.versioning?.roadmapPath || 'docs/ROADMAP.md');
+      if (!fs.existsSync(rmPath)) {
+        return { pass: false, detail: `Missing ${config.versioning?.roadmapPath || 'docs/ROADMAP.md'}` };
       }
-      const content = fs.readFileSync(roadmapPath, 'utf8');
-      if (!content.includes('## Active Milestone') && !content.includes('## Completed Milestones')) {
-        return { pass: false, detail: 'ROADMAP.md missing milestone sections' };
-      }
-      return { pass: true, detail: 'ROADMAP.md structure valid' };
+      const lint = lintRoadmap({ root: rootDir, config });
+      return { pass: lint.ok, detail: [...lint.errors, ...lint.warnings].join('; ') || 'ROADMAP.md structure valid' };
     },
   },
   {
@@ -313,9 +311,14 @@ export const GOLDEN_TASKS = [
  */
 export function runTaskEvals({ rootDir, taskName } = {}) {
   const tasks = taskName ? GOLDEN_TASKS.filter((t) => t.name === taskName) : GOLDEN_TASKS;
+  let config = {};
+  const configPath = path.join(rootDir, 'scripts', 'ticket.config.json');
+  if (fs.existsSync(configPath)) {
+    try { config = JSON.parse(fs.readFileSync(configPath, 'utf8')); } catch {}
+  }
   const results = tasks.map((task) => {
     try {
-      const res = task.run({ rootDir });
+      const res = task.run({ rootDir, config });
       return {
         task: task.name,
         description: task.description,
