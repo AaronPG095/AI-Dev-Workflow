@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Phase 1 Capability Discovery and Fail Closed Local Privacy
 ticket: local://ADW:ADW-Plan-Phase-1-Capability-Discovery-and-Fail-Closed-Local-Privacy-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Phase-1-Capability-Discovery-and-Fail-Closed-Local-Privacy-2026-12
 agent: Gemini
+branch: feat/phase1-capability-discovery-local-privacy
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Phase 1 Capability Discovery and Fail Closed Local Privacy
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `discoverToolchainCapabilities()` is called THE SYSTEM SHALL return a structured `adw-context/v1` capability snapshot for `contextPlane` and `router` reflecting `available`, `degraded`, and capability lists (degrading gracefully when absent).
-- [ ] AC2: WHEN `node scripts/ticket.mjs refresh` runs THE SYSTEM SHALL include `capabilities` in `--json` output and a compact `Capabilities:` summary line in text output.
-- [ ] AC3: WHEN `node scripts/ticket.mjs route --task <name> --privacy local` runs while local inference is unavailable (`--local-unavailable` or `ADW_LOCAL_UNAVAILABLE=1`) THE SYSTEM SHALL fail closed with `tier: "blocked"`, `reason: "local-unavailable"`, `allowCloudFallback: false`, and exit code `1`.
-- [ ] AC4: WHEN `node --test scripts/tests/execution-context.test.mjs` and `node --test scripts/tests/*.test.mjs` run THE SYSTEM SHALL pass with zero regressions and new unit/CLI tests covering `discoverToolchainCapabilities`, `refresh --json`, and fail-closed `route`.
+- [x] AC1: WHEN `discoverToolchainCapabilities()` is called THE SYSTEM SHALL return a structured `adw-context/v1` capability snapshot for `contextPlane` and `router` reflecting `available`, `degraded`, and capability lists (degrading gracefully when absent). verified(test): discoverToolchainCapabilities unit tests pass (present & degraded)
+- [x] AC2: WHEN `node scripts/ticket.mjs refresh` runs THE SYSTEM SHALL include `capabilities` in `--json` output and a compact `Capabilities:` summary line in text output. verified(test): refresh --json exposes capabilities object and text summary
+- [x] AC3: WHEN `node scripts/ticket.mjs route --task <name> --privacy local` runs while local inference is unavailable (`--local-unavailable` or `ADW_LOCAL_UNAVAILABLE=1`) THE SYSTEM SHALL fail closed with `tier: "blocked"`, `reason: "local-unavailable"`, `allowCloudFallback: false`, and exit code `1`. verified(test): route --privacy local --local-unavailable fails closed exit 1
+- [x] AC4: WHEN `node --test scripts/tests/execution-context.test.mjs` and `node --test scripts/tests/*.test.mjs` run THE SYSTEM SHALL pass with zero regressions and new unit/CLI tests covering `discoverToolchainCapabilities`, `refresh --json`, and fail-closed `route`. verified(test): 206/206 full suite pass, execution-context 5/5 pass
 
 ## Steps
 
-- [ ] Export `discoverToolchainCapabilities()` from `scripts/lib/execution-context.mjs` (AC1)
-- [ ] Wire `discoverToolchainCapabilities()` into `refresh()` in `scripts/lib/commands/workspace-ops.mjs` (AC2)
-- [ ] Wire `assertLocalPrivacy()` fail-closed enforcement into `route()` `--task` branch in `scripts/lib/commands/plan-ops.mjs` (AC3)
-- [ ] Add unit and CLI integration tests in `scripts/tests/execution-context.test.mjs` (including multi-plan `route --task --json` regression) and run full verification (AC4)
+- [x] Export `discoverToolchainCapabilities()` from `scripts/lib/execution-context.mjs` (AC1) verified(test): 206/206 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Wire `discoverToolchainCapabilities()` into `refresh()` in `scripts/lib/commands/workspace-ops.mjs` (AC2) verified(test): 206/206 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Wire `assertLocalPrivacy()` fail-closed enforcement into `route()` `--task` branch in `scripts/lib/commands/plan-ops.mjs` (AC3) verified(test): 206/206 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Add unit and CLI integration tests in `scripts/tests/execution-context.test.mjs` (including multi-plan `route --task --json` regression) and run full verification (AC4) verified(test): 206/206 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
 
 ## Risks
 

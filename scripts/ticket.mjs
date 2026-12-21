@@ -276,6 +276,7 @@ const BOOLEAN_FLAGS = new Set([
   '--spawn',
   '--no-verify',
   '--no-review',
+  '--local-unavailable',
   '--check',
   '--prune',
   '--lessons',

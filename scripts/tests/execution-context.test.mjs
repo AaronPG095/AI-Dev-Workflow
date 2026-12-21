@@ -11,6 +11,7 @@ import {
   validateExecutionContext,
   assertLocalPrivacy,
   discoverSiblingTools,
+  discoverToolchainCapabilities,
 } from '../lib/execution-context.mjs';
 
 test('buildExecutionContext and validateExecutionContext handle valid and invalid payloads', () => {
@@ -145,4 +146,63 @@ test('start, resume, and route emit validated adw-context/v1 executionContext', 
   const routeTextRes = runCli(['route', '--client', 'codex', '--role', 'reviewer', '--text']);
   assert.equal(routeTextRes.status, 0, routeTextRes.stderr || routeTextRes.stdout);
   assert.match(routeTextRes.stdout.trim(), /^-m \S+$/);
+});
+
+test('discoverToolchainCapabilities degrades gracefully and route fails closed when local is unavailable', (t) => {
+  const scriptsDir = dirname(dirname(fileURLToPath(import.meta.url)));
+  const ticketMjs = join(scriptsDir, 'ticket.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-caps-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  const adwDir = join(root, 'AI-Dev-Workflow');
+  mkdirSync(join(adwDir, 'scripts'), { recursive: true });
+  mkdirSync(join(adwDir, 'docs/plans'), { recursive: true });
+  writeFileSync(join(adwDir, 'scripts/ticket.config.json'), JSON.stringify({
+    prefix: 'TST',
+    tracker: 'local',
+    roadmap: { enforce: false },
+  }), 'utf8');
+  writeFileSync(join(adwDir, 'docs/plans/TST-Plan-One.plan.md'), '---\ntitle: Plan - Feature: One\nstatus: draft\n---\n# One\n', 'utf8');
+  writeFileSync(join(adwDir, 'docs/plans/TST-Plan-Two.plan.md'), '---\ntitle: Plan - Feature: Two\nstatus: draft\n---\n# Two\n', 'utf8');
+
+  const degraded = discoverToolchainCapabilities({ repoRoot: adwDir });
+  assert.equal(degraded.schema_version, EXECUTION_CONTEXT_SCHEMA);
+  assert.equal(degraded.contextPlane.available, false);
+  assert.equal(degraded.contextPlane.degraded, true);
+  assert.deepEqual(degraded.contextPlane.capabilities, []);
+  assert.equal(degraded.router.available, false);
+  assert.equal(degraded.router.degraded, true);
+  assert.equal(degraded.router.localAvailable, false);
+
+  mkdirSync(join(root, 'Local-LLM-Router-Proxy'));
+  mkdirSync(join(root, 'Context-Gatekeeper-MCP'));
+  const present = discoverToolchainCapabilities({
+    repoRoot: adwDir,
+    gitFn: () => 'main',
+  });
+  assert.equal(present.contextPlane.available, true);
+  assert.equal(present.contextPlane.degraded, false);
+  assert.ok(present.contextPlane.capabilities.includes('repo_map'));
+  assert.equal(present.router.available, true);
+  assert.equal(present.router.localAvailable, true);
+  assert.ok(present.router.capabilities.includes('offload_llm'));
+
+  const env = { ...process.env, ADW_REPO_ROOT: adwDir, ADW_GLOBAL: '1' };
+  const refreshRes = spawnSync(process.execPath, [ticketMjs, 'refresh', '--json'], { cwd: adwDir, encoding: 'utf8', env });
+  assert.equal(refreshRes.status, 0, refreshRes.stderr || refreshRes.stdout);
+  const refreshJson = JSON.parse(refreshRes.stdout);
+  assert.equal(refreshJson.capabilities.contextPlane.available, true);
+  assert.equal(refreshJson.capabilities.router.available, true);
+
+  const blockedRes = spawnSync(
+    process.execPath,
+    [ticketMjs, 'route', '--task', 'commit_msg', '--privacy', 'local', '--local-unavailable', '--json'],
+    { cwd: adwDir, encoding: 'utf8', env },
+  );
+  assert.equal(blockedRes.status, 1, blockedRes.stderr || blockedRes.stdout);
+  const blockedJson = JSON.parse(blockedRes.stdout);
+  assert.equal(blockedJson.tier, 'blocked');
+  assert.equal(blockedJson.reason, 'local-unavailable');
+  assert.equal(blockedJson.allowCloudFallback, false);
+  assert.equal(validateExecutionContext(blockedJson.executionContext).ok, true);
 });
