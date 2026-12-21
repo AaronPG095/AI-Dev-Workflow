@@ -19,9 +19,9 @@
 
 ---
 
-## 2. Codex Adversarial Second Opinion Prompt (`gpt-6.3-astra`, Read-Only)
+## 2. Codex Adversarial Second Opinion Prompt (Read-Only)
 
-Run via `codex_exec` (`model: "gpt-6.3-astra"`, `reasoning_effort: "medium"`, `sandbox: "read-only"`) or stdin-piped `codex exec`:
+Resolve model and reasoning via `node scripts/ticket.mjs route --client codex --role reviewer`, then run via `codex_exec` (`sandbox: "read-only"`) or stdin-piped `codex exec`:
 
 > Review the attached `fleet-snapshot.mjs` JSON, external market signals, and proposed portfolio tiers.
 > 1. Compare against prior `portfolioAdrs`—which previous predictions held or failed?

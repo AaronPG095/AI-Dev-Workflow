@@ -219,7 +219,7 @@ AI-Dev-Workflow/
 ```sh
 adw codex-audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]
 adw audit [--apply --profile <lean|restore>] [--dedupe-skills] [--json]
-adw loop [N|quota codex]
+adw loop [N|quota [codex]]
 adw improve
 ```
 
@@ -326,9 +326,9 @@ node scripts/ticket.mjs review --agent Gemini --reviewer-id subagent-61f13605 --
 # Inspect, lint, or sync roadmap state
 node scripts/ticket.mjs roadmap [status|lint [--strict] [--fleet] [--json]|sync [<plan>] [--in-progress|--done]]
 # Preview the dependency-ordered queue (default / --dry-run); --run executes its next ready plan in a worktree
-node scripts/ticket.mjs roadmap loop [--dry-run|--run] [--max <N>] [--until <phase-done|milestone-done|codex-quota>] [--json]
-# `--run` executes start → run → independent review → check → Ratchet Gate → merge for ready plans, up to `--max` (unbounded when omitted). Requires `agentic.runnerCmd` in `scripts/ticket.config.json` (or `--cmd`); when unset, run interactively with `recursive-improve` / `dev-workflow`. The gate rejects a lower passing-test count or bundle-sync failure before PR/merge. It recomputes the queue after each merge and resumes from `.git/adw-loop-ledger.jsonl`, skipping plans already recorded as merged; rejected regressions are recorded as `ratchet-rejected`. `--dry-run` always stays read-only.
-# The merge stage requires an existing PR (linked on the plan or discoverable by branch); roadmap loop never creates or publishes a PR.
+node scripts/ticket.mjs roadmap loop [--dry-run|--run] [--max <N>] [--until <phase-done|milestone-done|quota|codex-quota>] [--json]
+# `--run` executes start → run → independent review → check → Ratchet Gate → pr → merge for ready plans, up to `--max` (unbounded when omitted). Requires `agentic.runnerCmd` in `scripts/ticket.config.json` (or `--cmd`); when unset, run in-session with Antigravity/Claude/Codex orchestrator or `recursive-improve`. The gate rejects a lower passing-test count or bundle-sync failure before PR/merge. It recomputes the queue after each merge and resumes from `.git/adw-loop-ledger.jsonl`, skipping plans already recorded as merged; rejected regressions are recorded as `ratchet-rejected`. `--dry-run` always stays read-only.
+# `pr` links or discovers the PR; `roadmap loop` invokes `ticket.mjs pr` and `ticket.mjs merge` in sequence (`scripts/lib/roadmap-loop.mjs`).
 # `start` and `merge` sync roadmap state automatically. `--no-roadmap` skips the check for one closeout;
 # set `"roadmap": { "enforce": false }` in scripts/ticket.config.json to disable check/CI enforcement,
 # or `"roadmap": { "lint": "strict" }` to fail check/CI on canonical v2 schema errors (missing headings, active plan links, or versioning drift).

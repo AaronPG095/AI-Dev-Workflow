@@ -616,7 +616,7 @@ export function createFleetRoadmap(deps, commands = {}) {
       if (!existsSync(roadmapPath)) fail('roadmap loop requires docs/ROADMAP.md');
       const hasUntil = Object.hasOwn(opts, 'until');
       const until = hasUntil ? opts.until : 'phase-done';
-      const allowedUntil = ['phase-done', 'milestone-done', 'codex-quota'];
+      const allowedUntil = ['phase-done', 'milestone-done', 'quota', 'codex-quota'];
       if (!allowedUntil.includes(until)) fail(`unknown --until value: ${until} (expected ${allowedUntil.join('|')})`);
       const hasMax = Object.hasOwn(opts, 'max');
       const max = hasMax ? Number(opts.max) : null;

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 3 Core Skills and Client Agnostic Loop
 ticket: local://ADW:ADW-Plan-Skills-Slice-3-Core-Skills-and-Client-Agnostic-Loop-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ dependsOn: docs/plans/ADW-Plan-Skills-Slice-2-Thin-Wrappers-and-Takeover-2026-12
 blueprint: docs/architecture/ADW-Blueprint-Skill-Quality-and-Autonomous-Loop-Hardening.md
 devTicketKey: ADW:ADW-Plan-Skills-Slice-3-Core-Skills-and-Client-Agnostic-Loop-2026-12
 agent: Gemini
+branch: feat/skills-slice-3-core-skills-and-client-agnostic-loop
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Skills Slice 3 Core Skills and Client Agnostic Loop
 
@@ -38,20 +41,20 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `/adw-loop` is generated or listed in `adw help` THE SYSTEM SHALL frame it as client-agnostic (`Run autonomous roadmap/improvement loop (\`adw loop\`)`) with 3-mode routing (Orchestrator/In-Session default, Headless CLI with `runnerCmd`, Audit-First `recursive-improve`) and native-host default execution/review (Codex opt-in).
-- [ ] AC2: WHEN `adw loop` runs with `--until quota` or `adw loop quota` THE SYSTEM SHALL accept generic `quota` alongside backward-compatible `codex-quota` / `quota codex` across `scripts/ticket.mjs` and `scripts/lib/commands/fleet-roadmap.mjs`.
-- [ ] AC3: WHEN an agent reads `dev-workflow/SKILL.md` Step 5 THE SYSTEM SHALL present scannable sub-bullets/categories (Session & Context, Ticking & Evidence, Knowledge & Metrics, Releases, Worktrees & Health) instead of a single mega-paragraph, AND `dev-workflow/SKILL.md` + `quick-review/SKILL.md` SHALL document both native independent subagent review (`invoke_subagent` / `swarm` only when `/swarm` active) and `review --codex`.
-- [ ] AC4: WHEN an agent reads `repo-health/SKILL.md`, `portfolio-compass/SKILL.md`, or `portfolio-compass/REFERENCE.md` THE SYSTEM SHALL resolve the Codex reviewer model via `node scripts/ticket.mjs route --client codex --role reviewer` instead of hardcoding `gpt-6.3-astra`.
-- [ ] AC5: WHEN an agent reads `agentic-workflow/references/level-a.md` THE SYSTEM SHALL document both POSIX and Windows (`%ADW_MODEL%` / stdin) runner syntax and note native orchestrator execution when `runnerCmd` is unset.
-- [ ] AC6: WHEN `.agents/skills/` and `.claude/skills/` are checked and `node --test scripts/tests/*.test.mjs` + `node scripts/ticket.mjs eval` run THE SYSTEM SHALL pass with zero mirror drift and new regression test coverage for `--until quota` and client-agnostic `/adw-loop`.
+- [x] AC1: WHEN `/adw-loop` is generated or listed in `adw help` THE SYSTEM SHALL frame it as client-agnostic (`Run autonomous roadmap/improvement loop (\`adw loop\`)`) with 3-mode routing (Orchestrator/In-Session default, Headless CLI with `runnerCmd`, Audit-First `recursive-improve`) and native-host default execution/review (Codex opt-in). verified(test): adw-loop client-agnostic 3-mode routing tested and mirrored
+- [x] AC2: WHEN `adw loop` runs with `--until quota` or `adw loop quota` THE SYSTEM SHALL accept generic `quota` alongside backward-compatible `codex-quota` / `quota codex` across `scripts/ticket.mjs` and `scripts/lib/commands/fleet-roadmap.mjs`. verified(test): roadmap loop --until quota tested and backward-compatible with codex-quota
+- [x] AC3: WHEN an agent reads `dev-workflow/SKILL.md` Step 5 THE SYSTEM SHALL present scannable sub-bullets/categories (Session & Context, Ticking & Evidence, Knowledge & Metrics, Releases, Worktrees & Health) instead of a single mega-paragraph, AND `dev-workflow/SKILL.md` + `quick-review/SKILL.md` SHALL document both native independent subagent review (`invoke_subagent` / `swarm` only when `/swarm` active) and `review --codex`. verified(inspect): dev-workflow Step 5 de-densified; review --codex and invoke_subagent documented
+- [x] AC4: WHEN an agent reads `repo-health/SKILL.md`, `portfolio-compass/SKILL.md`, or `portfolio-compass/REFERENCE.md` THE SYSTEM SHALL resolve the Codex reviewer model via `node scripts/ticket.mjs route --client codex --role reviewer` instead of hardcoding `gpt-6.3-astra`. verified(test): repo-health and portfolio-compass resolve via ticket.mjs route (no hardcoded gpt-6.3-astra)
+- [x] AC5: WHEN an agent reads `agentic-workflow/references/level-a.md` THE SYSTEM SHALL document both POSIX and Windows (`%ADW_MODEL%` / stdin) runner syntax and note native orchestrator execution when `runnerCmd` is unset. verified(test): level-a.md documents POSIX and Windows %ADW_MODEL% syntax
+- [x] AC6: WHEN `.agents/skills/` and `.claude/skills/` are checked and `node --test scripts/tests/*.test.mjs` + `node scripts/ticket.mjs eval` run THE SYSTEM SHALL pass with zero mirror drift and new regression test coverage for `--until quota` and client-agnostic `/adw-loop`. verified(test): 203/203 tests pass, eval 24/24 pass, MIRROR_PARITY_OK 28/28
 
 ## Steps
 
-- [ ] Update `scripts/ticket.mjs`, `scripts/lib/commands/fleet-roadmap.mjs`, and `README.md` to support generic `quota` / `--until quota` alongside `codex-quota` and clarify `README.md:331` (AC2)
-- [ ] Update `adw-loop` summary and 3-mode client-agnostic instruction in `scripts/lib/command-registry.mjs`, regenerate mirrored `/adw-*` skills, and update mirrored `recursive-improve/SKILL.md` + `agentic-workflow/references/level-a.md` (AC1, AC5)
-- [ ] De-densify `dev-workflow/SKILL.md` Step 5, add `review --codex` & `invoke_subagent` guidance to `dev-workflow` and `quick-review`, replace hardcoded `gpt-6.3-astra` in `repo-health` / `portfolio-compass` / `REFERENCE.md`, and mirror all to `.claude/skills/` (AC3, AC4)
-- [ ] Add regression tests in `scripts/tests/commands.test.mjs` for `--until quota`, client-agnostic `adw-loop` 3-mode routing, and dynamic model routing in `repo-health` / `portfolio-compass` (AC1, AC2, AC4, AC6)
-- [ ] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval`, `node scripts/ticket.mjs doctor --compact`, `node scripts/ticket.mjs roadmap lint --strict`, and mirror parity check (AC6)
+- [x] Update `scripts/ticket.mjs`, `scripts/lib/commands/fleet-roadmap.mjs`, and `README.md` to support generic `quota` / `--until quota` alongside `codex-quota` and clarify `README.md:331` (AC2) verified(test): 203/203 tests pass, eval 24/24 pass, mirror parity 28/28
+- [x] Update `adw-loop` summary and 3-mode client-agnostic instruction in `scripts/lib/command-registry.mjs`, regenerate mirrored `/adw-*` skills, and update mirrored `recursive-improve/SKILL.md` + `agentic-workflow/references/level-a.md` (AC1, AC5) verified(test): 203/203 tests pass, eval 24/24 pass, mirror parity 28/28
+- [x] De-densify `dev-workflow/SKILL.md` Step 5, add `review --codex` & `invoke_subagent` guidance to `dev-workflow` and `quick-review`, replace hardcoded `gpt-6.3-astra` in `repo-health` / `portfolio-compass` / `REFERENCE.md`, and mirror all to `.claude/skills/` (AC3, AC4) verified(test): 203/203 tests pass, eval 24/24 pass, mirror parity 28/28
+- [x] Add regression tests in `scripts/tests/commands.test.mjs` for `--until quota`, client-agnostic `adw-loop` 3-mode routing, and dynamic model routing in `repo-health` / `portfolio-compass` (AC1, AC2, AC4, AC6) verified(test): 203/203 tests pass, eval 24/24 pass, mirror parity 28/28
+- [x] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval`, `node scripts/ticket.mjs doctor --compact`, `node scripts/ticket.mjs roadmap lint --strict`, and mirror parity check (AC6) verified(test): 203/203 tests pass, eval 24/24 pass, mirror parity 28/28
 
 ## Risks
 

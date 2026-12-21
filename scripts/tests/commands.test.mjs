@@ -2929,3 +2929,61 @@ test('generateSlashSkills enriches adw-audit, adw-eval, adw-stats, adw-takeover,
     }
   }
 });
+
+test('Slice 3: adw loop accepts client-agnostic quota stop condition alongside codex-quota', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'loop-quota-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs/plans'), { recursive: true });
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  writeFileSync(join(root, 'scripts/ticket.config.json'), JSON.stringify({
+    prefix: 'TST',
+    tracker: 'local',
+    roadmap: { enforce: true },
+  }), 'utf8');
+  writeFileSync(join(root, 'docs/ROADMAP.md'), [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** 1.1.0',
+    '## Active Milestone',
+    '### 1.1.0 — Active',
+    '- **Status:** In Progress',
+    '- **Goal:** Goal',
+    '- **Done when:** Done',
+    '#### Phase 1: Test',
+    '- [ ] Item — `docs/plans/TST-Plan-A.plan.md`',
+    '## Upcoming Milestones',
+    '## Recently Shipped',
+    '## Backlog (Unassigned)',
+  ].join('\n'), 'utf8');
+  const res = spawnSync(process.execPath, [join(scripts, 'ticket.mjs'), 'roadmap', 'loop', '--dry-run', '--until', 'quota', '--json'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ADW_REPO_ROOT: root, ADW_GLOBAL: '1' },
+  });
+  assert.equal(res.status, 0, res.stderr || res.stdout);
+  const parsed = JSON.parse(res.stdout);
+  assert.equal(parsed.stop.until, 'quota');
+});
+
+test('Slice 3: client-agnostic adw-loop 3-mode routing and dynamic reviewer routing in core skills', () => {
+  const root = dirname(scripts);
+  const adwLoop = readFileSync(join(root, '.agents/skills/adw-loop/SKILL.md'), 'utf8');
+  assert.match(adwLoop, /Run autonomous roadmap\/improvement loop/);
+  for (const needle of ['Orchestrator / In-Session Mode', 'Headless CLI Mode', 'Audit-First Mode', '--until phase-done|milestone-done|quota|codex-quota', 'research']) {
+    assert.ok(adwLoop.includes(needle), `adw-loop missing "${needle}"`);
+  }
+  const repoHealth = readFileSync(join(root, '.agents/skills/repo-health/SKILL.md'), 'utf8');
+  const compass = readFileSync(join(root, '.agents/skills/portfolio-compass/SKILL.md'), 'utf8');
+  const compassRef = readFileSync(join(root, '.agents/skills/portfolio-compass/REFERENCE.md'), 'utf8');
+  for (const [name, content] of [['repo-health', repoHealth], ['portfolio-compass', compass], ['portfolio-compass/REFERENCE', compassRef]]) {
+    assert.ok(!content.includes('gpt-6.3-astra'), `${name} must not hardcode gpt-6.3-astra`);
+    assert.ok(content.includes('ticket.mjs route --client codex --role reviewer'), `${name} must use ticket.mjs route`);
+  }
+  const quickReview = readFileSync(join(root, '.agents/skills/quick-review/SKILL.md'), 'utf8');
+  const devWorkflow = readFileSync(join(root, '.agents/skills/dev-workflow/SKILL.md'), 'utf8');
+  assert.ok(quickReview.includes('review --codex'));
+  assert.ok(devWorkflow.includes('review --codex'));
+  assert.ok(devWorkflow.includes('invoke_subagent'));
+  const levelA = readFileSync(join(root, '.agents/skills/agentic-workflow/references/level-a.md'), 'utf8');
+  assert.ok(levelA.includes('%ADW_MODEL%'));
+});
