@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 2 Thin Wrappers and Takeover
 ticket: local://ADW:ADW-Plan-Skills-Slice-2-Thin-Wrappers-and-Takeover-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ dependsOn: docs/plans/archive/2026-12/ADW-Plan-Skills-Slice-1-ADW-Loop-Playbook-
 blueprint: docs/architecture/ADW-Blueprint-Skill-Quality-and-Autonomous-Loop-Hardening.md
 devTicketKey: ADW:ADW-Plan-Skills-Slice-2-Thin-Wrappers-and-Takeover-2026-12
 agent: Gemini
+branch: feat/skills-slice-2-thin-wrappers-and-takeover
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Skills Slice 2 Thin Wrappers and Takeover
 
@@ -33,17 +36,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `generateSlashSkills()` runs THE SYSTEM SHALL emit enriched, mirrored playbooks for `adw-audit`, `adw-eval`, `adw-stats`, `adw-takeover`, and `adw-improve` documenting their real CLI flags, approval boundaries, and follow-up actions while preserving `$ARGUMENTS`.
-- [ ] AC2: WHEN an agent reads `takeover/SKILL.md` THE SYSTEM SHALL document handling dirty working trees, competing/multiple active plans, linked worktrees, and choosing `prime` vs `resume`.
-- [ ] AC3: WHEN `.agents/skills/` and `.claude/skills/` are compared THE SYSTEM SHALL have zero mirror drift across all 28+ skill files.
-- [ ] AC4: WHEN `node --test scripts/tests/*.test.mjs` and `node scripts/ticket.mjs eval` run THE SYSTEM SHALL pass with zero regressions and new test coverage for the enriched slash wrappers.
+- [x] AC1: WHEN `generateSlashSkills()` runs THE SYSTEM SHALL emit enriched, mirrored playbooks for `adw-audit`, `adw-eval`, `adw-stats`, `adw-takeover`, and `adw-improve` documenting their real CLI flags, approval boundaries, and follow-up actions while preserving `$ARGUMENTS`. verified(test): 5 enriched wrappers mirrored and tested
+- [x] AC2: WHEN an agent reads `takeover/SKILL.md` THE SYSTEM SHALL document handling dirty working trees, competing/multiple active plans, linked worktrees, and choosing `prime` vs `resume`. verified(inspect): takeover SKILL.md covers dirty trees, competing plans, worktrees, resume/prime
+- [x] AC3: WHEN `.agents/skills/` and `.claude/skills/` are compared THE SYSTEM SHALL have zero mirror drift across all 28+ skill files. verified(cmd): MIRROR_PARITY_OK 28/28 files
+- [x] AC4: WHEN `node --test scripts/tests/*.test.mjs` and `node scripts/ticket.mjs eval` run THE SYSTEM SHALL pass with zero regressions and new test coverage for the enriched slash wrappers. verified(test): commands.test.mjs 93/93 pass, adw eval 24/24 pass
 
 ## Steps
 
-- [ ] Enrich `adw-audit`, `adw-eval`, `adw-stats`, `adw-takeover`, and `adw-improve` in `scripts/lib/command-registry.mjs` and regenerate mirrored `.agents/skills/` and `.claude/skills/` files (AC1, AC3)
-- [ ] Expand `.agents/skills/takeover/SKILL.md` and mirror identically to `.claude/skills/takeover/SKILL.md` covering dirty trees, competing plans, worktrees, and `resume` vs `prime` (AC2, AC3)
-- [ ] Add regression tests in `scripts/tests/commands.test.mjs` verifying all five enriched slash wrappers are mirrored and preserve `$ARGUMENTS` and their documented flags/boundaries (AC1, AC4)
-- [ ] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval`, `node scripts/ticket.mjs doctor --compact`, `node scripts/ticket.mjs roadmap lint --strict`, and mirror parity check (AC3, AC4)
+- [x] Enrich `adw-audit`, `adw-eval`, `adw-stats`, `adw-takeover`, and `adw-improve` in `scripts/lib/command-registry.mjs` and regenerate mirrored `.agents/skills/` and `.claude/skills/` files (AC1, AC3) verified(test): commands.test.mjs 93/93 pass, eval 24/24 pass, mirror parity 28/28
+- [x] Expand `.agents/skills/takeover/SKILL.md` and mirror identically to `.claude/skills/takeover/SKILL.md` covering dirty trees, competing plans, worktrees, and `resume` vs `prime` (AC2, AC3) verified(test): commands.test.mjs 93/93 pass, eval 24/24 pass, mirror parity 28/28
+- [x] Add regression tests in `scripts/tests/commands.test.mjs` verifying all five enriched slash wrappers are mirrored and preserve `$ARGUMENTS` and their documented flags/boundaries (AC1, AC4) verified(test): commands.test.mjs 93/93 pass, eval 24/24 pass, mirror parity 28/28
+- [x] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval`, `node scripts/ticket.mjs doctor --compact`, `node scripts/ticket.mjs roadmap lint --strict`, and mirror parity check (AC3, AC4) verified(test): commands.test.mjs 93/93 pass, eval 24/24 pass, mirror parity 28/28
 
 ## Risks
 

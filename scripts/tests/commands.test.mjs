@@ -2908,3 +2908,24 @@ test('ticket.mjs run without runnerCmd emits actionable fallback error', (t) => 
     assert.ok(out.includes(needle), `expected error output to include "${needle}", got: ${out}`);
   }
 });
+
+test('generateSlashSkills enriches adw-audit, adw-eval, adw-stats, adw-takeover, and adw-improve', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'slash-enriched-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  generateSlashSkills({ rootDir: root });
+  const expectations = {
+    'adw-audit': ['$ARGUMENTS', '--apply', '--dedupe-skills', 'explicit user OK'],
+    'adw-eval': ['$ARGUMENTS', '--lint', '--tasks', '--strict'],
+    'adw-stats': ['$ARGUMENTS', '--fleet', '--codex', '--all-overlaps'],
+    'adw-takeover': ['$ARGUMENTS', 'takeover', 'resume', 'prime'],
+    'adw-improve': ['$ARGUMENTS', 'recursive-improve', 'ignores scope/loop tokens'],
+  };
+  for (const [name, needles] of Object.entries(expectations)) {
+    const agent = readFileSync(join(root, '.agents/skills', name, 'SKILL.md'), 'utf8');
+    const claude = readFileSync(join(root, '.claude/skills', name, 'SKILL.md'), 'utf8');
+    assert.equal(agent, claude, `${name} should be mirrored identically`);
+    for (const needle of needles) {
+      assert.ok(agent.includes(needle), `expected ${name} SKILL.md to include "${needle}"`);
+    }
+  }
+});
