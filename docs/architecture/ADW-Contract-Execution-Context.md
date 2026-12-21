@@ -31,11 +31,17 @@ Versioned, optional execution metadata shared between **AI-Dev-Workflow (ADW)**,
 
 ## Capability Discovery and Graceful Degradation
 
-- ADW discovers sibling repositories (`Local-LLM-Router-Proxy` / `local-llm-router`, `Context-Gatekeeper-MCP` / `context-plane`) via `discoverSiblingTools()` in `scripts/lib/execution-context.mjs`, honoring `config.toolchain.siblings` overrides.
-- If ContextPlane or Local LLM Router is absent, ADW degrades gracefully to local Git and deterministic CLI checks without blocking core workflow commands.
+- ADW discovers sibling repositories (`Local-LLM-Router-Proxy` / `local-llm-router`, `Context-Gatekeeper-MCP` / `context-plane`) via `discoverSiblingTools()` and structured capabilities via `discoverToolchainCapabilities()` in `scripts/lib/execution-context.mjs`, honoring `config.toolchain.siblings` overrides.
+- `adw refresh` surfaces the `capabilities` snapshot in `--json` and a compact `Capabilities:` summary line in text output.
+- If ContextPlane or Local LLM Router is absent, ADW degrades gracefully (`degraded: true`, empty capability list) to local Git and deterministic CLI checks without blocking core workflow commands.
 
 ## Fail-Closed Local Privacy
 
 - When `privacy === "local"`, requests **must** execute locally.
-- If local inference is unavailable (`localAvailable === false`), `assertLocalPrivacy()` returns `{ ok: false, reason: "local-unavailable", allowCloudFallback: false }`.
-- Cloud fallback is never permitted for `privacy: "local"` tasks.
+- If local inference is unavailable (`localAvailable === false`, `--local-unavailable`, or `ADW_LOCAL_UNAVAILABLE=1`), `assertLocalPrivacy()` returns `{ ok: false, reason: "local-unavailable", allowCloudFallback: false }`.
+- `adw route --task <name> --privacy local` fails closed with `tier: "blocked"` and exit code `1`. Cloud fallback is never permitted for `privacy: "local"` tasks.
+
+## Consumer Contract Fixtures
+
+- Shared canonical fixtures live at `scripts/tests/fixtures/adw-context-v1.fixtures.json` and cover valid/invalid `adw-context/v1` payloads, fail-closed local privacy cases, and sibling path detection (canonical uppercase, lowercase fallbacks, and `config.toolchain.siblings` overrides).
+- Verified by `node --test scripts/tests/execution-context.test.mjs`.
