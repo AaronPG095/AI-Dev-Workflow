@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
 ticket: local://ADW:ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: e85b3f67-2ced-41bd-9487-1410107f5514
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 17f6a9c2f60f26644f24d12bd9f4f100cb65dd42ba3807714dcbf0fad498ab0e
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/172
 ---
 # Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
 
