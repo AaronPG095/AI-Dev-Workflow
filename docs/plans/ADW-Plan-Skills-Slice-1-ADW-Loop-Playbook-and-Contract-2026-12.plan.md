@@ -20,7 +20,7 @@ reviewVerdict: warn
 reviewSession: 412b8bbe-9d62-4606-8dd7-c2767764f19b
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 4c1f97bfa91f44a660acf1362cf7348a1a611113184f9b9ead9fa02ee8ca3a70
+reviewFingerprint: a44087279a70e28426871e6854c57762b539ac8644d78727c23ff97c8bfaabc5
 ---
 # Skills Slice 1 ADW Loop Playbook and Contract
 
@@ -82,3 +82,4 @@ None
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-21 09:36 UTC, Gemini (review: warn): AC1-AC5 satisfied with mirror parity and preserved contracts; note POSIX-only runner syntax in level-a.md (Windows uses %ADW_MODEL%) and README:331 pr-stage doc tension. [reviewer: 412b8bbe-9d62-4606-8dd7-c2767764f19b]
+- 2026-12-21 09:37 UTC, Gemini (review: warn): Re-confirmed after roadmap sync (d849d0c): AC1-AC5 satisfied; non-blocking caveats on level-a.md POSIX-only runner syntax and README:331 pr-stage doc tension. [reviewer: 412b8bbe-9d62-4606-8dd7-c2767764f19b]
