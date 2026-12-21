@@ -29,7 +29,7 @@
 Blueprint: `docs/architecture/ADW-Blueprint-Skill-Quality-and-Autonomous-Loop-Hardening.md`
 - [x] Skills Slice 1: ADW Loop Playbook and CLI-vs-Agent Loop Contract — `docs/plans/archive/2026-12/ADW-Plan-Skills-Slice-1-ADW-Loop-Playbook-and-Contract-2026-12.plan.md`
 - [x] Skills Slice 2: Upgrade Thin `/adw-*` Slash Wrappers and `takeover` Skill — `docs/plans/ADW-Plan-Skills-Slice-2-Thin-Wrappers-and-Takeover-2026-12.plan.md`
-- [ ] Skills Slice 3: De-Densify `dev-workflow` and Align Reviewer/Model Routing Across Core Skills *(no plan yet)*
+- [ ] Skills Slice 3: De-Densify `dev-workflow` and Align Reviewer/Model Routing Across Core Skills — `docs/plans/ADW-Plan-Skills-Slice-3-Core-Skills-and-Client-Agnostic-Loop-2026-12.plan.md`
 - [ ] Skills Slice 4: Tighten `adw eval` Skill Quality Gates and Add Regression Tests *(no plan yet)*
 
 ## Upcoming Milestones
