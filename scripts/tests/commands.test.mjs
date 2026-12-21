@@ -2987,3 +2987,40 @@ test('Slice 3: client-agnostic adw-loop 3-mode routing and dynamic reviewer rout
   const levelA = readFileSync(join(root, '.agents/skills/agentic-workflow/references/level-a.md'), 'utf8');
   assert.ok(levelA.includes('%ADW_MODEL%'));
 });
+
+test('Slice 4: evaluateSkills warns on thin wrappers and hardcoded model IDs, fails on mirror drift, passes repo root strict', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'eval-gates-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const makeSkill = (base, name, content) => {
+    const dir = join(root, base, 'skills', name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'SKILL.md'), content, 'utf8');
+  };
+  const thin = '---\nname: adw-foo\ndescription: Do foo\n---\n\n# /adw-foo\n\nDo foo\n\nRun `node scripts/ticket.mjs stats $ARGUMENTS`.\n';
+  const help = '---\nname: adw-help\ndescription: List commands\n---\n\n# /adw-help\n\nList commands\n\nRun `node scripts/ticket.mjs help $ARGUMENTS`.\n';
+  const hardcoded = '---\nname: my-skill\ndescription: Hardcoded model\n---\n\nRun with `gpt-6.3-astra`.\n';
+  const drifted = '---\nname: drifted\ndescription: Mirror test\n---\n\n# Drifted\n\nAgent copy.\n';
+
+  makeSkill('.agents', 'adw-foo', thin);
+  makeSkill('.claude', 'adw-foo', thin);
+  makeSkill('.agents', 'adw-help', help);
+  makeSkill('.claude', 'adw-help', help);
+  makeSkill('.agents', 'my-skill', hardcoded);
+  makeSkill('.claude', 'my-skill', hardcoded);
+  makeSkill('.agents', 'drifted', drifted);
+
+  const report = evaluateSkills({ rootDir: root });
+  const byName = Object.fromEntries(report.results.map((r) => [r.skill, r]));
+  assert.equal(byName['adw-foo'].status, 'warn');
+  assert.match(byName['adw-foo'].warnings.join(' '), /Thin 1-line/);
+  assert.equal(byName['adw-help'].status, 'pass');
+  assert.equal(byName['my-skill'].status, 'warn');
+  assert.match(byName['my-skill'].warnings.join(' '), /Hardcoded Codex model ID/);
+  assert.equal(byName.drifted.status, 'fail');
+  assert.match(byName.drifted.errors.join(' '), /Mirror drift/);
+
+  const repoReport = evaluateSkills({ rootDir: dirname(scripts) });
+  assert.equal(repoReport.failed, 0, JSON.stringify(repoReport.results.filter((r) => r.status === 'fail')));
+  assert.equal(repoReport.warned, 0, JSON.stringify(repoReport.results.filter((r) => r.status === 'warn')));
+  assert.equal(repoReport.passed, repoReport.total);
+});
