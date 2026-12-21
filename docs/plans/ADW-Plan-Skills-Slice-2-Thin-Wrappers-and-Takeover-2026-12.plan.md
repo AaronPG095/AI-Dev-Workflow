@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 2 Thin Wrappers and Takeover
 ticket: local://ADW:ADW-Plan-Skills-Slice-2-Thin-Wrappers-and-Takeover-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 532e408a-a934-4474-a992-cc1f3bd194c6
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 232957b40d9b88694cf0d1448df6309597ed432b9b25126ba1b787f32c9fdfe2
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/167
 ---
 # Skills Slice 2 Thin Wrappers and Takeover
 
