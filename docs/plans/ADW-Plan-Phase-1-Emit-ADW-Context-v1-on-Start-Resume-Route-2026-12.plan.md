@@ -19,7 +19,7 @@ reviewVerdict: pass
 reviewSession: 55feaaec-641e-4f79-9355-b80aeafc7f69
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: a8c75bf85ab21b30530d1b35b338757efde66c8c9201ed2ba148b9b87569ffb1
+reviewFingerprint: 2ce4cc52c75fd48bb00bc1a85ccc06dc96476dec2befae9246b5183d52f10b3b
 pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/170
 ---
 # Phase 1 Emit ADW Context v1 on Start Resume Route
@@ -70,3 +70,4 @@ None
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-21 10:14 UTC, Gemini (review: pass): AC1-AC4 satisfied: buildExecutionContext wired into start/resume/route, --text preserved, 100/100 targeted tests and 24/24 eval --strict pass. [reviewer: 55feaaec-641e-4f79-9355-b80aeafc7f69]
+- 2026-12-21 10:18 UTC, Gemini (review: pass): Re-confirmed after d7cce31 fix: activePlanIdSafe uses non-destructive allPlans(repoRoot); route --task exits 0 in multi-plan repos; 100/100 targeted tests pass. [reviewer: 55feaaec-641e-4f79-9355-b80aeafc7f69]
