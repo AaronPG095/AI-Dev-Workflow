@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   EXECUTION_CONTEXT_SCHEMA,
   buildExecutionContext,
@@ -75,4 +77,72 @@ test('discoverSiblingTools finds Local-LLM-Router-Proxy, Context-Gatekeeper-MCP,
   });
   assert.equal(overridden[1].dir, customRouterDir);
   assert.equal(overridden[1].head, '9999999');
+});
+
+test('start, resume, and route emit validated adw-context/v1 executionContext', (t) => {
+  const scriptsDir = dirname(dirname(fileURLToPath(import.meta.url)));
+  const ticketMjs = join(scriptsDir, 'ticket.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-ctx-cli-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+
+  mkdirSync(join(root, 'docs/plans'), { recursive: true });
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  writeFileSync(join(root, 'scripts/ticket.config.json'), JSON.stringify({
+    prefix: 'TST',
+    tracker: 'local',
+    protectedBranches: ['main'],
+    roadmap: { enforce: false },
+  }), 'utf8');
+  const planRel = 'docs/plans/TST-Plan-Ctx-2026-12.plan.md';
+  writeFileSync(join(root, planRel), [
+    '---',
+    'title: Plan - Feature: Context Emit',
+    'ticket: local://TST:Ctx',
+    'status: planned',
+    '---',
+    '# Context Emit',
+    '## Acceptance criteria',
+    '- [ ] AC1: Emits context',
+    '## Steps',
+    '- [ ] Emit (AC1)',
+  ].join('\n'), 'utf8');
+
+  const env = { ...process.env, ADW_REPO_ROOT: root, ADW_GLOBAL: '1' };
+  const gitOpts = { cwd: root, stdio: 'pipe' };
+  execFileSync('git', ['init', '-b', 'main'], gitOpts);
+  execFileSync('git', ['config', 'user.email', 'test@example.com'], gitOpts);
+  execFileSync('git', ['config', 'user.name', 'Test'], gitOpts);
+  execFileSync('git', ['add', '.'], gitOpts);
+  execFileSync('git', ['commit', '-m', 'init'], gitOpts);
+  execFileSync('git', ['checkout', '-b', 'feat/ctx'], gitOpts);
+
+  const runCli = (args) => spawnSync(process.execPath, [ticketMjs, ...args], { cwd: root, encoding: 'utf8', env });
+
+  const startRes = runCli(['start', planRel, '--json']);
+  assert.equal(startRes.status, 0, startRes.stderr || startRes.stdout);
+  const startJson = JSON.parse(startRes.stdout);
+  assert.equal(validateExecutionContext(startJson.executionContext).ok, true);
+  assert.equal(startJson.executionContext.phase, 'implement');
+
+  const resumeRes = runCli(['resume', planRel, '--json']);
+  assert.equal(resumeRes.status, 0, resumeRes.stderr || resumeRes.stdout);
+  const resumeJson = JSON.parse(resumeRes.stdout);
+  assert.equal(validateExecutionContext(resumeJson.executionContext).ok, true);
+  assert.equal(resumeJson.executionContext.phase, 'implement');
+
+  const routeTaskRes = runCli(['route', '--task', 'commit_msg', '--privacy', 'local', '--json']);
+  assert.equal(routeTaskRes.status, 0, routeTaskRes.stderr || routeTaskRes.stdout);
+  const routeTaskJson = JSON.parse(routeTaskRes.stdout);
+  assert.equal(validateExecutionContext(routeTaskJson.executionContext).ok, true);
+  assert.equal(routeTaskJson.executionContext.privacy, 'local');
+
+  const routeRoleRes = runCli(['route', '--client', 'codex', '--role', 'reviewer', '--json']);
+  assert.equal(routeRoleRes.status, 0, routeRoleRes.stderr || routeRoleRes.stdout);
+  const routeRoleJson = JSON.parse(routeRoleRes.stdout);
+  assert.equal(validateExecutionContext(routeRoleJson.executionContext).ok, true);
+  assert.equal(routeRoleJson.executionContext.phase, 'review');
+
+  const routeTextRes = runCli(['route', '--client', 'codex', '--role', 'reviewer', '--text']);
+  assert.equal(routeTextRes.status, 0, routeTextRes.stderr || routeTextRes.stdout);
+  assert.match(routeTextRes.stdout.trim(), /^-m \S+$/);
 });

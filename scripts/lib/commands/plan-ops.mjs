@@ -6,6 +6,7 @@ import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
 } from '../roadmap-loop.mjs';
 import { resolveOffloadTier } from '../offload-router.mjs';
+import { buildExecutionContext } from '../execution-context.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
@@ -20,6 +21,24 @@ export function createPlanOps(deps, commands = {}) {
     ctx, isRequireReviewProvenance,
     process, URL, console, rest, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync, mkdirSync, renameSync, lstatSync, realpathSync, statSync, rmSync, linkSync, isUtf8, dirname, join, resolve, relative, basename, execFileSync, execSync, spawn, spawnSync, randomUUID, section, appendToSection, findRunnerTarget, countOpenQuestions, missingCheckboxes, bodyOf, tailLines, parsePlanTypeFromMeta, parseDependsOn, here, workflowRoot, command, repoRoot, config, NOTION_TEXT_LIMIT, isLocal, OPTIONAL, VERDICTS, IMPACTS, VERIFIED_RE, EVIDENCE_TYPES, DEFAULT_PACK_IGNORE, WORKFLOW_FILES, today, opts, fail, isRequireReview, isAllowSelfReview, isReviewAgent, getVerifyTiers, resolveVerifyCommand, resolvePrePushVerifyTier, verifyExecEnv, artifactPatterns, isArtifact, checkHygiene, hasTicket, readPlan, readPlanText, writePlan, problems, deferredItems, git, originalPlan, checkAppetite, runInvariants, lintPlan, readEnvToken, token, notion, startTicket, ticketKey, existingTicket, recordTicket, isNotionTaskUrl, closeTicket, text, allPlans, architectureBlueprints, renderDocumentTemplate, renderRoadmap, hookBlocksByClient, registeredWorktrees, comparablePath, containsPath, worktreeIsMerged, worktreePlan, planWorktreeBranch, worktreePlanClosed, worktreeCatalog, ensurePlanWorktree, localPlanStatusForDir, localPlanStatus, isPlanCompletedOrArchived, resolveDependencyState, collectRepoSymbolMap, resolvePlanAndTarget, resolveActivePlan, onePlan, configuredPrBase, resolveDiffBase, plannedBaseBranch, reviewFingerprint, analyzeTestIntegrity, formatFilteredDiff, getKnownRepoDirs, readRepoConfig, resolveHookPath, resolveRepoActivePlan, pullRequestBody, assertPrSnapshot, prCommand, readPullRequest, isChangedPlan, pullRequestFiles, planFromPullRequest, pullPlanIsLinked, matchingPullPlan, mergedPullDate, closeMergedPullPlan, pushPrCommit, linkPullRequest, resolveStepContext, AGENTIC_ROLES, modelCheckStatePath, codexModelCheckDueHint, resolveModelProfile, resolveRoleModel, formatAgenticModelsSummary, loadLessons, appendLesson, autoCaptureBlockerResolutionLesson, autoCaptureBugLesson, selectRelevantLessons, scanPlansIncludingArchive, collectRepoStats, buildStepBrief, runVerifyCmd, runBootBaselineCheck, executeCheckpoint, runExternalPrompt, pruneLinkedWorktrees, printTable, openInEditor,
   } = deps;
+  const roleToPhase = (role) => ({ planner: 'plan', builder: 'implement', fixer: 'implement', reviewer: 'review' }[role] || 'idle');
+  const activePlanIdSafe = () => {
+    try {
+      const active = allPlans(repoRoot).filter((p) => p.meta.status === 'in-progress');
+      return active.length === 1 ? basename(active[0].rel, '.plan.md') : null;
+    } catch {
+      return null;
+    }
+  };
+  const makeExecutionContext = ({ plan = null, phase = 'idle', privacy } = {}) => buildExecutionContext({
+    repoRoot,
+    planId: plan?.rel ? basename(plan.rel, '.plan.md') : activePlanIdSafe(),
+    phase,
+    privacy: privacy || opts.privacy || 'local',
+    sessionId: process.env.ADW_SESSION_ID || process.env.CODEX_THREAD_ID,
+  });
+  const formatExecutionContextLine = (ec) =>
+    `${ec.schema_version} (plan=${ec.plan_id || 'none'}, phase=${ec.phase}, rev=${ec.revision}, privacy=${ec.privacy})`;
   Object.assign(commands, {
   async init() { return initCommand(ctx); },
   async 'model-check'() {
@@ -58,7 +77,8 @@ export function createPlanOps(deps, commands = {}) {
         complexity: opts.complexity || 'low',
       });
       if (opts.json) {
-        console.log(JSON.stringify(decision, null, 2));
+        const executionContext = makeExecutionContext({ phase: 'idle', privacy: opts.privacy || 'non_sensitive' });
+        console.log(JSON.stringify({ ...decision, executionContext }, null, 2));
       } else {
         console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
       }
@@ -125,6 +145,7 @@ export function createPlanOps(deps, commands = {}) {
       ...(profile?.escalation ? { escalation: profile.escalation } : {}),
       ...(profile?.optIn ? { optIn: profile.optIn } : {}),
       ...(profile?.offload ? { offload: profile.offload } : {}),
+      executionContext: makeExecutionContext({ phase: roleToPhase(role), privacy: opts.privacy || 'local' }),
     };
     if (result.client === 'codex') result.cliModelFlag = '-m ' + model;
     if (opts.text) {
@@ -1377,8 +1398,13 @@ export function createPlanOps(deps, commands = {}) {
     writePlan(plan);
     const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
     syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'in-progress', config);
+    const executionContext = makeExecutionContext({ plan, phase: 'implement' });
+    if (opts.json) {
+      console.log(JSON.stringify({ ticket: plan.meta.ticket, branch, plan: plan.rel, executionContext }, null, 2));
+      return;
+    }
     console.log(
-      `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}`,
+      `Ticket set to Doing: ${plan.meta.ticket}\nBranch ${branch} recorded in ${plan.rel}\nContext: ${formatExecutionContextLine(executionContext)}`,
     );
   },
 
@@ -1485,9 +1511,23 @@ export function createPlanOps(deps, commands = {}) {
       .filter((l) => l.startsWith('- [ ]'));
 
     const baselineLine = runBootBaselineCheck();
+    const executionContext = makeExecutionContext({ plan, phase: 'implement' });
+    if (opts.json) {
+      console.log(JSON.stringify({
+        plan: plan.rel,
+        branch,
+        clean,
+        lastHandoff,
+        nextAction: nextStep,
+        openCriteria: openCriteria.length,
+        executionContext,
+      }, null, 2));
+      return;
+    }
     console.log(`\n=== Resuming Session ===`);
     console.log(`Plan:         ${plan.rel} (${localPlanStatus(plan) || 'unknown'})`);
     console.log(`Branch:       ${branch} (${clean ? 'clean' : 'dirty'})`);
+    console.log(`Context:      ${formatExecutionContextLine(executionContext)}`);
     if (plan.meta.version) {
       console.log(
         `Version:      ${plan.meta.version}${plan.meta.impact ? ` (${plan.meta.impact})` : ''}`,

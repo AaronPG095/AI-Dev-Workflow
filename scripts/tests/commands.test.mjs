@@ -2218,7 +2218,8 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
   for (const [role, model] of Object.entries(codex.models)) {
     const res = f.run('route', ['--client', 'Codex', '--role', role]);
     assert.equal(res.status, 0, res.stderr);
-    assert.deepEqual(JSON.parse(res.stdout), {
+    const { executionContext, ...routeBody } = JSON.parse(res.stdout);
+    assert.deepEqual(routeBody, {
       client: 'codex',
       role,
       model,
@@ -2226,6 +2227,7 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
       reasoning: codex.reasoning[role],
       offload: codex.offload,
     });
+    assert.equal(executionContext.schema_version, 'adw-context/v1');
   }
   const dispatchFile = join(f.root, 'handoff.md');
   const handoff = 'Implement the scoped change.\n';
@@ -2340,11 +2342,13 @@ test('role-to-model routing: config defaults, step/prime/review --prompt/run --d
 
   const antigravity = f.run('route', ['--client', 'antigravity', '--role', 'planner']);
   assert.equal(antigravity.status, 0, antigravity.stderr);
-  assert.deepEqual(JSON.parse(antigravity.stdout), {
+  const { executionContext: agCtx, ...agBody } = JSON.parse(antigravity.stdout);
+  assert.deepEqual(agBody, {
     client: 'antigravity',
     role: 'planner',
     model: expectedModels.planner,
   });
+  assert.equal(agCtx.schema_version, 'adw-context/v1');
   const unknown = f.run('route', ['--client', 'unknown', '--role', 'planner']);
   assert.notEqual(unknown.status, 0);
   assert.match(unknown.stderr, /no usable agentic\.modelProfiles entry/);
