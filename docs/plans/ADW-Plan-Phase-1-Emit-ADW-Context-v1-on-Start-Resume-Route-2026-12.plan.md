@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Phase 1 Emit ADW Context v1 on Start Resume Route
 ticket: local://ADW:ADW-Plan-Phase-1-Emit-ADW-Context-v1-on-Start-Resume-Route-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Phase-1-Emit-ADW-Context-v1-on-Start-Resume-Route-2026-12
 agent: Gemini
+branch: feat/phase1-emit-adw-context-v1
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Phase 1 Emit ADW Context v1 on Start Resume Route
 
@@ -30,16 +33,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `node scripts/ticket.mjs start` runs THE SYSTEM SHALL build a valid `adw-context/v1` execution context (`phase: "implement"`, active `plan_id`, short Git `revision`) and emit it in output (compact summary line by default, full `executionContext` JSON when `--json` is passed).
-- [ ] AC2: WHEN `node scripts/ticket.mjs resume` runs THE SYSTEM SHALL build a valid `adw-context/v1` execution context (`phase: "implement"`, active `plan_id`, short Git `revision`) and emit it in output (compact `Context:` line by default, full `executionContext` JSON when `--json` is passed).
-- [ ] AC3: WHEN `node scripts/ticket.mjs route` runs with `--task ... --json` or `--role ... --json` THE SYSTEM SHALL attach a valid `adw-context/v1` `executionContext` object (mapping role `planner`→`plan`, `builder`/`fixer`→`implement`, `reviewer`→`review`, task default→`idle`) while keeping `route --client codex --text` single-line output unchanged.
-- [ ] AC4: WHEN `node --test scripts/tests/execution-context.test.mjs` and `node --test scripts/tests/*.test.mjs` run THE SYSTEM SHALL pass with zero regressions and new integration tests validating `adw-context/v1` emission on `start`, `resume`, and `route`.
+- [x] AC1: WHEN `node scripts/ticket.mjs start` runs THE SYSTEM SHALL build a valid `adw-context/v1` execution context (`phase: "implement"`, active `plan_id`, short Git `revision`) and emit it in output (compact summary line by default, full `executionContext` JSON when `--json` is passed). verified(test): start --json and text output emit valid adw-context/v1
+- [x] AC2: WHEN `node scripts/ticket.mjs resume` runs THE SYSTEM SHALL build a valid `adw-context/v1` execution context (`phase: "implement"`, active `plan_id`, short Git `revision`) and emit it in output (compact `Context:` line by default, full `executionContext` JSON when `--json` is passed). verified(test): resume --json and text output emit valid adw-context/v1
+- [x] AC3: WHEN `node scripts/ticket.mjs route` runs with `--task ... --json` or `--role ... --json` THE SYSTEM SHALL attach a valid `adw-context/v1` `executionContext` object (mapping role `planner`→`plan`, `builder`/`fixer`→`implement`, `reviewer`→`review`, task default→`idle`) while keeping `route --client codex --text` single-line output unchanged. verified(test): route --task/--role --json emit adw-context/v1; --text unchanged
+- [x] AC4: WHEN `node --test scripts/tests/execution-context.test.mjs` and `node --test scripts/tests/*.test.mjs` run THE SYSTEM SHALL pass with zero regressions and new integration tests validating `adw-context/v1` emission on `start`, `resume`, and `route`. verified(test): 100/100 targeted tests pass, eval --strict 24/24 pass
 
 ## Steps
 
-- [ ] Wire `buildExecutionContext()` into `route`, `start`, and `resume` in `scripts/lib/commands/plan-ops.mjs` (AC1, AC2, AC3)
-- [ ] Add CLI integration tests in `scripts/tests/execution-context.test.mjs` for `start --json`, `resume --json`, `route --task --json`, and `route --role --json`/`--text` (AC4)
-- [ ] Run `node --test scripts/tests/execution-context.test.mjs`, `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` (AC4)
+- [x] Wire `buildExecutionContext()` into `route`, `start`, and `resume` in `scripts/lib/commands/plan-ops.mjs` (AC1, AC2, AC3) verified(test): execution-context.test.mjs + commands.test.mjs 100/100 pass, eval --strict 24/24 pass
+- [x] Add CLI integration tests in `scripts/tests/execution-context.test.mjs` for `start --json`, `resume --json`, `route --task --json`, and `route --role --json`/`--text` (AC4) verified(test): execution-context.test.mjs + commands.test.mjs 100/100 pass, eval --strict 24/24 pass
+- [x] Run `node --test scripts/tests/execution-context.test.mjs`, `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` (AC4) verified(test): execution-context.test.mjs + commands.test.mjs 100/100 pass, eval --strict 24/24 pass
 
 ## Risks
 
