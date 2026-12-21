@@ -23,7 +23,7 @@
 - [x] Repo Health Audit and Era Stabilization Gate — `docs/plans/archive/2026-12/ADW-Plan-Repo-Health-Audit-and-Era-Stabilization-Gate-2026-12.plan.md`
 - [x] Define the `adw-context/v1` schema and emit it on `start`, `resume`, and `route` — `docs/plans/ADW-Plan-Phase-1-Emit-ADW-Context-v1-on-Start-Resume-Route-2026-12.plan.md`
 - [x] Add ContextPlane and Router capability discovery with fail-closed local privacy — `docs/plans/ADW-Plan-Phase-1-Capability-Discovery-and-Fail-Closed-Local-Privacy-2026-12.plan.md`
-- [ ] Add shared consumer contract fixtures and correct sibling path detection — `docs/plans/ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12.plan.md`
+- [x] Add shared consumer contract fixtures and correct sibling path detection — `docs/plans/ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12.plan.md`
 
 #### Phase 2: Skill Quality & Autonomous Loop Hardening
 Blueprint: `docs/architecture/ADW-Blueprint-Skill-Quality-and-Autonomous-Loop-Hardening.md`

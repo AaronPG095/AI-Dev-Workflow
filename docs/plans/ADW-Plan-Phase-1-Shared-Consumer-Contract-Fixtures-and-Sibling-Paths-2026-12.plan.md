@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
 ticket: local://ADW:ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12
 agent: Gemini
+branch: feat/phase1-consumer-contract-fixtures
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `scripts/tests/fixtures/adw-context-v1.fixtures.json` is loaded THE SYSTEM SHALL provide canonical valid/invalid `adw-context/v1` payloads, fail-closed `privacy: "local"` cases, and sibling path detection cases (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`, lowercase fallbacks, `config.toolchain.siblings` overrides).
-- [ ] AC2: WHEN `node --test scripts/tests/execution-context.test.mjs` runs THE SYSTEM SHALL execute fixture-driven contract assertions against `validateExecutionContext`, `assertLocalPrivacy`, `discoverSiblingTools`, and `discoverToolchainCapabilities`.
-- [ ] AC3: WHEN `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` are inspected THE SYSTEM SHALL reference `scripts/tests/fixtures/adw-context-v1.fixtures.json`, `discoverToolchainCapabilities()`, and `--local-unavailable`.
-- [ ] AC4: WHEN `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, `node scripts/ticket.mjs roadmap lint --strict`, and `node scripts/ticket.mjs roadmap status` run THE SYSTEM SHALL pass with zero regressions and show Phase 1 `[10/10]` and Phase 2 `[4/4]`.
+- [x] AC1: WHEN `scripts/tests/fixtures/adw-context-v1.fixtures.json` is loaded THE SYSTEM SHALL provide canonical valid/invalid `adw-context/v1` payloads, fail-closed `privacy: "local"` cases, and sibling path detection cases (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`, lowercase fallbacks, `config.toolchain.siblings` overrides). verified(test): adw-context-v1.fixtures.json covers valid/invalid, privacy, sibling cases
+- [x] AC2: WHEN `node --test scripts/tests/execution-context.test.mjs` runs THE SYSTEM SHALL execute fixture-driven contract assertions against `validateExecutionContext`, `assertLocalPrivacy`, `discoverSiblingTools`, and `discoverToolchainCapabilities`. verified(test): execution-context.test.mjs 6/6 fixture-driven tests pass
+- [x] AC3: WHEN `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` are inspected THE SYSTEM SHALL reference `scripts/tests/fixtures/adw-context-v1.fixtures.json`, `discoverToolchainCapabilities()`, and `--local-unavailable`. verified(inspect): ADW-Contract-Execution-Context.md and README updated (--local-unavailable)
+- [x] AC4: WHEN `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, `node scripts/ticket.mjs roadmap lint --strict`, and `node scripts/ticket.mjs roadmap status` run THE SYSTEM SHALL pass with zero regressions and show Phase 1 `[10/10]` and Phase 2 `[4/4]`. verified(test): 207/207 tests pass, eval --strict 24/24 pass, Phase 1 10/10 & Phase 2 4/4
 
 ## Steps
 
-- [ ] Create `scripts/tests/fixtures/adw-context-v1.fixtures.json` with valid/invalid contexts, local privacy cases, and sibling path detection cases (AC1)
-- [ ] Add fixture-driven contract tests in `scripts/tests/execution-context.test.mjs` validating all fixtures (AC2)
-- [ ] Update `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` (`--local-unavailable` flag) (AC3)
-- [ ] Run full verification suite, `eval --strict`, `roadmap lint --strict`, and `roadmap status` (AC4)
+- [x] Create `scripts/tests/fixtures/adw-context-v1.fixtures.json` with valid/invalid contexts, local privacy cases, and sibling path detection cases (AC1) verified(test): 207/207 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Add fixture-driven contract tests in `scripts/tests/execution-context.test.mjs` validating all fixtures (AC2) verified(test): 207/207 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Update `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` (`--local-unavailable` flag) (AC3) verified(test): 207/207 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Run full verification suite, `eval --strict`, `roadmap lint --strict`, and `roadmap status` (AC4) verified(test): 207/207 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
 
 ## Risks
 

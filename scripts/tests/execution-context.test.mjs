@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -205,4 +205,42 @@ test('discoverToolchainCapabilities degrades gracefully and route fails closed w
   assert.equal(blockedJson.reason, 'local-unavailable');
   assert.equal(blockedJson.allowCloudFallback, false);
   assert.equal(validateExecutionContext(blockedJson.executionContext).ok, true);
+});
+
+test('shared adw-context/v1 consumer contract fixtures pass validation, privacy, and sibling detection', (t) => {
+  const fixturesPath = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'adw-context-v1.fixtures.json');
+  const fixtures = JSON.parse(readFileSync(fixturesPath, 'utf8'));
+  assert.equal(fixtures.schema_version, EXECUTION_CONTEXT_SCHEMA);
+
+  for (const valid of fixtures.validContexts) {
+    assert.equal(validateExecutionContext(valid.payload).ok, true, valid.name);
+  }
+  for (const invalid of fixtures.invalidContexts) {
+    const res = validateExecutionContext(invalid.payload);
+    assert.equal(res.ok, false, invalid.name);
+    assert.ok(res.errors.some((e) => e.includes(invalid.expectedError)), `${invalid.name}: ${res.errors.join('; ')}`);
+  }
+  for (const pCase of fixtures.privacyCases) {
+    const ctx = buildExecutionContext({ privacy: pCase.privacy, sessionId: pCase.name });
+    assert.deepEqual(assertLocalPrivacy(ctx, { localAvailable: pCase.localAvailable }), pCase.expected, pCase.name);
+  }
+  for (const sCase of fixtures.siblingPathCases) {
+    const root = mkdtempSync(join(tmpdir(), 'adw-fixture-sib-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const adwDir = join(root, 'AI-Dev-Workflow');
+    mkdirSync(adwDir);
+    for (const d of sCase.dirs) mkdirSync(join(root, d));
+
+    const found = discoverSiblingTools({ repoRoot: adwDir, config: sCase.config, gitFn: () => 'main' });
+    const router = found.find((r) => r.name === 'local-llm-router');
+    const plane = found.find((r) => r.name === 'context-plane');
+    assert.equal(router.present, true, sCase.name);
+    assert.equal(router.dir, join(root, sCase.expectedRouterDir), sCase.name);
+    assert.equal(plane.present, true, sCase.name);
+    assert.equal(plane.dir, join(root, sCase.expectedPlaneDir), sCase.name);
+
+    const caps = discoverToolchainCapabilities({ repoRoot: adwDir, config: sCase.config, gitFn: () => 'main' });
+    assert.equal(caps.contextPlane.available, true, sCase.name);
+    assert.equal(caps.router.available, true, sCase.name);
+  }
 });

@@ -366,7 +366,7 @@ node scripts/ticket.mjs lesson "<takeaway>" [--tags <a,b>] [--plan <path>]
 node scripts/ticket.mjs recall "Notion" [--lessons] [--fleet] [--verify-jit] [--json]
 node scripts/ticket.mjs loop [--fleet] [--max <n>] [--run]
 node scripts/ticket.mjs stats [--ui] [--once] [--port <n>]
-node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--json]
+node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--local-unavailable] [--json]   # emits adw-context/v1; fails closed (exit 1) when privacy=local and local is unavailable
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--lint] [--tasks] [--skill <name>] [--strict] [--json]   # validates frontmatter, links, CLI refs, thin 1-line wrappers (except `adw-help`), hardcoded Codex model IDs, and `.agents/skills` ↔ `.claude/skills` mirror parity
 node scripts/ticket.mjs refresh [--pull] [--json]   # `refresh` tool repos & chat context

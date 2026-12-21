@@ -1,0 +1,140 @@
+{
+  "schema_version": "adw-context/v1",
+  "validContexts": [
+    {
+      "name": "local-implement-with-budget",
+      "payload": {
+        "schema_version": "adw-context/v1",
+        "session_id": "adw-fixture-001",
+        "plan_id": "ADW-Plan-Contract-Fixture-2026-12",
+        "phase": "implement",
+        "revision": "abc1234",
+        "privacy": "local",
+        "budget": {
+          "frontier_tokens": 30000,
+          "context_tokens": 12000
+        }
+      }
+    },
+    {
+      "name": "non-sensitive-idle-null-plan",
+      "payload": {
+        "schema_version": "adw-context/v1",
+        "session_id": "adw-fixture-002",
+        "plan_id": null,
+        "phase": "idle",
+        "revision": "unknown",
+        "privacy": "non_sensitive",
+        "budget": {}
+      }
+    }
+  ],
+  "invalidContexts": [
+    {
+      "name": "wrong-schema-version",
+      "payload": {
+        "schema_version": "adw-context/v0",
+        "session_id": "adw-fixture-bad-1",
+        "plan_id": null,
+        "phase": "plan",
+        "revision": "abc1234",
+        "privacy": "local"
+      },
+      "expectedError": "schema_version"
+    },
+    {
+      "name": "empty-session-id",
+      "payload": {
+        "schema_version": "adw-context/v1",
+        "session_id": "   ",
+        "plan_id": null,
+        "phase": "review",
+        "revision": "abc1234",
+        "privacy": "local"
+      },
+      "expectedError": "session_id"
+    },
+    {
+      "name": "invalid-phase",
+      "payload": {
+        "schema_version": "adw-context/v1",
+        "session_id": "adw-fixture-bad-3",
+        "plan_id": null,
+        "phase": "deploy",
+        "revision": "abc1234",
+        "privacy": "local"
+      },
+      "expectedError": "phase"
+    },
+    {
+      "name": "invalid-privacy",
+      "payload": {
+        "schema_version": "adw-context/v1",
+        "session_id": "adw-fixture-bad-4",
+        "plan_id": null,
+        "phase": "ship",
+        "revision": "abc1234",
+        "privacy": "public"
+      },
+      "expectedError": "privacy"
+    }
+  ],
+  "privacyCases": [
+    {
+      "name": "local-unavailable-fails-closed",
+      "privacy": "local",
+      "localAvailable": false,
+      "expected": {
+        "ok": false,
+        "reason": "local-unavailable",
+        "allowCloudFallback": false
+      }
+    },
+    {
+      "name": "local-available-allowed",
+      "privacy": "local",
+      "localAvailable": true,
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "non-sensitive-without-local-allowed",
+      "privacy": "non_sensitive",
+      "localAvailable": false,
+      "expected": {
+        "ok": true
+      }
+    }
+  ],
+  "siblingPathCases": [
+    {
+      "name": "canonical-uppercase-siblings",
+      "dirs": ["Local-LLM-Router-Proxy", "Context-Gatekeeper-MCP"],
+      "config": {},
+      "expectedRouterDir": "Local-LLM-Router-Proxy",
+      "expectedPlaneDir": "Context-Gatekeeper-MCP"
+    },
+    {
+      "name": "lowercase-fallback-siblings",
+      "dirs": ["local-llm-router", "context-plane"],
+      "config": {},
+      "expectedRouterDir": "local-llm-router",
+      "expectedPlaneDir": "context-plane"
+    },
+    {
+      "name": "config-override-siblings",
+      "dirs": ["Custom-Router-Repo", "Custom-Plane-Repo"],
+      "config": {
+        "toolchain": {
+          "siblings": {
+            "local-llm-router": "Custom-Router-Repo",
+            "context-plane": "Custom-Plane-Repo"
+          }
+        }
+      },
+      "expectedRouterDir": "Custom-Router-Repo",
+      "expectedPlaneDir": "Custom-Plane-Repo"
+    }
+  ]
+}
