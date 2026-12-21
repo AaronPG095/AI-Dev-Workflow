@@ -24,8 +24,8 @@ export function createPlanOps(deps, commands = {}) {
   const roleToPhase = (role) => ({ planner: 'plan', builder: 'implement', fixer: 'implement', reviewer: 'review' }[role] || 'idle');
   const activePlanIdSafe = () => {
     try {
-      const active = resolveActivePlan();
-      return active?.rel ? basename(active.rel, '.plan.md') : null;
+      const active = allPlans(repoRoot).filter((p) => p.meta.status === 'in-progress');
+      return active.length === 1 ? basename(active[0].rel, '.plan.md') : null;
     } catch {
       return null;
     }
