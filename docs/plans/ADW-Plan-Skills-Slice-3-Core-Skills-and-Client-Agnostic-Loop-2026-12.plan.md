@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 3 Core Skills and Client Agnostic Loop
 ticket: local://ADW:ADW-Plan-Skills-Slice-3-Core-Skills-and-Client-Agnostic-Loop-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 82bb2a59-1071-4cd5-88ab-a9ce8f2e12a4
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: f50473192bb043a45baedd72f30e0a21f87a303d27fb06d7aa1cfbe44ac75305
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/168
 ---
 # Skills Slice 3 Core Skills and Client Agnostic Loop
 
