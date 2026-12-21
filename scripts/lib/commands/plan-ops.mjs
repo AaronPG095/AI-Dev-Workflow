@@ -1026,7 +1026,7 @@ export function createPlanOps(deps, commands = {}) {
     }
     if (!runnerCmd && !opts.dryRun) {
       fail(
-        'run requires --cmd "<runner>" or agentic.runnerCmd in scripts/ticket.config.json',
+        'run requires --cmd "<runner>" or agentic.runnerCmd in scripts/ticket.config.json (see .agents/skills/agentic-workflow/references/level-a.md for runner examples, or run interactively with the recursive-improve / dev-workflow loop).',
       );
     }
 

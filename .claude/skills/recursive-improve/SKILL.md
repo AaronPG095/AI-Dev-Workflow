@@ -27,15 +27,20 @@ Default interactive scope: **`slice`** (or **`phase`** when multiple related PRs
 ## Autonomous Loop Mode (`recursive-improve loop <stop-condition> [scope]`)
 When the user asks to run an autonomous improvement loop (default scope: `slice`):
 
+> **CLI vs. Interactive Loop:**
+> - **CLI Roadmap Loop (`adw loop` / `scripts/lib/roadmap-loop.mjs`):** Executes *pre-existing* `.plan.md` files listed in `docs/ROADMAP.md` inside disposable worktrees (`start -> run -> review -> check -> ratchet -> pr -> merge`). Requires `agentic.runnerCmd` in `scripts/ticket.config.json` (or `--cmd`); resumes from `.git/adw-loop-ledger.jsonl`.
+> - **Interactive Agent Loop (`recursive-improve`):** Audits, plans, implements, reviews, and ships new slices in-chat when no pre-existing plans exist, when natural-language stop conditions/timeboxes are given (`3 slice`, `for 2h`), or when `agentic.runnerCmd` is unset.
+
 ### Stop Conditions
 - **Count:** `loop <N> [slice|phase]` — run up to `N` iterations (e.g., `loop 3 slice`).
-- **Codex Quota:** `loop until codex-quota [slice|phase]` — keep iterating via Codex until the 5-hour/session Codex usage limit is reached, then stop cleanly without falling back to Antigravity tokens.
+- **Codex Quota:** `loop until codex-quota [slice|phase]` — keep iterating via Codex until the 5-hour/session Codex usage limit is reached (match `/usage limit|quota/i` in `codex` / `codex_exec` output), then stop cleanly without falling back to paid frontier tokens.
 - **Timebox:** `loop for <duration> [slice|phase]` (or `until <HH:MM>`) — stop before starting a new iteration once the time budget expires.
 - **Target:** `loop until phase-done` or `loop until milestone-done` — stop once every item in the active `#### Phase N` or milestone is `[x]` and closed out.
 
-### Loop Execution & Circuit-Breakers
+### Loop Execution, Resume & Circuit-Breakers
+- **Resuming:** For CLI `adw loop`, inspect `.git/adw-loop-ledger.jsonl` so already-merged plans are skipped. For interactive loops, run `node scripts/ticket.mjs takeover` + `resume` on any in-progress plan before starting a new iteration.
 For each iteration `i`:
 1. Run Stages 1–4 read-only on `main` and auto-select **Option A (Recommended)**.
 2. Execute the full ADW 6-step workflow (`branch` → `new` → `create` → `start` → implement → verify → independent review → `check` → `pr` → `merge` → `pull main`).
 3. Print a 1-line **Loop Progress Ledger** entry: `[Loop i] <PR/commit> — <what shipped> | <verification> | <remaining stop budget>`.
-4. **Stop early & report** if any circuit-breaker trips: (a) 2 consecutive test/review failures on the same iteration, (b) Codex/model quota or auth limit reached, (c) diminishing returns (no high-ROI candidate left), or (d) a destructive/external decision needing human OK.
+4. **Stop early & report** if any circuit-breaker trips: (a) 2 consecutive test/review failures on the same iteration, (b) Codex/model quota or auth limit reached (record `node scripts/ticket.mjs handoff` and leave a clean git tree), (c) diminishing returns (no high-ROI candidate left), or (d) a destructive/external decision needing human OK.

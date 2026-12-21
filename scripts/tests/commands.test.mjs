@@ -2860,3 +2860,51 @@ test('roadmap sync and strict plan checks honor configured paths and fail closed
   assert.equal(checkRoadmapPlanSynced(absentRoot, 'docs/plans/Work.plan.md', 'Feature', { config: { roadmap: { lint: 'strict' } } }).ok, true);
   assert.equal(checkRoadmapPlanSynced(absentRoot, 'docs/plans/Work.plan.md', 'Feature', { config: { roadmap: { lint: 'strict' } }, roadmapText: '## Current Status\n', roadmapPresent: true }).ok, false);
 });
+
+test('generateSlashSkills produces enriched mirrored adw-loop playbook', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'slash-loop-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  generateSlashSkills({ rootDir: root });
+  const agentSkill = readFileSync(join(root, '.agents/skills/adw-loop/SKILL.md'), 'utf8');
+  const claudeSkill = readFileSync(join(root, '.claude/skills/adw-loop/SKILL.md'), 'utf8');
+  assert.equal(agentSkill, claudeSkill);
+  for (const needle of ['$ARGUMENTS', '--until', 'agentic.runnerCmd', '.git/adw-loop-ledger.jsonl', 'recursive-improve', '--admin']) {
+    assert.ok(agentSkill.includes(needle), `expected adw-loop SKILL.md to include "${needle}"`);
+  }
+});
+
+test('ticket.mjs run without runnerCmd emits actionable fallback error', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'run-missing-cmd-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs/plans'), { recursive: true });
+  mkdirSync(join(root, 'scripts'), { recursive: true });
+  writeFileSync(join(root, 'scripts/ticket.config.json'), JSON.stringify({
+    prefix: 'TST',
+    tracker: 'local',
+    verifyCommand: 'node -e "process.exit(0)"',
+    verify: { test: 'node -e "process.exit(0)"' },
+  }), 'utf8');
+  const planPath = join(root, 'docs/plans/TST-Plan-Demo-2026-12.plan.md');
+  writeFileSync(planPath, [
+    '---',
+    'title: Plan - Feature: Demo',
+    'status: in-progress',
+    'ticket: local://TST:Demo',
+    '---',
+    '# Demo',
+    '## Acceptance criteria',
+    '- [ ] AC1: Works',
+    '## Steps',
+    '- [ ] Do it (AC1)',
+  ].join('\n'), 'utf8');
+  const res = spawnSync(process.execPath, [join(scripts, 'ticket.mjs'), 'run', 'docs/plans/TST-Plan-Demo-2026-12.plan.md'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ADW_REPO_ROOT: root, ADW_GLOBAL: '1' },
+  });
+  assert.notEqual(res.status, 0);
+  const out = `${res.stdout}\n${res.stderr}`;
+  for (const needle of ['run requires --cmd', 'agentic.runnerCmd', 'level-a.md', 'recursive-improve']) {
+    assert.ok(out.includes(needle), `expected error output to include "${needle}", got: ${out}`);
+  }
+});

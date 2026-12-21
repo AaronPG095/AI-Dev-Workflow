@@ -18,3 +18,17 @@
    node scripts/ticket.mjs run [<plan>] --cmd "<runner>" [--review-cmd "<runner>"] [--commit] [--tier <name>] [--max-retries <N>] [--max-steps <N>] [--no-review] [--dry-run]
    ```
    Exports `ADW_PROMPT_FILE`, `ADW_PLAN`, `ADW_STEP`, `ADW_ROLE`, and `ADW_MODEL`.
+
+   **Runner Examples (`--cmd` / `agentic.runnerCmd`):**
+   ```json
+   {
+     "agentic": {
+       "runnerCmd": "codex exec --model \"$ADW_MODEL\" - < \"$ADW_PROMPT_FILE\""
+     }
+   }
+   ```
+   Or pass it per run:
+   ```bash
+   node scripts/ticket.mjs run --cmd 'codex exec --model "$ADW_MODEL" - < "$ADW_PROMPT_FILE"' --commit
+   ```
+   When `agentic.runnerCmd` is not configured, run the plan interactively using `dev-workflow` or `recursive-improve` instead of invoking `adw loop --run` headlessly.
