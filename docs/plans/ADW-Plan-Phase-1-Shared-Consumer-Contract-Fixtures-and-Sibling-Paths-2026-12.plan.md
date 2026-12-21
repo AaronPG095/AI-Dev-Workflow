@@ -1,0 +1,60 @@
+---
+title: Plan - Feature: Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
+ticket: local://ADW:ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 5.3.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Phase-1-Shared-Consumer-Contract-Fixtures-and-Sibling-Paths-2026-12
+agent: Gemini
+---
+# Phase 1 Shared Consumer Contract Fixtures and Sibling Paths
+
+## Summary
+
+Add shared `adw-context/v1` consumer contract fixtures (`scripts/tests/fixtures/adw-context-v1.fixtures.json`) covering valid/invalid payloads, fail-closed `privacy: "local"` cases, and sibling path detection (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`, lowercase fallbacks, and config overrides). Wire fixture-driven tests into `scripts/tests/execution-context.test.mjs` and update `docs/architecture/ADW-Contract-Execution-Context.md` + `README.md` (`--local-unavailable`).
+
+## Context
+
+- Sibling directory resolution is already centralized in `scripts/lib/execution-context.mjs:19-22,92-119`; verified zero hardcoded sibling path resolutions remain elsewhere in `scripts/`.
+- `docs/architecture/ADW-Contract-Execution-Context.md` does not yet reference shared consumer contract fixtures or `discoverToolchainCapabilities()`.
+- Minor follow-up from Phase 1 Item 2 review: document `--local-unavailable` in `README.md`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: WHEN `scripts/tests/fixtures/adw-context-v1.fixtures.json` is loaded THE SYSTEM SHALL provide canonical valid/invalid `adw-context/v1` payloads, fail-closed `privacy: "local"` cases, and sibling path detection cases (`Local-LLM-Router-Proxy`, `Context-Gatekeeper-MCP`, lowercase fallbacks, `config.toolchain.siblings` overrides).
+- [ ] AC2: WHEN `node --test scripts/tests/execution-context.test.mjs` runs THE SYSTEM SHALL execute fixture-driven contract assertions against `validateExecutionContext`, `assertLocalPrivacy`, `discoverSiblingTools`, and `discoverToolchainCapabilities`.
+- [ ] AC3: WHEN `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` are inspected THE SYSTEM SHALL reference `scripts/tests/fixtures/adw-context-v1.fixtures.json`, `discoverToolchainCapabilities()`, and `--local-unavailable`.
+- [ ] AC4: WHEN `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, `node scripts/ticket.mjs roadmap lint --strict`, and `node scripts/ticket.mjs roadmap status` run THE SYSTEM SHALL pass with zero regressions and show Phase 1 `[10/10]` and Phase 2 `[4/4]`.
+
+## Steps
+
+- [ ] Create `scripts/tests/fixtures/adw-context-v1.fixtures.json` with valid/invalid contexts, local privacy cases, and sibling path detection cases (AC1)
+- [ ] Add fixture-driven contract tests in `scripts/tests/execution-context.test.mjs` validating all fixtures (AC2)
+- [ ] Update `docs/architecture/ADW-Contract-Execution-Context.md` and `README.md` (`--local-unavailable` flag) (AC3)
+- [ ] Run full verification suite, `eval --strict`, `roadmap lint --strict`, and `roadmap status` (AC4)
+
+## Risks
+
+- Adding a JSON fixture under `scripts/tests/fixtures/` is read-only test data; verified clean by `distribution-sync.test.mjs` and `node --test scripts/tests/*.test.mjs`.
+
+## Out of scope
+
+- Any edits to sibling repositories (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`).
+- Milestone 5.4.0–5.8.0 features.
+
+## Notes
+
+> Approved by Aaron: "Execute all work remaining in Phase 1 and Phase 2 of the active milestone." / "All as recommended."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
