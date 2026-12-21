@@ -21,7 +21,7 @@ Run this 6-step loop every **8–12 weeks** to prevent WIP sprawl and align engi
 - **Mandatory rule:** Every review **MUST** explicitly name what to **Stop / Freeze / Archive** and enforce `Doing` WIP ≤ 2.
 
 ## 4. Codex Adversarial Second Opinion
-- Run a read-only `codex exec` (`gpt-6.3-astra`, `medium`) critique using the prompt in [REFERENCE.md](REFERENCE.md) to challenge assumptions, compare against prior `portfolioAdrs`, and flag WIP overload.
+- Resolve the reviewer route via `node scripts/ticket.mjs route --client codex --role reviewer`, then run a read-only `codex exec` critique using the prompt in [REFERENCE.md](REFERENCE.md) to challenge assumptions, compare against prior `portfolioAdrs`, and flag WIP overload.
 
 ## 5. Visual Decision Card (Approval Gate)
 - Present a compact **Mermaid** decision flow + numbered `#1, #2, #3` **knobs table** (per `response-style`).

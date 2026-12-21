@@ -12,7 +12,7 @@ Run a disciplined, **read-only** audit of **existing** repository capabilities t
 ## Optional Arguments
 - `<path|topic>` — Narrow the targeted sweep to a subsystem (e.g., `scripts/lib`, `performance`, `tests`).
 - `--deep` — Expand the code sweep beyond hot paths and recently changed files.
-- `--adversarial` — Add an opt-in read-only Codex second opinion (`gpt-6.3-astra`, `medium`) after collecting evidence (recommended when `RED` or before `/adw-era`).
+- `--adversarial` — Add an opt-in read-only Codex second opinion (model/effort resolved via `node scripts/ticket.mjs route --client codex --role reviewer`) after collecting evidence (recommended when `RED` or before `/adw-era`).
 - `--save` — Persist the report to `docs/audits/health-<YYYY-MM-DD>.md` (include `HEAD` SHA and audit date). Default output is chat only.
 
 ## 1. Empirical Verification First (Zero Guessing)
@@ -30,7 +30,7 @@ Prefer `context-gatekeeper` (`repo_map` → `symbol_outline` → `read_symbol`) 
 5. **Hygiene, Dead Code & Security** — Stale files, unused exports/modules, unsafe defaults, secret exposure, or unmaintained/vulnerable dependencies.
 
 ## 3. Optional Adversarial Pass (`--adversarial` or `RED` / pre-era)
-When `--adversarial` is passed (or escalated on `RED` / before a major `/adw-era`), run a read-only `codex exec` critique (`gpt-6.3-astra`, `medium`) against the empirical output and findings ledger to challenge blind spots and verify severity ratings.
+When `--adversarial` is passed (or escalated on `RED` / before a major `/adw-era`), resolve the reviewer route via `node scripts/ticket.mjs route --client codex --role reviewer` and run a read-only `codex exec` critique against the empirical output and findings ledger to challenge blind spots and verify severity ratings.
 
 ## 4. Severity-Ranked Verdict & Ledger
 
