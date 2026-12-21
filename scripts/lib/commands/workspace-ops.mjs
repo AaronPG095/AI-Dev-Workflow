@@ -14,7 +14,7 @@ import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
-import { discoverSiblingTools } from '../execution-context.mjs';
+import { discoverSiblingTools, discoverToolchainCapabilities } from '../execution-context.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -822,8 +822,10 @@ export function createWorkspaceOps(deps, commands = {}) {
       }
       return { ...r, ...(pull ? { pulled } : {}) };
     });
+    const capabilities = discoverToolchainCapabilities({ repoRoot, config, gitFn: git });
     const payload = {
       repos,
+      capabilities,
       reloadBrief: [
         'Re-read AGENTS.md (Development process), active .plan.md, and scripts/ticket.config.json (agentic.modelProfiles.codex).',
         'If local-llm-router or context-plane HEAD changed since session start, restart/reconnect those MCP servers to reload tool schemas.',
@@ -838,6 +840,7 @@ export function createWorkspaceOps(deps, commands = {}) {
       if (!r.present) console.log(`- ${r.name}: not found at ${r.dir}`);
       else console.log(`- ${r.name}: ${r.branch} @ ${r.head}${r.dirty ? ' (dirty)' : ''}${r.pulled ? ' [pulled]' : ''}`);
     }
+    console.log(`Capabilities: contextPlane=${capabilities.contextPlane.available ? 'available' : 'degraded'}, router=${capabilities.router.available ? 'available' : 'degraded'}`);
     console.log('Reload Brief:');
     for (const line of payload.reloadBrief) console.log(`  • ${line}`);
   },

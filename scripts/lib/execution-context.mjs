@@ -118,3 +118,32 @@ export function discoverSiblingTools({ repoRoot, config = {}, gitFn = defaultGit
     return { name, dir: foundDir, present: true, branch, head, dirty };
   });
 }
+
+/**
+ * Discover ContextPlane and Local LLM Router capabilities with graceful degradation.
+ */
+export function discoverToolchainCapabilities({ repoRoot, config = {}, gitFn = defaultGit, localAvailable } = {}) {
+  const discovered = discoverSiblingTools({ repoRoot, config, gitFn });
+  const routerTool = discovered.find((r) => r.name === 'local-llm-router') || { present: false, dir: null };
+  const planeTool = discovered.find((r) => r.name === 'context-plane') || { present: false, dir: null };
+  const resolvedLocalAvailable = localAvailable !== undefined ? Boolean(localAvailable) : Boolean(routerTool.present);
+
+  return {
+    schema_version: EXECUTION_CONTEXT_SCHEMA,
+    contextPlane: {
+      available: Boolean(planeTool.present),
+      degraded: !planeTool.present,
+      dir: planeTool.dir || null,
+      ...(planeTool.present ? { branch: planeTool.branch, head: planeTool.head, dirty: planeTool.dirty } : {}),
+      capabilities: planeTool.present ? ['repo_map', 'symbol_outline', 'read_symbol', 'run_compact'] : [],
+    },
+    router: {
+      available: Boolean(routerTool.present),
+      degraded: !routerTool.present,
+      dir: routerTool.dir || null,
+      ...(routerTool.present ? { branch: routerTool.branch, head: routerTool.head, dirty: routerTool.dirty } : {}),
+      localAvailable: resolvedLocalAvailable,
+      capabilities: routerTool.present ? ['offload_llm', 'local_privacy'] : [],
+    },
+  };
+}

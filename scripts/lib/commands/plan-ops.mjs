@@ -6,7 +6,7 @@ import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
 } from '../roadmap-loop.mjs';
 import { resolveOffloadTier } from '../offload-router.mjs';
-import { buildExecutionContext } from '../execution-context.mjs';
+import { buildExecutionContext, assertLocalPrivacy } from '../execution-context.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
@@ -71,13 +71,31 @@ export function createPlanOps(deps, commands = {}) {
   },
   async route() {
     if (opts.task) {
+      const privacy = opts.privacy || 'non_sensitive';
+      const executionContext = makeExecutionContext({ phase: 'idle', privacy });
+      const localAvailable = !(opts.localUnavailable || process.env.ADW_LOCAL_UNAVAILABLE === '1');
+      const privacyCheck = assertLocalPrivacy(executionContext, { localAvailable });
+      if (!privacyCheck.ok) {
+        const blocked = {
+          tier: 'blocked',
+          reason: privacyCheck.reason,
+          allowCloudFallback: false,
+          executionContext,
+        };
+        if (opts.json) {
+          console.log(JSON.stringify(blocked, null, 2));
+        } else {
+          console.log('Offload tier: blocked (local-unavailable; cloud fallback forbidden)');
+        }
+        process.exitCode = 1;
+        return;
+      }
       const decision = resolveOffloadTier({
         task: opts.task,
-        privacy: opts.privacy || 'non_sensitive',
+        privacy,
         complexity: opts.complexity || 'low',
       });
       if (opts.json) {
-        const executionContext = makeExecutionContext({ phase: 'idle', privacy: opts.privacy || 'non_sensitive' });
         console.log(JSON.stringify({ ...decision, executionContext }, null, 2));
       } else {
         console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
