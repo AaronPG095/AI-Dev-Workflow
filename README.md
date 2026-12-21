@@ -176,7 +176,7 @@ Use **Visual Decision Cards** for architecture or workflow proposals. Include a 
 
 The generated development process in `AGENTS.md` includes **HARD STOPS**. Keep code edits off `protectedBranches` and under an active plan unless the trivial `no-plan` exception applies. Use the CLI to update `.plan.md` checkboxes and obtain independent review.
 
-Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans (optionally grouped into `#### Phase N: <Name>` batch-execution units while keeping 1 PR per Plan). Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `repo-health` (`/adw-health`) for periodic read-only bug, bottleneck, and existing-capability audits (`RED` / `YELLOW` / `GREEN` verdict, optional `--deep`, `--adversarial`, `--save` to `docs/audits/health-<YYYY-MM-DD>.md`) with a strict no-new-surface-area rule. `era-architect` (`/adw-era`) requires a fresh `repo-health` gate (same `HEAD` or ≤7 days with no code changes), hard-stops external research on `RED`, and locks Era 2+ expansion behind a `GREEN` re-audit gate on `YELLOW`. Use `recursive-improve` to run a read-only 5-stage audit at any scope (`slice`, `phase`, `milestone`, `initiative`) — prioritizing `P0`/`P1` health findings ahead of milestone features — or an autonomous `loop` (`loop <N>`, `until codex-quota`, `for <duration>`, `until phase-done|milestone-done`).
+Use the `milestone-planner` skill to turn roadmap milestones into blueprints and dependency-ordered PR plans (optionally grouped into `#### Phase N: <Name>` batch-execution units while keeping 1 PR per Plan). Use `fleet-rollout` to check drift after a workflow merge and coordinate an approved rollout across repositories. Use `repo-health` (`/adw-health`) for periodic read-only bug, bottleneck, and existing-capability audits (`RED` / `YELLOW` / `GREEN` verdict, optional `--deep`, `--adversarial`, `--save` to `docs/audits/health-<YYYY-MM-DD>.md`) with a strict no-new-surface-area rule. `era-architect` (`/adw-era`) requires a fresh `repo-health` gate (same `HEAD` or ≤7 days with no code changes), hard-stops external research on `RED`, and locks Era 2+ expansion behind a `GREEN` re-audit gate on `YELLOW`. Use `recursive-improve` to run a read-only 5-stage audit at any scope (`slice`, `phase`, `milestone`, `initiative`) — prioritizing `P0`/`P1` health findings ahead of milestone features — or an autonomous `loop` (`loop <N>`, `until quota`, `until codex-quota`, `for <duration>`, `until phase-done|milestone-done`).
 
 ## Repository Structure
 
@@ -368,7 +368,7 @@ node scripts/ticket.mjs loop [--fleet] [--max <n>] [--run]
 node scripts/ticket.mjs stats [--ui] [--once] [--port <n>]
 node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--json]
 node scripts/ticket.mjs review [<plan>] --codex
-node scripts/ticket.mjs eval [--lint] [--tasks] [--skill <name>] [--strict] [--json]
+node scripts/ticket.mjs eval [--lint] [--tasks] [--skill <name>] [--strict] [--json]   # validates frontmatter, links, CLI refs, thin 1-line wrappers (except `adw-help`), hardcoded Codex model IDs, and `.agents/skills` ↔ `.claude/skills` mirror parity
 node scripts/ticket.mjs refresh [--pull] [--json]   # `refresh` tool repos & chat context
 node scripts/fleet-snapshot.mjs [--root <dir>] [--known-only] [--pretty] [--out <file>]   # zero-token Portfolio Compass fleet snapshot (`/adw-compass`)
 node scripts/ticket.mjs help [--json]

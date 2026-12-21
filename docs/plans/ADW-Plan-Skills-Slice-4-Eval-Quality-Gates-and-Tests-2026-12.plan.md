@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 4 Eval Quality Gates and Tests
 ticket: local://ADW:ADW-Plan-Skills-Slice-4-Eval-Quality-Gates-and-Tests-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -12,6 +12,9 @@ dependsOn: docs/plans/ADW-Plan-Skills-Slice-3-Core-Skills-and-Client-Agnostic-Lo
 blueprint: docs/architecture/ADW-Blueprint-Skill-Quality-and-Autonomous-Loop-Hardening.md
 devTicketKey: ADW:ADW-Plan-Skills-Slice-4-Eval-Quality-Gates-and-Tests-2026-12
 agent: Gemini
+branch: feat/skills-slice-4-eval-quality-gates
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-21
 ---
 # Skills Slice 4 Eval Quality Gates and Tests
 
@@ -33,17 +36,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `evaluateSkillFile()` runs on a bare 1-line command wrapper (excluding `adw-help`) THE SYSTEM SHALL emit a warning flagging missing flags, boundaries, or follow-up guidance.
-- [ ] AC2: WHEN `evaluateSkillFile()` runs on a `SKILL.md` containing a hardcoded Codex model ID (`gpt-*`) THE SYSTEM SHALL emit a warning recommending `node scripts/ticket.mjs route --client codex --role <role>`.
-- [ ] AC3: WHEN `evaluateSkills({ rootDir })` runs in a repository containing `.claude/skills/` THE SYSTEM SHALL fail any skill whose `.claude/skills/<name>/SKILL.md` is missing or differs from `.agents/skills/<name>/SKILL.md` (while preserving temp-dir unit tests that omit `.claude/skills/`).
-- [ ] AC4: WHEN `node --test scripts/tests/*.test.mjs` and `node scripts/ticket.mjs eval --strict` run THE SYSTEM SHALL pass with zero errors/warnings on the repository's 24 skills, new regression tests covering all 3 gates, and updated `README.md` docs (including `README.md:179` generic `until quota` note).
+- [x] AC1: WHEN `evaluateSkillFile()` runs on a bare 1-line command wrapper (excluding `adw-help`) THE SYSTEM SHALL emit a warning flagging missing flags, boundaries, or follow-up guidance. verified(test): thin wrapper warning + adw-help exemption tested
+- [x] AC2: WHEN `evaluateSkillFile()` runs on a `SKILL.md` containing a hardcoded Codex model ID (`gpt-*`) THE SYSTEM SHALL emit a warning recommending `node scripts/ticket.mjs route --client codex --role <role>`. verified(test): hardcoded gpt-* model ID warning tested
+- [x] AC3: WHEN `evaluateSkills({ rootDir })` runs in a repository containing `.claude/skills/` THE SYSTEM SHALL fail any skill whose `.claude/skills/<name>/SKILL.md` is missing or differs from `.agents/skills/<name>/SKILL.md` (while preserving temp-dir unit tests that omit `.claude/skills/`). verified(test): mirror drift error when .claude/skills exists tested
+- [x] AC4: WHEN `node --test scripts/tests/*.test.mjs` and `node scripts/ticket.mjs eval --strict` run THE SYSTEM SHALL pass with zero errors/warnings on the repository's 24 skills, new regression tests covering all 3 gates, and updated `README.md` docs (including `README.md:179` generic `until quota` note). verified(test): 204/204 tests pass, eval --strict 24/24 pass, README updated
 
 ## Steps
 
-- [ ] Add thin-wrapper warning, hardcoded Codex model ID warning, and optional mirror-parity error gate to `scripts/lib/eval-harness.mjs` (AC1, AC2, AC3)
-- [ ] Update `README.md` near line 371 with the tightened `adw eval` checks and near line 179 with generic `until quota` (AC4)
-- [ ] Add regression tests in `scripts/tests/commands.test.mjs` covering thin wrappers, `adw-help` exemption, hardcoded model IDs, mirror drift, and repo-root 24/24 strict eval pass (AC1, AC2, AC3, AC4)
-- [ ] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, `node scripts/ticket.mjs doctor --compact`, and `node scripts/ticket.mjs roadmap lint --strict` (AC4)
+- [x] Add thin-wrapper warning, hardcoded Codex model ID warning, and optional mirror-parity error gate to `scripts/lib/eval-harness.mjs` (AC1, AC2, AC3) verified(test): 204/204 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Update `README.md` near line 371 with the tightened `adw eval` checks and near line 179 with generic `until quota` (AC4) verified(test): 204/204 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Add regression tests in `scripts/tests/commands.test.mjs` covering thin wrappers, `adw-help` exemption, hardcoded model IDs, mirror drift, and repo-root 24/24 strict eval pass (AC1, AC2, AC3, AC4) verified(test): 204/204 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Run `node --test scripts/tests/*.test.mjs`, `node scripts/ticket.mjs eval --strict`, `node scripts/ticket.mjs doctor --compact`, and `node scripts/ticket.mjs roadmap lint --strict` (AC4) verified(test): 204/204 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
 
 ## Risks
 

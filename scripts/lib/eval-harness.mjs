@@ -79,6 +79,42 @@ export function evaluateSkillFile(skillPath, opts = {}) {
     }
   }
 
+  // Warn on thin 1-line command wrappers (except adw-help)
+  if (skillName !== 'adw-help') {
+    const desc = (frontmatter.description || '').trim();
+    const actionableLines = body
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#') && l !== desc);
+    if (
+      actionableLines.length <= 1 &&
+      actionableLines.length > 0 &&
+      /^Run\s+`(?:node\s+scripts\/ticket\.mjs|adw)\s+[^`]+`\.?$/i.test(actionableLines[0])
+    ) {
+      warnings.push('Thin 1-line command wrapper lacks flags, boundaries, or follow-up guidance');
+    }
+  }
+
+  // Warn on hardcoded Codex model IDs (should resolve via ticket.mjs route)
+  const modelIdRegex = /\b(gpt-\d+(?:\.\d+)?-(?:luna|astra|codex|mini|spark))\b/gi;
+  const seenModels = new Set();
+  let modelMatch;
+  while ((modelMatch = modelIdRegex.exec(body)) !== null) {
+    const id = modelMatch[1].toLowerCase();
+    if (!seenModels.has(id)) {
+      seenModels.add(id);
+      warnings.push(`Hardcoded Codex model ID "${modelMatch[1]}" — resolve via \`node scripts/ticket.mjs route --client codex --role <role>\``);
+    }
+  }
+
+  // Check .agents/skills <-> .claude/skills mirror parity when .claude/skills exists
+  if (opts.claudeSkillsRoot) {
+    const mirrorPath = path.join(opts.claudeSkillsRoot, skillName, 'SKILL.md');
+    if (!fs.existsSync(mirrorPath) || fs.readFileSync(mirrorPath, 'utf8') !== content) {
+      errors.push(`Mirror drift: .claude/skills/${skillName}/SKILL.md is missing or differs from .agents/skills/${skillName}/SKILL.md`);
+    }
+  }
+
   const status = errors.length > 0 ? 'fail' : warnings.length > 0 ? 'warn' : 'pass';
   return { skill: skillName, path: skillPath, status, errors, warnings };
 }
@@ -92,6 +128,8 @@ export function evaluateSkills({ rootDir, skillName, knownCommands } = {}) {
   if (!fs.existsSync(skillsRoot)) {
     return { total: 0, passed: 0, warned: 0, failed: 0, results: [] };
   }
+  const candidateClaudeRoot = path.join(rootDir, '.claude', 'skills');
+  const claudeSkillsRoot = fs.existsSync(candidateClaudeRoot) ? candidateClaudeRoot : undefined;
 
   const dirs = skillName
     ? [skillName]
@@ -101,7 +139,7 @@ export function evaluateSkills({ rootDir, skillName, knownCommands } = {}) {
         .sort();
 
   const results = dirs.map((name) =>
-    evaluateSkillFile(path.join(skillsRoot, name, 'SKILL.md'), { knownCommands })
+    evaluateSkillFile(path.join(skillsRoot, name, 'SKILL.md'), { knownCommands, claudeSkillsRoot })
   );
 
   return {
