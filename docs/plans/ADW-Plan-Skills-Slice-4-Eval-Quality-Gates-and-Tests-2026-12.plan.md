@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 4 Eval Quality Gates and Tests
 ticket: local://ADW:ADW-Plan-Skills-Slice-4-Eval-Quality-Gates-and-Tests-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: c935a0d5-cf1e-45d5-b05a-83a7857bf188
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 307e04d6c39c10619f527f77f06a9facd9a46478be08e3484cad23c3e786c963
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/169
 ---
 # Skills Slice 4 Eval Quality Gates and Tests
 
