@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Skills Slice 1 ADW Loop Playbook and Contract
 ticket: local://ADW:ADW-Plan-Skills-Slice-1-ADW-Loop-Playbook-and-Contract-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -21,6 +21,7 @@ reviewSession: 412b8bbe-9d62-4606-8dd7-c2767764f19b
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: a44087279a70e28426871e6854c57762b539ac8644d78727c23ff97c8bfaabc5
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/166
 ---
 # Skills Slice 1 ADW Loop Playbook and Contract
 
