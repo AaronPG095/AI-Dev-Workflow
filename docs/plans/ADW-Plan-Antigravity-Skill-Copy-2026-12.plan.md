@@ -1,7 +1,7 @@
 ---
 title: Plan - fix: Antigravity Skill Copy
 ticket: local://ADW:ADW-Plan-Antigravity-Skill-Copy-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Antigravity-Skill-Copy-2026-12
 agent: Gemini
+branch: fix/antigravity-skill-copy
+worktree: fix-antigravity-skill-copy
+startedAt: 2026-12-22
 ---
 # Antigravity Skill Copy
 
@@ -30,14 +33,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: On Windows, `scripts/install-global.mjs` installs real directory copies into `~/.gemini/config/skills` while keeping junctions for `~/.claude/skills` and `~/.agents/skills` when separate.
-- [ ] AC2: When `~/.gemini/config/skills` resolves to the same physical directory as another root (e.g. `~/.agents/skills`), `scripts/install-global.mjs` deduplicates by `realpathSync` and treats that root as copy mode.
-- [ ] AC3: `--check` verifies copied directories match source contents (`[OK]` / `[DRIFT]`), `--uninstall` removes only managed matching copies, and `commands.test.mjs` + `distribution-sync.test.mjs` pass.
+- [x] AC1: On Windows, `scripts/install-global.mjs` installs real directory copies into `~/.gemini/config/skills` while keeping junctions for `~/.claude/skills` and `~/.agents/skills` when separate. verified: scripts/install-global.mjs copies to ~/.gemini/config/skills on Windows and links Claude/Codex
+- [x] AC2: When `~/.gemini/config/skills` resolves to the same physical directory as another root (e.g. `~/.agents/skills`), `scripts/install-global.mjs` deduplicates by `realpathSync` and treats that root as copy mode. verified: realpathSync root deduplication promotes aliased roots to copy mode; real home --check showed 16 [OK] (copy)
+- [x] AC3: `--check` verifies copied directories match source contents (`[OK]` / `[DRIFT]`), `--uninstall` removes only managed matching copies, and `commands.test.mjs` + `distribution-sync.test.mjs` pass. verified: node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs passed (114/114)
 
 ## Steps
 
-- [ ] Update `scripts/install-global.mjs` with Windows copy mode for `~/.gemini/config/skills`, `realpathSync` root deduplication, and `dirsMatch()` validation (AC1, AC2)
-- [ ] Verify with `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs` and `node scripts/install-global.mjs --check` (AC3)
+- [x] Update `scripts/install-global.mjs` with Windows copy mode for `~/.gemini/config/skills`, `realpathSync` root deduplication, and `dirsMatch()` validation (AC1, AC2) verified: scripts/install-global.mjs edited (+71/-8 lines)
+- [x] Verify with `node --test scripts/tests/commands.test.mjs scripts/tests/distribution-sync.test.mjs` and `node scripts/install-global.mjs --check` (AC3) verified: 114/114 tests passed and install-global.mjs --check verified
 
 ## Risks
 
