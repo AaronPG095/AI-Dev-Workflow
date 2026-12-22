@@ -14,6 +14,12 @@ agent: Gemini
 branch: feat/m5-8-phase-adaptive-policies
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-22
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: abeb4bb3-7bed-49a9-b900-47dec681ce82
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: e30ac7fc867a5e3ccf9e511ecec83e927eb66fdc9b555f8e66cd6f1fb3eb4cc1
 ---
 # Milestone 5.8 Phase Adaptive Policies
 
@@ -59,3 +65,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 12:02 UTC, Gemini (review: warn): AC1-AC3, zero deps, opt-in default false, manifest/count 35, and roadmap promotion check out; minor note: missing/NaN metrics skip threshold checks. [reviewer: abeb4bb3-7bed-49a9-b900-47dec681ce82]
