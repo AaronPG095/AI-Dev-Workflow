@@ -12,7 +12,7 @@
 - **Goal:** Tune opt-in context and routing policies with predeclared thresholds and rollback.
 - **Depends on:** 5.7.0
 - **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
-- [ ] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
+- [x] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
 
 ## Upcoming Milestones
 
