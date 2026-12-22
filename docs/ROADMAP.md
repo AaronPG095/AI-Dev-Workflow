@@ -3,15 +3,38 @@
 ## Current Status
 
 - **Latest shipped:** 6.2.0 (Ticket CLI Final Decomposition & Opt-In Fleet Sync).
-- **Active milestone:** None currently active.
+- **Active milestone:** 7.0.0 (OTel GenAI Ledger, Test Harness & CLI Polish).
 
 ## Active Milestone
 
-- None currently active.
+### 7.0.0 — OTel GenAI Ledger, Test Harness & CLI Polish
+- **Status:** Planned
+- **Goal:** Standardize local ledger export on OpenTelemetry GenAI (`gen_ai.*`, `NO_CONTENT` default), cut full test-suite runtime with shared git fixtures, and clear remaining CLI ergonomics notes.
+- **Depends on:** 6.2.0
+- **Done when:** `stats --ledger --otel` exports `NO_CONTENT`-safe spans, test runtime drops without removing assertions, and CLI validation gaps close with green CI.
+
+#### Phase 1: OpenTelemetry GenAI Event Export (`NO_CONTENT` Default)
+- Planned: add zero-dependency `gen_ai.*` mapping and `stats --ledger --otel` export on `scripts/lib/event-ledger.mjs`.
+
+#### Phase 2: Shared Git Fixture Pool & Test Runtime Cut
+- Planned: share cached git repo fixtures across `ci-check` and `pr` test scenarios without dropping assertions.
+
+#### Phase 3: Live CLI Ergonomics
+- Planned: validate `--report` without `--pilot` in `eval`, reject non-numeric `--max-tokens` in `route`, and tolerate malformed JSONL lines in `stats --ledger`.
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 7.1.0 — Deterministic Trajectory Replay & Thin Core
+- **Status:** Planned
+- **Goal:** Add offline trajectory recording/replay scoring (`eval --replay`) and extract Notion/worktree helpers to bring `scripts/ticket.mjs` under 2,000 lines.
+- **Depends on:** 7.0.0
+- **Done when:** Sanitized trajectories replay offline deterministically at zero token cost and `scripts/ticket.mjs` delegates Notion/worktree ops cleanly.
+
+### 7.2.0 — Parallel Wave Merge Queue & Semantic Dry-Run
+- **Status:** Planned
+- **Goal:** Prevent clean-merge semantic conflicts across parallel agent worktrees with hotspot contention detection and `wave --verify-integration`.
+- **Depends on:** 7.1.0
+- **Done when:** Conflicting hotspot plans serialize automatically and candidate wave branches pass integration verification before merging to `main`.
 
 ## Recently Shipped
 
