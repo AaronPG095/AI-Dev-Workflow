@@ -2,36 +2,19 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.8.0 (Phase-adaptive policies).
-- **Active milestone:** 6.0.0 (Stabilization, Runtime Wiring & Hygiene).
+- **Latest shipped:** 6.0.0 (Stabilization, Runtime Wiring & Hygiene).
+- **Active milestone:** 6.1.0 (Live Cross-Repo Pilot & Codex Efficiency Milestone 3).
 
 ## Active Milestone
 
-### 6.0.0 — Stabilization, Runtime Wiring & Hygiene
+### 6.1.0 — Live Cross-Repo Pilot & Codex Efficiency Milestone 3
 - **Status:** In Progress
-- **Goal:** Clear all YELLOW repo-health P1 findings: harden roadmap sync and adaptive policy fail-closed checks, wire 5.4.0–5.8.0 libraries into live CLI/runtime, and resolve metadata/plan hygiene drift.
-- **Depends on:** 5.8.0
-- **Done when:** All 3 phases merge with green CI and a fresh /adw-health full-repo audit returns GREEN (0 P0, 0 P1).
-
-#### Phase 1: Roadmap Sync & Fail-Closed Policy Hardening
-- [x] Harden syncRoadmapPlan() empty-active guard and fail-closed evaluatePolicyCandidate() metrics — `docs/plans/ADW-Plan-Milestone-6-0-Phase-1-Roadmap-Seed-and-Hardening-2026-12.plan.md`
-
-#### Phase 2: Wire 5.4.0–5.8.0 Modules into Live CLI/Runtime
-- [x] Wire context-plane-adapter, inference-adapter, event-ledger, pilot-eval, and adaptive-policy into live ADW CLI commands — `docs/plans/ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12.plan.md`
-
-#### Phase 3: Repo Hygiene, Version Sync & Test Speed
-- [x] Archive merged PR #174 plan, sync ticket.config.json/CHANGELOG.md versions, and assess slow tests — `docs/plans/ADW-Plan-Milestone-6-0-Phase-3-Hygiene-Version-Sync-and-Test-Speed-2026-12.plan.md`
-
-#### Exit Gate: Green Repo-Health Re-Audit
-- Gate: verify fresh `/adw-health` full-repo audit returns `GREEN` (`0 P0`, `0 P1`) before starting Era 2.
+- **Goal:** Run paired Codex vs. Antigravity telemetry benchmarks using the wired event-ledger and pilot-eval pipeline.
+- **Depends on:** 6.0.0 (GREEN re-audit gate passed at `920c33b`)
+- **Done when:** Paired pilot runs and comparable Antigravity telemetry report deterministic adopt/hold/reject evidence before global or fleet rollout.
+- [x] Build paired pilot runner, ledger-to-pilot evaluation, and evidence report — `docs/plans/ADW-Plan-Milestone-6-1-Paired-Pilot-and-Telemetry-2026-12.plan.md`
 
 ## Upcoming Milestones
-
-### 6.1.0 — Live Cross-Repo Pilot & Codex Efficiency Milestone 3
-- **Status:** Planned
-- **Goal:** Run paired Codex vs. Antigravity telemetry benchmarks using the wired event-ledger and pilot-eval pipeline.
-- **Depends on:** 6.0.0 (GREEN re-audit gate)
-- **Done when:** Paired pilot runs and comparable Antigravity telemetry report deterministic adopt/hold/reject evidence before global or fleet rollout.
 
 ### 6.2.0 — Ticket CLI Final Decomposition & Opt-In Fleet Sync
 - **Status:** Planned
@@ -40,6 +23,12 @@
 - **Done when:** Core CLI responsibilities live cleanly under `scripts/lib/` with green CI and opt-in fleet check passes.
 
 ## Recently Shipped
+
+### 6.0.0 — Stabilization, Runtime Wiring & Hygiene
+- **Status:** Shipped
+- Phase 1: Seeded roadmap, hardened `roadmap-sync.mjs` and fail-closed `adaptive-policy.mjs` ([PR #180](https://github.com/AaronPG095/AI-Dev-Workflow/pull/180)).
+- Phase 2: Wired `event-ledger`, `pilot-eval`, `adaptive-policy`, `context-plane-adapter`, and `inference-adapter` into `stats`, `eval`, and `route` ([PR #181](https://github.com/AaronPG095/AI-Dev-Workflow/pull/181)).
+- Phase 3: Archived merged PR #174 plan, synced `ticket.config.json`/`CHANGELOG.md`, and verified `GREEN` Exit Gate (`230/230` tests, `920c33b`, [PR #182](https://github.com/AaronPG095/AI-Dev-Workflow/pull/182)).
 
 ### 5.8.0 — Phase-adaptive policies
 - **Status:** Shipped

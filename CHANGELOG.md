@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.0.0] - 2026-12-22
+
+### Added
+- **Stabilization, Runtime Wiring & Hygiene (`GREEN` Exit Gate)**: Hardened `roadmap-sync.mjs` and fail-closed `adaptive-policy.mjs` ([#180](https://github.com/AaronPG095/AI-Dev-Workflow/pull/180)), wired all 5 `5.4.0`–`5.8.0` runtime modules into `stats`, `eval`, and `route` ([#181](https://github.com/AaronPG095/AI-Dev-Workflow/pull/181)), archived merged PR #174 plan and synced version/changelog metadata ([#182](https://github.com/AaronPG095/AI-Dev-Workflow/pull/182)).
+
 ## [5.8.0] - 2026-12-22
 
 ### Added
