@@ -20,7 +20,7 @@
 - [x] Wire context-plane-adapter, inference-adapter, event-ledger, pilot-eval, and adaptive-policy into live ADW CLI commands — `docs/plans/ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12.plan.md`
 
 #### Phase 3: Repo Hygiene, Version Sync & Test Speed
-- Planned: archive merged PR #174 plan, sync `ticket.config.json`/`CHANGELOG.md` versions, and trim slow `ci-check`/`pr` test runtime.
+- [x] Archive merged PR #174 plan, sync ticket.config.json/CHANGELOG.md versions, and assess slow tests — `docs/plans/ADW-Plan-Milestone-6-0-Phase-3-Hygiene-Version-Sync-and-Test-Speed-2026-12.plan.md`
 
 #### Exit Gate: Green Repo-Health Re-Audit
 - Gate: verify fresh `/adw-health` full-repo audit returns `GREEN` (`0 P0`, `0 P1`) before starting Era 2.
@@ -61,7 +61,7 @@
 ### 5.4.0 — Context integration
 - **Status:** Shipped
 - Added `scripts/lib/context-plane-adapter.mjs` for bounded ContextPlane requests, ledger recording, gap tracking, and graceful degradation ([PR #173](https://github.com/AaronPG095/AI-Dev-Workflow/pull/173)).
-- Shipped Antigravity Skill Copy (`docs/plans/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md`, [PR #174](https://github.com/AaronPG095/AI-Dev-Workflow/pull/174)).
+- Shipped Antigravity Skill Copy (`docs/plans/archive/2026-12/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md`, [PR #174](https://github.com/AaronPG095/AI-Dev-Workflow/pull/174)).
 
 ### 5.3.0 — Shared execution context and toolchain doctor
 - **Status:** Shipped
