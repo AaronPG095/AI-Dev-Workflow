@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
 ticket: local://ADW:ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: 96d102c6-1baa-42a6-955c-916586ed7a61
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 8380660a419e671f81857f08071edefd6325bbbbff53a44a253f6ee5d4d18d3c
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/184
 ---
 # Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
 
