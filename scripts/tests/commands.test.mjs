@@ -3079,3 +3079,49 @@ test('promoteCompletedMilestone moves finished milestone to Recently Shipped and
   assert.match(after2, /## Active Milestone\s+- None currently active\./);
   assert.match(after2, /\*\*Active milestone:\*\* None currently active\./);
 });
+
+test('syncRoadmapPlan skips empty active milestone and already-shipped done plans and preserves metadata bullets', async (t) => {
+  const { syncRoadmapPlan } = await import('../lib/roadmap-sync.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'rm-sync-guard-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const rmPath = join(root, 'docs/ROADMAP.md');
+
+  // Empty active milestone -> done is a no-op
+  const emptyActive = [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** None currently active.',
+    '## Active Milestone',
+    '- None currently active.',
+    '## Recently Shipped',
+    '### 1.0.0 — Base',
+    '- **Status:** Shipped',
+  ].join('\n');
+  writeFileSync(rmPath, emptyActive, 'utf8');
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/A.plan.md', 'Plan A', 'done'), { ok: true, changed: false });
+  assert.equal(readFileSync(rmPath, 'utf8'), emptyActive);
+
+  // Already shipped -> done is a no-op even with active milestone
+  const withActive = [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** 1.1.0 (Next).',
+    '## Active Milestone',
+    '### 1.1.0 — Next',
+    '- **Status:** In Progress',
+    '- **Goal:** G',
+    '- **Done when:** D',
+    '## Recently Shipped',
+    '### 1.0.0 — Base',
+    '- **Status:** Shipped',
+    '- [x] Already Done — `docs/plans/Shipped.plan.md`',
+  ].join('\n');
+  writeFileSync(rmPath, withActive, 'utf8');
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/Shipped.plan.md', 'Already Done', 'done'), { ok: true, changed: false });
+
+  // Inserting new item places it AFTER milestone metadata bullets, never before Status
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/New.plan.md', 'New Item', 'in-progress'), { ok: true, changed: true });
+  const afterInsert = readFileSync(rmPath, 'utf8');
+  assert.match(afterInsert, /### 1\.1\.0 — Next\n- \*\*Status:\*\* In Progress\n- \*\*Goal:\*\* G\n- \*\*Done when:\*\* D\n- \[ \] New Item \*\(in progress\)\* — `docs\/plans\/New\.plan\.md`/);
+});

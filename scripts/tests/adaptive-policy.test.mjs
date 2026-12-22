@@ -44,3 +44,32 @@ test('evaluatePolicyCandidate rolls back automatically on degradation or privacy
   assert.deepEqual(res.activePolicy, baseline);
   assert.equal(res.reasons.length, 5);
 });
+
+test('evaluatePolicyCandidate fails closed when required metrics are missing or NaN', () => {
+  const missing = evaluatePolicyCandidate({
+    baseline,
+    candidate,
+    metrics: {},
+    thresholds: { minCorrectnessRate: 1, maxCorrectionRate: 0.1, maxRefetchRate: 0.2, maxCostUsd: 0.1 },
+    optIn: true,
+  });
+  assert.equal(missing.action, 'rollback');
+  assert.equal(missing.rolledBack, true);
+  assert.deepEqual(missing.activePolicy, baseline);
+  assert.ok(missing.reasons.includes('missing-or-invalid-correctness-rate'));
+  assert.ok(missing.reasons.includes('missing-or-invalid-correction-rate'));
+  assert.ok(missing.reasons.includes('missing-or-invalid-refetch-rate'));
+  assert.ok(missing.reasons.includes('missing-or-invalid-cost-usd'));
+
+  const nan = evaluatePolicyCandidate({
+    baseline,
+    candidate,
+    metrics: { correctnessRate: Number.NaN, correctionRate: 0, refetchRate: 0, costUsd: 0.01, privacyViolations: -1 },
+    thresholds: { minCorrectnessRate: 1, maxCorrectionRate: 0.1, maxRefetchRate: 0.2, maxCostUsd: 0.1 },
+    optIn: true,
+  });
+  assert.equal(nan.action, 'rollback');
+  assert.equal(nan.rolledBack, true);
+  assert.ok(nan.reasons.includes('invalid-privacy-violations'));
+  assert.ok(nan.reasons.includes('missing-or-invalid-correctness-rate'));
+});

@@ -31,19 +31,32 @@ export function evaluatePolicyCandidate({
   }
 
   const failures = [];
-  if ((metrics.privacyViolations ?? 0) > 0) {
+  if (
+    metrics.privacyViolations !== undefined
+    && (!Number.isFinite(metrics.privacyViolations) || metrics.privacyViolations < 0)
+  ) {
+    failures.push('invalid-privacy-violations');
+  } else if ((metrics.privacyViolations ?? 0) > 0) {
     failures.push(`privacy-violations:${metrics.privacyViolations}`);
   }
-  if (Number.isFinite(metrics.correctnessRate) && metrics.correctnessRate < minCorrectnessRate) {
+  if (!Number.isFinite(metrics.correctnessRate)) {
+    failures.push('missing-or-invalid-correctness-rate');
+  } else if (metrics.correctnessRate < minCorrectnessRate) {
     failures.push(`correctness-below-threshold:${metrics.correctnessRate}<${minCorrectnessRate}`);
   }
-  if (Number.isFinite(metrics.correctionRate) && metrics.correctionRate > maxCorrectionRate) {
+  if (!Number.isFinite(metrics.correctionRate)) {
+    failures.push('missing-or-invalid-correction-rate');
+  } else if (metrics.correctionRate > maxCorrectionRate) {
     failures.push(`correction-rate-above-threshold:${metrics.correctionRate}>${maxCorrectionRate}`);
   }
-  if (Number.isFinite(metrics.refetchRate) && metrics.refetchRate > maxRefetchRate) {
+  if (!Number.isFinite(metrics.refetchRate)) {
+    failures.push('missing-or-invalid-refetch-rate');
+  } else if (metrics.refetchRate > maxRefetchRate) {
     failures.push(`refetch-rate-above-threshold:${metrics.refetchRate}>${maxRefetchRate}`);
   }
-  if (Number.isFinite(metrics.costUsd) && metrics.costUsd > maxCostUsd) {
+  if (Number.isFinite(maxCostUsd) && !Number.isFinite(metrics.costUsd)) {
+    failures.push('missing-or-invalid-cost-usd');
+  } else if (Number.isFinite(metrics.costUsd) && metrics.costUsd > maxCostUsd) {
     failures.push(`cost-above-threshold:${metrics.costUsd}>${maxCostUsd}`);
   }
 

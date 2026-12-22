@@ -98,9 +98,15 @@ function insertionIndex(lines, active, preferLastPhase = true) {
     const phases = activePhaseRanges(lines, active);
     if (phases.length) return phases.at(-1).end;
   }
-  // Keep the new checklist item with the first active milestone, after its heading.
+  // Keep the new checklist item with the first active milestone, after its heading and metadata bullets.
   for (let i = active.heading + 1; i < active.end; i++) {
-    if (/^###\s+/.test(lines[i])) return i + 1;
+    if (/^###\s+/.test(lines[i])) {
+      let j = i + 1;
+      while (j < active.end && /^-\s+\*\*(Status|Goal|Depends on|Done when|Repositories):\*\*/.test(lines[j])) {
+        j++;
+      }
+      return j;
+    }
   }
   return active.heading + 1;
 }
@@ -157,6 +163,32 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
     return { ok: true, changed: true };
   }
 
+  const hasActiveMilestoneHeading = data.lines
+    .slice(data.active.heading + 1, data.active.end)
+    .some((line) => /^###\s+/.test(line));
+  if (state === 'done' && !hasActiveMilestoneHeading) {
+    return { ok: true, changed: false };
+  }
+  if (state === 'done') {
+    const shippedStart = data.lines.findIndex((line) => /^##\s+Recently Shipped\s*$/.test(line));
+    if (shippedStart >= 0) {
+      let shippedEnd = data.lines.length;
+      for (let i = shippedStart + 1; i < data.lines.length; i++) {
+        if (/^##\s+/.test(data.lines[i])) {
+          shippedEnd = i;
+          break;
+        }
+      }
+      const alreadyShipped = data.lines
+        .slice(shippedStart + 1, shippedEnd)
+        .some((line) => {
+          const item = phaseItem(line);
+          return Boolean(item?.checked && item.planPath === posix.normalize(planPath));
+        });
+      if (alreadyShipped) return { ok: true, changed: false };
+    }
+  }
+
   const checkbox = state === 'done' ? '[x]' : '[ ]';
   const marker = state === 'done' ? '' : IN_PROGRESS;
   const item = `- ${checkbox} ${title}${marker} — \`${planPath}\``;
@@ -187,6 +219,9 @@ export function promoteCompletedMilestone(root, config = {}) {
   const items = activeBody.map(phaseItem).filter(Boolean);
   if (!items.length || items.some((item) => !item.checked || item.inProgress)) {
     return { promoted: false, reason: 'items-open' };
+  }
+  if (activeBody.some((line) => /^-\s+(?:Planned|Gate):\s+/i.test(line.trim()))) {
+    return { promoted: false, reason: 'planned-phases-remaining' };
   }
 
   const headingLine = activeBody[milestoneIdxRel];
