@@ -427,6 +427,7 @@ node scripts/ticket.mjs wave --spawn [--dry-run]
 node scripts/ticket.mjs wave docs/plans/Plan-A.plan.md docs/plans/Plan-B.plan.md --spawn
 node scripts/ticket.mjs wave --status
 node scripts/ticket.mjs wave --check [--test] [--strict]
+node scripts/ticket.mjs wave --verify-integration [--tier <tier>] [--all] [--json]
 node scripts/ticket.mjs wave --prune [--dry-run] [--all]
 
 # 8. Versioning & Release Train Management (Opt-In)

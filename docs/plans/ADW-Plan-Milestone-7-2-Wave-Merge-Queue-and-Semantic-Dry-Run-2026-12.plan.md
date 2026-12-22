@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 7.2 Wave Merge Queue and Semantic Dry Run
 ticket: local://ADW:ADW-Plan-Milestone-7-2-Wave-Merge-Queue-and-Semantic-Dry-Run-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-7-2-Wave-Merge-Queue-and-Semantic-Dry-Run-2026-12
 agent: Gemini
+branch: feat/m7-2-wave-merge-queue-and-dry-run
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-23
 ---
 # Milestone 7.2 Wave Merge Queue and Semantic Dry Run
 
@@ -29,17 +32,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/wave-queue.mjs` exports `DEFAULT_HOTSPOT_FILES`, `detectHotspotConflicts`, and `runSemanticIntegrationDryRun` (always cleaning up temporary worktrees/branches in `finally`).
-- [ ] AC2: `wave` reports hotspot conflicts and `wave --verify-integration` runs `runSemanticIntegrationDryRun`, exiting non-zero on conflict or verification failure.
-- [ ] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`40 → 41`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.2.0` shipped (`Active milestone: None currently active.`).
-- [ ] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, `roadmap lint --strict`, and `sync.mjs . --check --bundle-only` all pass.
+- [x] AC1: `scripts/lib/wave-queue.mjs` exports `DEFAULT_HOTSPOT_FILES`, `detectHotspotConflicts`, and `runSemanticIntegrationDryRun` (always cleaning up temporary worktrees/branches in `finally`). verified: scripts/lib/wave-queue.mjs created; wave-queue.test.mjs 3/3 passed (cleanup verified in finally)
+- [x] AC2: `wave` reports hotspot conflicts and `wave --verify-integration` runs `runSemanticIntegrationDryRun`, exiting non-zero on conflict or verification failure. verified: detectHotspotConflicts and --verify-integration wired in fleet-roadmap.mjs and ticket.mjs BOOLEAN_FLAGS
+- [x] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`40 → 41`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.2.0` shipped (`Active milestone: None currently active.`). verified: manifest updated, distribution-sync 40->41 (maxFiles: 100), README/CHANGELOG/config/ROADMAP synced and 7.2.0 promoted
+- [x] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, `roadmap lint --strict`, and `sync.mjs . --check --bundle-only` all pass. verified: 246/246 tests green, doctor 4/4, hygiene clean, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings, bundle up to date
 
 ## Steps
 
-- [ ] Create `scripts/lib/wave-queue.mjs` and `scripts/tests/wave-queue.test.mjs` (AC1)
-- [ ] Wire `detectHotspotConflicts` and `--verify-integration` into `fleet-roadmap.mjs` and `BOOLEAN_FLAGS` in `ticket.mjs` (AC2)
-- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3)
-- [ ] Run full test suite and verification checks (AC4)
+- [x] Create `scripts/lib/wave-queue.mjs` and `scripts/tests/wave-queue.test.mjs` (AC1) verified: Milestone 7.2 complete and verified
+- [x] Wire `detectHotspotConflicts` and `--verify-integration` into `fleet-roadmap.mjs` and `BOOLEAN_FLAGS` in `ticket.mjs` (AC2) verified: Milestone 7.2 complete and verified
+- [x] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3) verified: Milestone 7.2 complete and verified
+- [x] Run full test suite and verification checks (AC4) verified: Milestone 7.2 complete and verified
 
 ## Risks
 

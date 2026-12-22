@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.2.0] - 2026-12-22
+
+### Added
+- **Parallel Wave Merge Queue & Semantic Dry-Run**: Added `scripts/lib/wave-queue.mjs` (`detectHotspotConflicts`, `runSemanticIntegrationDryRun`) and wired `wave --verify-integration` for disposable-worktree integration checks.
+
 ## [7.1.0] - 2026-12-22
 
 ### Added
