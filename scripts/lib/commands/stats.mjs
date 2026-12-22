@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { readLoopLedger } from '../roadmap-loop.mjs';
+import { DEFAULT_EVENT_LEDGER_PATH, readEvents, summarizeCrossSystemEvents } from '../event-ledger.mjs';
 
 /**
  * Compute meaningful engineering telemetry per merged PR.
@@ -135,6 +136,17 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
 
 export async function stats(ctx) {
   const { opts, getKnownRepoDirs, repoRoot, collectRepoStats, hookBlocksByClient, codexSessionStats, process, join, homedir, printTable, percentile, round1, printRepoStatsReport } = ctx;
+  if (opts.ledger) {
+    const ledgerPath = opts.ledgerPath || join(repoRoot, DEFAULT_EVENT_LEDGER_PATH);
+    const events = readEvents(ledgerPath);
+    const summary = summarizeCrossSystemEvents(events, opts.plan ? { planId: opts.plan } : {});
+    if (opts.json) {
+      console.log(JSON.stringify({ ledgerPath, ...summary }, null, 2));
+    } else {
+      console.log(`Cross-system ledger: ${summary.totalEvents} event(s), ${summary.joinedSessions} session(s), cost=$${summary.totalCostUsd}, cacheHitRate=${summary.cacheHitRate}, refetchRate=${summary.refetchRate}, correctionRate=${summary.correctionRate}`);
+    }
+    return;
+  }
   const explicitDays = opts.days !== undefined;
   const days = explicitDays ? Math.max(0, parseInt(opts.days, 10) || 0) : 90;
   const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];

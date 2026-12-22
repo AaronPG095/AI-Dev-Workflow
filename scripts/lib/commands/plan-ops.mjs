@@ -7,6 +7,8 @@ import {
 } from '../roadmap-loop.mjs';
 import { resolveOffloadTier } from '../offload-router.mjs';
 import { buildExecutionContext, assertLocalPrivacy } from '../execution-context.mjs';
+import { buildBoundedContextRequest } from '../context-plane-adapter.mjs';
+import { buildRouterRequest } from '../inference-adapter.mjs';
 import { verifyRecallEntryJit } from '../stats-lessons.mjs';
 import { codexAudit } from './codex-audit.mjs';
 import { evaluateSkills, formatEvalReport } from '../eval-harness.mjs';
@@ -95,8 +97,25 @@ export function createPlanOps(deps, commands = {}) {
         privacy,
         complexity: opts.complexity || 'low',
       });
+      const payload = { ...decision, executionContext };
+      if (opts.contextQuery !== undefined) {
+        const maxTokens = opts.maxTokens !== undefined ? Number(opts.maxTokens) : undefined;
+        payload.contextRequest = buildBoundedContextRequest({
+          context: executionContext,
+          query: opts.contextQuery,
+          ...(Number.isFinite(maxTokens) ? { maxTokens } : {}),
+        });
+      }
+      if (opts.routerPrompt !== undefined) {
+        payload.routerRequest = buildRouterRequest({
+          context: executionContext,
+          task: opts.task,
+          prompt: opts.routerPrompt,
+          localAvailable,
+        });
+      }
       if (opts.json) {
-        console.log(JSON.stringify({ ...decision, executionContext }, null, 2));
+        console.log(JSON.stringify(payload, null, 2));
       } else {
         console.log(`Offload tier: ${decision.tier} (${decision.reason})`);
       }

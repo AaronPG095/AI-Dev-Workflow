@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.0 Phase 2 Wire Runtime Modules
 ticket: local://ADW:ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12
 agent: Codex
+branch: feat/m6-0-phase2-wire-runtime-modules
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 6.0 Phase 2 Wire Runtime Modules
 
@@ -29,17 +32,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `stats --ledger [--ledger-path <path>] [--plan <planId>] [--json]` imports and calls `readEvents` + `summarizeCrossSystemEvents` from `scripts/lib/event-ledger.mjs`.
-- [ ] AC2: `eval --pilot <file> [--strict] [--json]` and `eval --policy <file> [--strict] [--json]` import and call `evaluateMatchedPilot` (`pilot-eval.mjs`) and `evaluatePolicyCandidate` (`adaptive-policy.mjs`).
-- [ ] AC3: `route --task <task> [--context-query <text>] [--router-prompt <text>] [--max-tokens <n>] [--json]` imports and calls `buildBoundedContextRequest` (`context-plane-adapter.mjs`) and `buildRouterRequest` (`inference-adapter.mjs`), preserving existing default `route --task --json` output when neither flag is passed.
-- [ ] AC4: `README.md` documents the new CLI flags and integration tests in `scripts/tests/commands.test.mjs` pass along with `doctor`, `eval --strict`, and `roadmap lint --strict`.
+- [x] AC1: `stats --ledger [--ledger-path <path>] [--plan <planId>] [--json]` imports and calls `readEvents` + `summarizeCrossSystemEvents` from `scripts/lib/event-ledger.mjs`. verified: stats --ledger wired to event-ledger.mjs; verified via Phase 2 runtime wiring CLI test
+- [x] AC2: `eval --pilot <file> [--strict] [--json]` and `eval --policy <file> [--strict] [--json]` import and call `evaluateMatchedPilot` (`pilot-eval.mjs`) and `evaluatePolicyCandidate` (`adaptive-policy.mjs`). verified: eval --pilot/--policy wired to pilot-eval.mjs and adaptive-policy.mjs; verified via Phase 2 runtime wiring CLI test
+- [x] AC3: `route --task <task> [--context-query <text>] [--router-prompt <text>] [--max-tokens <n>] [--json]` imports and calls `buildBoundedContextRequest` (`context-plane-adapter.mjs`) and `buildRouterRequest` (`inference-adapter.mjs`), preserving existing default `route --task --json` output when neither flag is passed. verified: route --context-query/--router-prompt wired to context-plane-adapter.mjs and inference-adapter.mjs; existing route test still passes
+- [x] AC4: `README.md` documents the new CLI flags and integration tests in `scripts/tests/commands.test.mjs` pass along with `doctor`, `eval --strict`, and `roadmap lint --strict`. verified: README.md updated; 20/20 unit, 2/2 CLI, doctor 4/4, eval --strict 24/24, roadmap lint --strict passed
 
 ## Steps
 
-- [ ] Wire `event-ledger.mjs` into `stats --ledger` and add `--ledger` to `BOOLEAN_FLAGS` (AC1)
-- [ ] Wire `pilot-eval.mjs` and `adaptive-policy.mjs` into `eval --pilot` and `eval --policy` (AC2)
-- [ ] Wire `context-plane-adapter.mjs` and `inference-adapter.mjs` into `route --context-query` and `route --router-prompt` (AC3)
-- [ ] Document new flags in `README.md` and add CLI integration tests (AC4)
+- [x] Wire `event-ledger.mjs` into `stats --ledger` and add `--ledger` to `BOOLEAN_FLAGS` (AC1) verified: Phase 2 wired and verified
+- [x] Wire `pilot-eval.mjs` and `adaptive-policy.mjs` into `eval --pilot` and `eval --policy` (AC2) verified: Phase 2 wired and verified
+- [x] Wire `context-plane-adapter.mjs` and `inference-adapter.mjs` into `route --context-query` and `route --router-prompt` (AC3) verified: Phase 2 wired and verified
+- [x] Document new flags in `README.md` and add CLI integration tests (AC4) verified: Phase 2 wired and verified
 
 ## Risks
 

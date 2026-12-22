@@ -15,6 +15,8 @@ import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
 import { discoverSiblingTools, discoverToolchainCapabilities } from '../execution-context.mjs';
+import { evaluateMatchedPilot } from '../pilot-eval.mjs';
+import { evaluatePolicyCandidate } from '../adaptive-policy.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -777,12 +779,40 @@ export function createWorkspaceOps(deps, commands = {}) {
 
   async eval() {
     const args = process.argv.slice(2);
-    const skillFlagIdx = args.indexOf('--skill');
-    const skillName = skillFlagIdx !== -1 && args[skillFlagIdx + 1] && !args[skillFlagIdx + 1].startsWith('--')
-      ? args[skillFlagIdx + 1]
-      : undefined;
+    const readFlagValue = (flag) => {
+      const idx = args.indexOf(flag);
+      return idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith('--') ? args[idx + 1] : undefined;
+    };
+    const skillName = readFlagValue('--skill');
+    const pilotPath = readFlagValue('--pilot');
+    const policyPath = readFlagValue('--policy');
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
+
+    if (pilotPath) {
+      const payload = JSON.parse(readFileSync(resolve(repoRoot, pilotPath), 'utf8'));
+      const result = evaluateMatchedPilot(payload.pairs || [], payload.thresholds || {});
+      if (json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Pilot Eval: decision=${result.decision} pairs=${result.pairCount} costSavings=${result.deltas.costSavingsPct}% latencyDelta=${result.deltas.latencyDeltaPct}% privacyViolations=${result.privacyViolations}`);
+      }
+      if (strict && result.decision === 'reject') process.exitCode = 1;
+      return;
+    }
+
+    if (policyPath) {
+      const payload = JSON.parse(readFileSync(resolve(repoRoot, policyPath), 'utf8'));
+      const result = evaluatePolicyCandidate(payload);
+      if (json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Policy Eval: action=${result.action} rolledBack=${result.rolledBack} reasons=${result.reasons.join(', ')}`);
+      }
+      if (strict && result.action === 'rollback') process.exitCode = 1;
+      return;
+    }
+
     const tasksMode = args.includes('--tasks');
     const lintMode = args.includes('--lint') || !tasksMode;
 

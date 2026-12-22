@@ -3125,3 +3125,69 @@ test('syncRoadmapPlan skips empty active milestone and already-shipped done plan
   const afterInsert = readFileSync(rmPath, 'utf8');
   assert.match(afterInsert, /### 1\.1\.0 — Next\n- \*\*Status:\*\* In Progress\n- \*\*Goal:\*\* G\n- \*\*Done when:\*\* D\n- \[ \] New Item \*\(in progress\)\* — `docs\/plans\/New\.plan\.md`/);
 });
+
+test('Phase 2 runtime wiring: stats --ledger, eval --pilot/--policy, and route --context-query/--router-prompt', async (t) => {
+  const { appendEvent } = await import('../lib/event-ledger.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-wire-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ticketCli = join(scripts, 'ticket.mjs');
+
+  // 1. event-ledger via stats --ledger
+  const ledgerPath = join(root, 'events.jsonl');
+  appendEvent(ledgerPath, { source: 'adw', type: 'step', session_id: 's1', plan_id: 'P1', correction: false });
+  appendEvent(ledgerPath, { source: 'router', type: 'call', session_id: 's1', plan_id: 'P1', costUsd: 0.02, cacheHit: true });
+  appendEvent(ledgerPath, { source: 'context-plane', type: 'fetch', session_id: 's1', plan_id: 'P1', refetch: false });
+  const ledgerOut = JSON.parse(execFileSync(
+    process.execPath,
+    [ticketCli, 'stats', '--ledger', '--ledger-path', ledgerPath, '--plan', 'P1', '--json'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  ));
+  assert.equal(ledgerOut.totalEvents, 3);
+  assert.equal(ledgerOut.joinedSessions, 1);
+  assert.equal(ledgerOut.cacheHitRate, 1);
+  assert.equal(ledgerOut.totalCostUsd, 0.02);
+
+  // 2. pilot-eval via eval --pilot
+  const pilotFile = join(root, 'pilot.json');
+  writeFileSync(pilotFile, JSON.stringify({
+    pairs: [
+      { baseline: { costUsd: 0.1, latencyMs: 1000, passed: true }, integrated: { costUsd: 0.05, latencyMs: 900, passed: true } },
+    ],
+    thresholds: { minCostSavingsPct: 10, maxLatencyDeltaPct: 25 },
+  }), 'utf8');
+  const pilotOut = JSON.parse(execFileSync(
+    process.execPath,
+    [ticketCli, 'eval', '--pilot', pilotFile, '--json'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  ));
+  assert.equal(pilotOut.decision, 'adopt');
+  assert.equal(pilotOut.deltas.costSavingsPct, 50);
+
+  // 3. adaptive-policy via eval --policy (fail-closed rollback on missing metrics)
+  const policyFile = join(root, 'policy.json');
+  writeFileSync(policyFile, JSON.stringify({
+    baseline: { name: 'base' },
+    candidate: { name: 'cand' },
+    metrics: {},
+    thresholds: { minCorrectnessRate: 1, maxCorrectionRate: 0.1, maxRefetchRate: 0.2, maxCostUsd: 0.1 },
+    optIn: true,
+  }), 'utf8');
+  const policyOut = JSON.parse(execFileSync(
+    process.execPath,
+    [ticketCli, 'eval', '--policy', policyFile, '--json'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  ));
+  assert.equal(policyOut.action, 'rollback');
+  assert.equal(policyOut.rolledBack, true);
+
+  // 4. context-plane-adapter + inference-adapter via route --context-query / --router-prompt
+  const routeOut = JSON.parse(execFileSync(
+    process.execPath,
+    [ticketCli, 'route', '--task', 'summarize', '--privacy', 'non_sensitive', '--context-query', 'hello world', '--router-prompt', 'summarize diff', '--max-tokens', '64', '--json'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  ));
+  assert.equal(routeOut.contextRequest.degraded, false);
+  assert.equal(routeOut.contextRequest.usage.maxTokens, 64);
+  assert.equal(routeOut.routerRequest.ok, true);
+  assert.match(routeOut.routerRequest.cacheKey, /^[a-f0-9]{64}$/);
+});

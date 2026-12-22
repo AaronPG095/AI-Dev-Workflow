@@ -17,10 +17,11 @@
 - [x] Harden syncRoadmapPlan() empty-active guard and fail-closed evaluatePolicyCandidate() metrics — `docs/plans/ADW-Plan-Milestone-6-0-Phase-1-Roadmap-Seed-and-Hardening-2026-12.plan.md`
 
 #### Phase 2: Wire 5.4.0–5.8.0 Modules into Live CLI/Runtime
-- Planned: wire `context-plane-adapter`, `inference-adapter`, `event-ledger`, `pilot-eval`, and `adaptive-policy` into live ADW CLI commands with integration tests.
+- [x] Wire context-plane-adapter, inference-adapter, event-ledger, pilot-eval, and adaptive-policy into live ADW CLI commands — `docs/plans/ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12.plan.md`
 
 #### Phase 3: Repo Hygiene, Version Sync & Test Speed
 - Planned: archive merged PR #174 plan, sync `ticket.config.json`/`CHANGELOG.md` versions, and trim slow `ci-check`/`pr` test runtime.
+- [x] Milestone 6.0 Phase 2 Wire Runtime Modules — `docs/plans/ADW-Plan-Milestone-6-0-Phase-2-Wire-Runtime-Modules-2026-12.plan.md`
 
 #### Exit Gate: Green Repo-Health Re-Audit
 - Gate: verify fresh `/adw-health` full-repo audit returns `GREEN` (`0 P0`, `0 P1`) before starting Era 2.
