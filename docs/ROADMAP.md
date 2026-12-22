@@ -14,7 +14,7 @@
 - **Done when:** All 3 phases merge with green CI and a fresh /adw-health full-repo audit returns GREEN (0 P0, 0 P1).
 
 #### Phase 1: Roadmap Sync & Fail-Closed Policy Hardening
-- [ ] Harden syncRoadmapPlan() empty-active guard and fail-closed evaluatePolicyCandidate() metrics *(in progress)* — `docs/plans/ADW-Plan-Milestone-6-0-Phase-1-Roadmap-Seed-and-Hardening-2026-12.plan.md`
+- [x] Harden syncRoadmapPlan() empty-active guard and fail-closed evaluatePolicyCandidate() metrics — `docs/plans/ADW-Plan-Milestone-6-0-Phase-1-Roadmap-Seed-and-Hardening-2026-12.plan.md`
 
 #### Phase 2: Wire 5.4.0–5.8.0 Modules into Live CLI/Runtime
 - Planned: wire `context-plane-adapter`, `inference-adapter`, `event-ledger`, `pilot-eval`, and `adaptive-policy` into live ADW CLI commands with integration tests.
