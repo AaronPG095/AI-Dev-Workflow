@@ -6,6 +6,7 @@
     "scripts/fleet-snapshot.mjs",
     "scripts/ticket.mjs",
     "scripts/lib/markdown-plan.mjs",
+    "scripts/lib/plan-quality.mjs",
     "scripts/lib/invariants-lint.mjs",
     "scripts/lib/stats-lessons.mjs",
     "scripts/lib/eval-harness.mjs",

@@ -2,27 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 6.0.0 (Stabilization, Runtime Wiring & Hygiene).
-- **Active milestone:** 6.1.0 (Live Cross-Repo Pilot & Codex Efficiency Milestone 3).
+- **Latest shipped:** 6.2.0 (Ticket CLI Final Decomposition & Opt-In Fleet Sync).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 6.1.0 — Live Cross-Repo Pilot & Codex Efficiency Milestone 3
-- **Status:** In Progress
-- **Goal:** Run paired Codex vs. Antigravity telemetry benchmarks using the wired event-ledger and pilot-eval pipeline.
-- **Depends on:** 6.0.0 (GREEN re-audit gate passed at `920c33b`)
-- **Done when:** Paired pilot runs and comparable Antigravity telemetry report deterministic adopt/hold/reject evidence before global or fleet rollout.
-- [x] Build paired pilot runner, ledger-to-pilot evaluation, and evidence report — `docs/plans/ADW-Plan-Milestone-6-1-Paired-Pilot-and-Telemetry-2026-12.plan.md`
+- None currently active.
 
 ## Upcoming Milestones
 
+- None currently scheduled.
+
+## Recently Shipped
+
 ### 6.2.0 — Ticket CLI Final Decomposition & Opt-In Fleet Sync
-- **Status:** Planned
+- **Status:** Shipped
 - **Goal:** Decompose remaining `scripts/ticket.mjs` entrypoint and prepare verified v6 fleet sync.
 - **Depends on:** 6.1.0
 - **Done when:** Core CLI responsibilities live cleanly under `scripts/lib/` with green CI and opt-in fleet check passes.
+- [x] Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync — `docs/plans/ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12.plan.md`
 
-## Recently Shipped
+### 6.1.0 — Live Cross-Repo Pilot & Codex Efficiency Milestone 3
+- **Status:** Shipped
+- Added `scripts/lib/pilot-runner.mjs`, wired `eval --pilot [--report <out>]`, and generated `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md` ([PR #183](https://github.com/AaronPG095/AI-Dev-Workflow/pull/183)).
 
 ### 6.0.0 — Stabilization, Runtime Wiring & Hygiene
 - **Status:** Shipped
