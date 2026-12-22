@@ -39,6 +39,7 @@
 ### 5.4.0 — Context integration
 - **Status:** Shipped
 - Added `scripts/lib/context-plane-adapter.mjs` for bounded ContextPlane requests, ledger recording, gap tracking, and graceful degradation ([PR #173](https://github.com/AaronPG095/AI-Dev-Workflow/pull/173)).
+- Shipped Antigravity Skill Copy (`docs/plans/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md`, [PR #174](https://github.com/AaronPG095/AI-Dev-Workflow/pull/174)).
 
 ### 5.3.0 — Shared execution context and toolchain doctor
 - **Status:** Shipped
