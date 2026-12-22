@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.8 Phase Adaptive Policies
 ticket: local://ADW:ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: abeb4bb3-7bed-49a9-b900-47dec681ce82
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: e30ac7fc867a5e3ccf9e511ecec83e927eb66fdc9b555f8e66cd6f1fb3eb4cc1
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/178
 ---
 # Milestone 5.8 Phase Adaptive Policies
 
