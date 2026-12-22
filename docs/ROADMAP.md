@@ -12,7 +12,7 @@
 - **Goal:** Join ADW, ContextPlane, and Router events with an append-only local event log.
 - **Depends on:** 5.4.0 and 5.5.0
 - **Done when:** Stats report end-to-end cost and correction or re-fetch rates.
-- [ ] Append-only cross-system event ledger and observability summary — `docs/plans/ADW-Plan-Milestone-5-6-Cross-System-Ledger-and-Observability-2026-12.plan.md`
+- [x] Append-only cross-system event ledger and observability summary — `docs/plans/ADW-Plan-Milestone-5-6-Cross-System-Ledger-and-Observability-2026-12.plan.md`
 
 ## Upcoming Milestones
 
