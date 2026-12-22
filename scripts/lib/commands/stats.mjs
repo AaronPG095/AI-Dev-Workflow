@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { readLoopLedger } from '../roadmap-loop.mjs';
-import { DEFAULT_EVENT_LEDGER_PATH, readEvents, summarizeCrossSystemEvents } from '../event-ledger.mjs';
+import { DEFAULT_EVENT_LEDGER_PATH, exportOtelGenAiSpans, readEvents, summarizeCrossSystemEvents } from '../event-ledger.mjs';
 
 /**
  * Compute meaningful engineering telemetry per merged PR.
@@ -139,6 +139,15 @@ export async function stats(ctx) {
   if (opts.ledger) {
     const ledgerPath = opts.ledgerPath || join(repoRoot, DEFAULT_EVENT_LEDGER_PATH);
     const events = readEvents(ledgerPath);
+    if (opts.otel) {
+      const spans = exportOtelGenAiSpans(events, opts.plan ? { planId: opts.plan } : {});
+      if (opts.json) {
+        console.log(JSON.stringify({ ledgerPath, captureContent: 'NO_CONTENT', spanCount: spans.length, spans }, null, 2));
+      } else {
+        console.log(`OTel GenAI export: ${spans.length} span(s) (captureContent=NO_CONTENT)`);
+      }
+      return;
+    }
     const summary = summarizeCrossSystemEvents(events, opts.plan ? { planId: opts.plan } : {});
     if (opts.json) {
       console.log(JSON.stringify({ ledgerPath, ...summary }, null, 2));

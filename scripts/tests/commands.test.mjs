@@ -3191,3 +3191,37 @@ test('Phase 2 runtime wiring: stats --ledger, eval --pilot/--policy, and route -
   assert.equal(routeOut.routerRequest.ok, true);
   assert.match(routeOut.routerRequest.cacheKey, /^[a-f0-9]{64}$/);
 });
+
+test('Milestone 7.0 CLI polish: stats --ledger --otel, eval --report guard, and route --max-tokens validation', async (t) => {
+  const { appendEvent } = await import('../lib/event-ledger.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-m7-0-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const ticketCli = join(scripts, 'ticket.mjs');
+
+  const ledgerPath = join(root, 'events.jsonl');
+  appendEvent(ledgerPath, { source: 'router', type: 'call', session_id: 's1', plan_id: 'P1', costUsd: 0.01, metadata: { model: 'gpt-6-luna', inputTokens: 10 } });
+  const otelOut = JSON.parse(execFileSync(
+    process.execPath,
+    [ticketCli, 'stats', '--ledger', '--otel', '--ledger-path', ledgerPath, '--json'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  ));
+  assert.equal(otelOut.captureContent, 'NO_CONTENT');
+  assert.equal(otelOut.spanCount, 1);
+  assert.equal(otelOut.spans[0].attributes['gen_ai.operation.name'], 'chat');
+
+  const reportOnly = spawnSync(
+    process.execPath,
+    [ticketCli, 'eval', '--report', join(root, 'out.md')],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  );
+  assert.notEqual(reportOnly.status, 0);
+  assert.match(reportOnly.stderr + reportOnly.stdout, /--report requires --pilot/);
+
+  const badTokens = spawnSync(
+    process.execPath,
+    [ticketCli, 'route', '--task', 'summarize', '--context-query', 'hi', '--max-tokens', 'abc'],
+    { cwd: join(scripts, '..'), encoding: 'utf8' },
+  );
+  assert.notEqual(badTokens.status, 0);
+  assert.match(badTokens.stderr + badTokens.stdout, /non-negative integer/);
+});

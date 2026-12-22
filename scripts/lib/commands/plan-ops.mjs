@@ -99,11 +99,17 @@ export function createPlanOps(deps, commands = {}) {
       });
       const payload = { ...decision, executionContext };
       if (opts.contextQuery !== undefined) {
-        const maxTokens = opts.maxTokens !== undefined ? Number(opts.maxTokens) : undefined;
+        let maxTokens;
+        if (opts.maxTokens !== undefined) {
+          if (!/^\d+$/.test(String(opts.maxTokens).trim())) {
+            fail('route --max-tokens must be a non-negative integer');
+          }
+          maxTokens = Number(opts.maxTokens);
+        }
         payload.contextRequest = buildBoundedContextRequest({
           context: executionContext,
           query: opts.contextQuery,
-          ...(Number.isFinite(maxTokens) ? { maxTokens } : {}),
+          ...(maxTokens !== undefined ? { maxTokens } : {}),
         });
       }
       if (opts.routerPrompt !== undefined) {

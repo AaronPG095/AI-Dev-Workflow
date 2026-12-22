@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.0.0] - 2026-12-22
+
+### Added
+- **OTel GenAI Ledger & CLI Polish**: Added `exportOtelGenAiSpans()` (`NO_CONTENT` default) and malformed JSONL tolerance in `scripts/lib/event-ledger.mjs`, wired `stats --ledger --otel`, and added strict validation for `eval --report` and `route --max-tokens`.
+
 ## [6.2.0] - 2026-12-22
 
 ### Added
