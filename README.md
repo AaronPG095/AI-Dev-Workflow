@@ -309,7 +309,7 @@ node scripts/ticket.mjs overview
 node scripts/ticket.mjs verify [--tier <name>|--all] [--quiet]
 
 # Inspect working tree for disallowed artifacts (.tmp, test-results, coverage, *.log), oversized files, and dangling worktrees
-node scripts/ticket.mjs hygiene
+node scripts/ticket.mjs hygiene [--sarif]
 
 # Generate a 0-token review packet (includes Test Integrity check; --compact caps diff lines to 40/150); optionally embed test results
 node scripts/ticket.mjs pack [--test] [--tier <name>] [--compact]
@@ -388,7 +388,7 @@ node scripts/ticket.mjs wt new [<plan>] [--name <dir>]
 node scripts/ticket.mjs wt prune [--fleet] [--all] [--dry-run]
 
 # Workspace and fleet diagnostic audit (drift, hooks, tracker tokens, worktrees, dirty state)
-node scripts/ticket.mjs doctor [--fleet] [--compact]
+node scripts/ticket.mjs doctor [--fleet] [--compact] [--sarif]
 
 # Unified Fleet Dashboard across all repositories (branches, dirty status, active plans, review verdicts)
 node scripts/ticket.mjs fleet

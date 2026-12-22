@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.0 SARIF Gate Diagnostics and Fixtures
 ticket: local://ADW:ADW-Plan-Milestone-8-0-SARIF-Gate-Diagnostics-and-Fixtures-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-8-0-SARIF-Gate-Diagnostics-and-Fixtures-2026-12
 agent: Gemini
+branch: feat/m8-0-sarif-gate-diagnostics
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-23
 ---
 # Milestone 8.0 SARIF Gate Diagnostics and Fixtures
 
@@ -29,17 +32,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/sarif-report.mjs` exports `SARIF_SCHEMA`, `SARIF_VERSION`, `buildSarifLog`, `hygieneToSarifFindings`, and `invariantsToSarifFindings` producing valid SARIF 2.1.0 JSON.
-- [ ] AC2: `node scripts/ticket.mjs hygiene --sarif` and `node scripts/ticket.mjs doctor --sarif` emit valid SARIF 2.1.0 JSON to stdout (with `--sarif` registered in `BOOLEAN_FLAGS`).
-- [ ] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`41 → 42`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.0.0` shipped / `8.1.0` active (`8.2.0` upcoming).
-- [ ] AC4: `sarif-report.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+- [x] AC1: `scripts/lib/sarif-report.mjs` exports `SARIF_SCHEMA`, `SARIF_VERSION`, `buildSarifLog`, `hygieneToSarifFindings`, and `invariantsToSarifFindings` producing valid SARIF 2.1.0 JSON. verified: scripts/lib/sarif-report.mjs exports SARIF_SCHEMA, SARIF_VERSION, buildSarifLog, hygieneToSarifFindings, invariantsToSarifFindings
+- [x] AC2: `node scripts/ticket.mjs hygiene --sarif` and `node scripts/ticket.mjs doctor --sarif` emit valid SARIF 2.1.0 JSON to stdout (with `--sarif` registered in `BOOLEAN_FLAGS`). verified: hygiene --sarif and doctor --sarif emit valid SARIF 2.1.0 JSON; sarif-report.test.mjs 3/3 passed
+- [x] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`41 → 42`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.0.0` shipped / `8.1.0` active (`8.2.0` upcoming). verified: manifest updated, distribution-sync 41->42 green, README/CHANGELOG/config/ROADMAP synced and 8.0.0 promoted
+- [x] AC4: `sarif-report.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass. verified: 21/21 tests, doctor 4/4, hygiene clean, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Seed `8.0.0`–`8.2.0` into `docs/ROADMAP.md` (AC3)
-- [ ] Create `scripts/lib/sarif-report.mjs` and wire `--sarif` into `hygiene` and `doctor` (AC1, AC2)
-- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, and `ticket.config.json` (AC3)
-- [ ] Add `scripts/tests/sarif-report.test.mjs` and run verification checks (AC4)
+- [x] Seed `8.0.0`–`8.2.0` into `docs/ROADMAP.md` (AC3) verified: Milestone 8.0 complete and verified
+- [x] Create `scripts/lib/sarif-report.mjs` and wire `--sarif` into `hygiene` and `doctor` (AC1, AC2) verified: Milestone 8.0 complete and verified
+- [x] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, and `ticket.config.json` (AC3) verified: Milestone 8.0 complete and verified
+- [x] Add `scripts/tests/sarif-report.test.mjs` and run verification checks (AC4) verified: Milestone 8.0 complete and verified
 
 ## Risks
 
