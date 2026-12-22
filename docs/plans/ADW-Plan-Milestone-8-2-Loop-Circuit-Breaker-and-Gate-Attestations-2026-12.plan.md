@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.2 Loop Circuit Breaker and Gate Attestations
 ticket: local://ADW:ADW-Plan-Milestone-8-2-Loop-Circuit-Breaker-and-Gate-Attestations-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: e80eacd3-6bdb-4ce0-8cbe-a70dee6918a5
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: c34dca063466d2fa41de52a9bfa610e4803e3a74af1b7985940e91883f646b6d
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/191
 ---
 # Milestone 8.2 Loop Circuit Breaker and Gate Attestations
 
