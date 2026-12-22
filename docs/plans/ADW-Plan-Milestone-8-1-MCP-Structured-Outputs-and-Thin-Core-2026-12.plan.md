@@ -14,6 +14,12 @@ agent: Gemini
 branch: feat/m8-1-mcp-structured-and-thin-core
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-23
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: b8ad5078-a23a-4e94-8c56-afc7e02f53f7
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: bd7ee9073e803dd40dd24f729cd1d245f86c9ce8f696b2dcb75fa29b51f2c813
 ---
 # Milestone 8.1 MCP Structured Outputs and Thin Core
 
@@ -61,3 +67,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 23:32 UTC, Gemini (review: pass): AC1-AC4 verified; 131/131 tests pass; adw-mcp structured outputs + progress, ticket.mjs 1867 lines (<2000), clean 8.1.0->8.2.0 promotion [reviewer: b8ad5078-a23a-4e94-8c56-afc7e02f53f7]
