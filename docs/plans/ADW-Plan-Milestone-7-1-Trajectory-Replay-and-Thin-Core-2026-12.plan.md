@@ -14,6 +14,12 @@ agent: Gemini
 branch: feat/m7-1-trajectory-replay-and-thin-core
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-22
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: 5bd97fad-6f93-4126-ae6d-7f05fab7e9a3
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 4ff265ad5155f508b3c61a7edd78a4dfcf11a04ddfb8fdd634baba5c0bea27e4
 ---
 # Milestone 7.1 Trajectory Replay and Thin Core
 
@@ -60,3 +66,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 23:02 UTC, Gemini (review: pass): AC1-AC4 verified; allowlisted trajectory replay, faithful notion/worktree extraction (-328 lines), manifest/count 40, clean 7.1.0->7.2.0 promotion [reviewer: 5bd97fad-6f93-4126-ae6d-7f05fab7e9a3]
