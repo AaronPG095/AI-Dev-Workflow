@@ -807,6 +807,7 @@ export function createWorkspaceOps(deps, commands = {}) {
     const reportPath = readFlagValue('--report');
     const policyPath = readFlagValue('--policy');
     if (pilotPath && policyPath) fail('eval accepts --pilot or --policy, not both');
+    if (reportPath && !pilotPath) fail('eval --report requires --pilot');
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
 

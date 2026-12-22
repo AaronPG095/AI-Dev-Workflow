@@ -365,7 +365,7 @@ node scripts/ticket.mjs lesson "<takeaway>" [--tags <a,b>] [--plan <path>]
 # Instant keyword search across in-repo ADRs, architecture blueprints, dev-workflow docs, plan Notes, Progress logs, and docs/lessons.md
 node scripts/ticket.mjs recall "Notion" [--lessons] [--fleet] [--verify-jit] [--json]
 node scripts/ticket.mjs loop [--fleet] [--max <n>] [--run]
-node scripts/ticket.mjs stats [--ui] [--once] [--port <n>] [--ledger] [--ledger-path <path>] [--plan <planId>] [--json]
+node scripts/ticket.mjs stats [--ui] [--once] [--port <n>] [--ledger] [--otel] [--ledger-path <path>] [--plan <planId>] [--json]
 node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--local-unavailable] [--context-query <text>] [--router-prompt <text>] [--max-tokens <n>] [--json]   # emits adw-context/v1; fails closed (exit 1) when privacy=local and local is unavailable
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--lint] [--tasks] [--pilot <file> [--report <out>]] [--policy <file>] [--skill <name>] [--strict] [--json]   # validates frontmatter, links, CLI refs, thin 1-line wrappers (except `adw-help`), hardcoded Codex model IDs, `.agents/skills` ↔ `.claude/skills` mirror parity, matched pilot benchmarks (with optional Markdown report), and adaptive policy candidates

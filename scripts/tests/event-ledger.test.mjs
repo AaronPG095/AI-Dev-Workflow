@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { appendEvent, readEvents, summarizeCrossSystemEvents } from '../lib/event-ledger.mjs';
+import { appendEvent, exportOtelGenAiSpans, readEvents, summarizeCrossSystemEvents } from '../lib/event-ledger.mjs';
 
 test('appendEvent and readEvents persist normalized append-only JSONL events', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'adw-ledger-'));
@@ -38,4 +38,49 @@ test('appendEvent and readEvents persist normalized append-only JSONL events', (
   assert.equal(overall.joinedSessions, 2);
   assert.equal(overall.totalCostUsd, 0.05);
   assert.equal(overall.cacheHitRate, 0.5);
+});
+
+test('readEvents skips malformed JSONL lines and exportOtelGenAiSpans enforces NO_CONTENT default', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'adw-ledger-otel-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const ledgerPath = join(dir, 'events.jsonl');
+
+  appendEvent(ledgerPath, {
+    source: 'router',
+    type: 'inference',
+    session_id: 's1',
+    plan_id: 'P1',
+    phase: 'implement',
+    costUsd: 0.02,
+    cacheHit: true,
+    metadata: {
+      provider: 'ollama',
+      model: 'gemma4:e2b',
+      inputTokens: 120,
+      outputTokens: 40,
+      cacheReadInputTokens: 60,
+      inputMessages: [{ role: 'user', content: 'secret prompt' }],
+      outputMessages: [{ role: 'assistant', content: 'secret reply' }],
+    },
+  });
+  appendFileSync(ledgerPath, '{not valid json\n', 'utf8');
+  appendEvent(ledgerPath, { source: 'context-plane', type: 'map', session_id: 's1', plan_id: 'P1', phase: 'implement' });
+
+  const events = readEvents(ledgerPath);
+  assert.equal(events.length, 2);
+
+  const noContent = exportOtelGenAiSpans(events);
+  assert.equal(noContent.length, 2);
+  assert.equal(noContent[0].name, 'chat gemma4:e2b');
+  assert.equal(noContent[0].attributes['gen_ai.operation.name'], 'chat');
+  assert.equal(noContent[0].attributes['gen_ai.usage.input_tokens'], 120);
+  assert.equal(noContent[0].attributes['gen_ai.usage.cache_read.input_tokens'], 60);
+  assert.equal(noContent[0].attributes['gen_ai.input.messages'], undefined);
+  assert.equal(noContent[0].attributes['gen_ai.output.messages'], undefined);
+  assert.equal(noContent[1].attributes['gen_ai.operation.name'], 'execute_tool');
+
+  const withContent = exportOtelGenAiSpans(events, { captureContent: 'SPAN_ONLY', planId: 'P1' });
+  assert.equal(withContent.length, 2);
+  assert.match(withContent[0].attributes['gen_ai.input.messages'], /secret prompt/);
+  assert.match(withContent[0].attributes['gen_ai.output.messages'], /secret reply/);
 });

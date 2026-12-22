@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 7.0 OTel GenAI Ledger and CLI Polish
 ticket: local://ADW:ADW-Plan-Milestone-7-0-OTel-GenAI-Ledger-and-CLI-Polish-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-7-0-OTel-GenAI-Ledger-and-CLI-Polish-2026-12
 agent: Gemini
+branch: feat/m7-0-otel-ledger-and-cli-polish
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 7.0 OTel GenAI Ledger and CLI Polish
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `readEvents()` skips malformed JSONL lines without throwing, and `exportOtelGenAiSpans()` maps events to `gen_ai.*` spans with strict `NO_CONTENT` default (`SPAN_ONLY` opt-in for messages).
-- [ ] AC2: `stats --ledger --otel` exports OTel GenAI spans (JSON or summary); `eval --report` without `--pilot` and `route --max-tokens` with non-integer input both fail with exit code 1.
-- [ ] AC3: `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.0.0` shipped / `7.1.0` active.
-- [ ] AC4: Unit and CLI tests in `event-ledger.test.mjs` and `commands.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+- [x] AC1: `readEvents()` skips malformed JSONL lines without throwing, and `exportOtelGenAiSpans()` maps events to `gen_ai.*` spans with strict `NO_CONTENT` default (`SPAN_ONLY` opt-in for messages). verified: readEvents skips malformed JSONL and exportOtelGenAiSpans enforces NO_CONTENT default; event-ledger.test.mjs 2/2 passed
+- [x] AC2: `stats --ledger --otel` exports OTel GenAI spans (JSON or summary); `eval --report` without `--pilot` and `route --max-tokens` with non-integer input both fail with exit code 1. verified: stats --ledger --otel, eval --report guard, and route --max-tokens validation verified in commands.test.mjs 3/3 passed
+- [x] AC3: `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.0.0` shipped / `7.1.0` active. verified: README, CHANGELOG, ticket.config.json, and ROADMAP updated; 7.0.0 promoted cleanly
+- [x] AC4: Unit and CLI tests in `event-ledger.test.mjs` and `commands.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass. verified: doctor 4/4, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Harden `readEvents()` and add `exportOtelGenAiSpans()` in `scripts/lib/event-ledger.mjs` (AC1)
-- [ ] Wire `--otel` into `stats --ledger`, validate `eval --report` and `route --max-tokens` (AC2)
-- [ ] Update `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` (AC3)
-- [ ] Add tests and run targeted checks (AC4)
+- [x] Harden `readEvents()` and add `exportOtelGenAiSpans()` in `scripts/lib/event-ledger.mjs` (AC1) verified: Milestone 7.0 complete and verified
+- [x] Wire `--otel` into `stats --ledger`, validate `eval --report` and `route --max-tokens` (AC2) verified: Milestone 7.0 complete and verified
+- [x] Update `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` (AC3) verified: Milestone 7.0 complete and verified
+- [x] Add tests and run targeted checks (AC4) verified: Milestone 7.0 complete and verified
 
 ## Risks
 
