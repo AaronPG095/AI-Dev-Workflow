@@ -12,7 +12,7 @@
 - **Goal:** Feed ContextPlane maps, impact analysis, context ledger, and review packs into ADW.
 - **Depends on:** 5.3.0 and ContextPlane Era 8 Milestone 2 (v7.4–v7.7)
 - **Done when:** ADW retrieves bounded context, records usage and gaps, and degrades gracefully.
-- [ ] ContextPlane bounded adapter, ledger, gap tracking, and graceful degradation — `docs/plans/ADW-Plan-Milestone-5-4-Context-Integration-2026-12.plan.md`
+- [x] ContextPlane bounded adapter, ledger, gap tracking, and graceful degradation — `docs/plans/ADW-Plan-Milestone-5-4-Context-Integration-2026-12.plan.md`
 
 ## Upcoming Milestones
 

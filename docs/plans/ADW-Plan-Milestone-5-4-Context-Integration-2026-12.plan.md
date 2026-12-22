@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.4 Context Integration
 ticket: local://ADW:ADW-Plan-Milestone-5-4-Context-Integration-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-5-4-Context-Integration-2026-12
 agent: Codex
+branch: feat/m5-4-context-integration
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 5.4 Context Integration
 
@@ -31,17 +34,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL list `5.3.0` under `Recently Shipped` and `5.4.0` under `Active Milestone` linked to this plan, passing `node scripts/ticket.mjs roadmap lint --strict`.
-- [ ] AC2: WHEN `buildBoundedContextRequest()` / `summarizeContextPack()` in `scripts/lib/context-plane-adapter.mjs` run with a valid `adw-context/v1` context THE SYSTEM SHALL enforce token budgets (`maxTokens`), truncate deterministically when exceeded, and record usage + gap entries in a context ledger.
-- [ ] AC3: WHEN ContextPlane is unavailable (`available: false`) THE SYSTEM SHALL degrade gracefully returning `{ degraded: true, reason: "context-plane-unavailable", entries: [], gaps: [...] }` without throwing.
-- [ ] AC4: WHEN `node --test scripts/tests/context-integration.test.mjs`, `node --test scripts/tests/*.test.mjs`, and `node scripts/ticket.mjs eval --strict` run THE SYSTEM SHALL pass with zero regressions and new unit tests covering bounded retrieval, ledger recording, gap tracking, and graceful degradation.
+- [x] AC1: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL list `5.3.0` under `Recently Shipped` and `5.4.0` under `Active Milestone` linked to this plan, passing `node scripts/ticket.mjs roadmap lint --strict`. verified(cmd): 5.3.0 in Recently Shipped, 5.4.0 active, roadmap lint 0 warnings
+- [x] AC2: WHEN `buildBoundedContextRequest()` / `summarizeContextPack()` in `scripts/lib/context-plane-adapter.mjs` run with a valid `adw-context/v1` context THE SYSTEM SHALL enforce token budgets (`maxTokens`), truncate deterministically when exceeded, and record usage + gap entries in a context ledger. verified(test): context-plane-adapter budgets, truncates, records usage and gaps
+- [x] AC3: WHEN ContextPlane is unavailable (`available: false`) THE SYSTEM SHALL degrade gracefully returning `{ degraded: true, reason: "context-plane-unavailable", entries: [], gaps: [...] }` without throwing. verified(test): graceful degradation verified when available=false
+- [x] AC4: WHEN `node --test scripts/tests/context-integration.test.mjs`, `node --test scripts/tests/*.test.mjs`, and `node scripts/ticket.mjs eval --strict` run THE SYSTEM SHALL pass with zero regressions and new unit tests covering bounded retrieval, ledger recording, gap tracking, and graceful degradation. verified(test): context-integration 4/4, distribution-sync 18/18, eval --strict 24/24
 
 ## Steps
 
-- [ ] Update `docs/ROADMAP.md` to promote `5.3.0` to `Recently Shipped` and activate `5.4.0` (AC1)
-- [ ] Implement `scripts/lib/context-plane-adapter.mjs` via Codex builder (`gpt-6-luna`, medium) (AC2, AC3)
-- [ ] Add unit tests in `scripts/tests/context-integration.test.mjs` and register module in `scripts/workflow-manifest.json` if needed (AC4)
-- [ ] Run full verification suite (`node --test scripts/tests/*.test.mjs`, `eval --strict`, `roadmap lint --strict`) (AC1, AC4)
+- [x] Update `docs/ROADMAP.md` to promote `5.3.0` to `Recently Shipped` and activate `5.4.0` (AC1) verified(test): 211/211 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Implement `scripts/lib/context-plane-adapter.mjs` via Codex builder (`gpt-6-luna`, medium) (AC2, AC3) verified(test): 211/211 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Add unit tests in `scripts/tests/context-integration.test.mjs` and register module in `scripts/workflow-manifest.json` if needed (AC4) verified(test): 211/211 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
+- [x] Run full verification suite (`node --test scripts/tests/*.test.mjs`, `eval --strict`, `roadmap lint --strict`) (AC1, AC4) verified(test): 211/211 tests pass, eval --strict 24/24 pass, roadmap lint 0 warnings
 
 ## Risks
 

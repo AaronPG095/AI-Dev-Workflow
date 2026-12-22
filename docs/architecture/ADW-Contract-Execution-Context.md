@@ -34,6 +34,7 @@ Versioned, optional execution metadata shared between **AI-Dev-Workflow (ADW)**,
 - ADW discovers sibling repositories (`Local-LLM-Router-Proxy` / `local-llm-router`, `Context-Gatekeeper-MCP` / `context-plane`) via `discoverSiblingTools()` and structured capabilities via `discoverToolchainCapabilities()` in `scripts/lib/execution-context.mjs`, honoring `config.toolchain.siblings` overrides.
 - `adw refresh` surfaces the `capabilities` snapshot in `--json` and a compact `Capabilities:` summary line in text output.
 - If ContextPlane or Local LLM Router is absent, ADW degrades gracefully (`degraded: true`, empty capability list) to local Git and deterministic CLI checks without blocking core workflow commands.
+- `scripts/lib/context-plane-adapter.mjs` accepts validated `adw-context/v1` metadata and ContextPlane results, caps requests and summaries to the smaller of `maxTokens` and `budget.context_tokens`, and returns appendable usage and gap ledger entries. It has no transport dependency; callers pass the ContextPlane response and availability state.
 
 ## Fail-Closed Local Privacy
 
