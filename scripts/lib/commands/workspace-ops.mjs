@@ -16,6 +16,8 @@ import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from '
 import { release as releaseCommand } from './release.mjs';
 import { discoverSiblingTools, discoverToolchainCapabilities } from '../execution-context.mjs';
 import { evaluateMatchedPilot } from '../pilot-eval.mjs';
+import { renderPilotReportMarkdown, runPairedPilot } from '../pilot-runner.mjs';
+import { readEvents } from '../event-ledger.mjs';
 import { evaluatePolicyCandidate } from '../adaptive-policy.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
@@ -802,6 +804,7 @@ export function createWorkspaceOps(deps, commands = {}) {
     };
     const skillName = readFlagValue('--skill');
     const pilotPath = readFlagValue('--pilot');
+    const reportPath = readFlagValue('--report');
     const policyPath = readFlagValue('--policy');
     if (pilotPath && policyPath) fail('eval accepts --pilot or --policy, not both');
     const strict = args.includes('--strict');
@@ -809,11 +812,27 @@ export function createWorkspaceOps(deps, commands = {}) {
 
     if (pilotPath) {
       const payload = readJsonObject('--pilot', pilotPath);
-      const result = evaluateMatchedPilot(payload.pairs || [], payload.thresholds || {});
+      const events = payload.ledgerPath
+        ? readEvents(resolve(repoRoot, payload.ledgerPath))
+        : (Array.isArray(payload.events) ? payload.events : undefined);
+      const result = (events !== undefined || Array.isArray(payload.baselinePlanIds))
+        ? runPairedPilot({
+            pairs: Array.isArray(payload.pairs) ? payload.pairs : undefined,
+            events,
+            baselinePlanIds: payload.baselinePlanIds || [],
+            integratedPlanIds: payload.integratedPlanIds || [],
+            thresholds: payload.thresholds || {},
+          })
+        : evaluateMatchedPilot(payload.pairs || [], payload.thresholds || {});
+      if (reportPath) {
+        const outFull = resolve(repoRoot, reportPath);
+        mkdirSync(dirname(outFull), { recursive: true });
+        writeFileSync(outFull, renderPilotReportMarkdown(result, { title: payload.title, date: payload.date }), 'utf8');
+      }
       if (json) {
         console.log(JSON.stringify(result, null, 2));
       } else {
-        console.log(`Pilot Eval: decision=${result.decision} pairs=${result.pairCount} costSavings=${result.deltas.costSavingsPct}% latencyDelta=${result.deltas.latencyDeltaPct}% privacyViolations=${result.privacyViolations}`);
+        console.log(`Pilot Eval: decision=${result.decision} pairs=${result.pairCount} costSavings=${result.deltas.costSavingsPct}% latencyDelta=${result.deltas.latencyDeltaPct}% privacyViolations=${result.privacyViolations}${reportPath ? ` report=${reportPath}` : ''}`);
       }
       if (strict && result.decision === 'reject') process.exitCode = 1;
       return;

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.1 Paired Pilot and Telemetry
 ticket: local://ADW:ADW-Plan-Milestone-6-1-Paired-Pilot-and-Telemetry-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-6-1-Paired-Pilot-and-Telemetry-2026-12
 agent: Codex
+branch: feat/m6-1-paired-pilot-telemetry
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 6.1 Paired Pilot and Telemetry
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/ROADMAP.md` promotes `6.0.0` to `## Recently Shipped` (PRs #180–#182) and activates `6.1.0`; `ticket.config.json` and `CHANGELOG.md` reflect `6.0.0` shipped / `6.1.0` active.
-- [ ] AC2: `scripts/lib/pilot-runner.mjs` exports `buildPairsFromLedger`, `runPairedPilot`, and `renderPilotReportMarkdown`, is registered in `scripts/workflow-manifest.json`, and is wired into `eval --pilot <file> [--report <out>]`.
-- [ ] AC3: `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md` is generated from `ADW-Codex-Efficiency-Pilot-2026-12-data.json` with deterministic `adopt`/`hold`/`reject` output; `README.md` documents `--report <out>`.
-- [ ] AC4: `pilot-runner.test.mjs`, `pilot-eval.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, and `roadmap lint --strict` all pass.
+- [x] AC1: `docs/ROADMAP.md` promotes `6.0.0` to `## Recently Shipped` (PRs #180–#182) and activates `6.1.0`; `ticket.config.json` and `CHANGELOG.md` reflect `6.0.0` shipped / `6.1.0` active. verified: 6.0.0 promoted to Recently Shipped (PRs #180-#182), 6.1.0 active, ticket.config.json 6.0.0/6.1.0, CHANGELOG 6.0.0 added
+- [x] AC2: `scripts/lib/pilot-runner.mjs` exports `buildPairsFromLedger`, `runPairedPilot`, and `renderPilotReportMarkdown`, is registered in `scripts/workflow-manifest.json`, and is wired into `eval --pilot <file> [--report <out>]`. verified: scripts/lib/pilot-runner.mjs created by Codex gpt-6-luna, registered in manifest, wired into eval --pilot [--report]
+- [x] AC3: `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md` is generated from `ADW-Codex-Efficiency-Pilot-2026-12-data.json` with deterministic `adopt`/`hold`/`reject` output; `README.md` documents `--report <out>`. verified: Generated docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md (decision=reject, correctness-regressed) and updated README.md
+- [x] AC4: `pilot-runner.test.mjs`, `pilot-eval.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, and `roadmap lint --strict` all pass. verified: 28/28 tests (pilot-runner, pilot-eval, distribution-sync), doctor 4/4, eval --strict 24/24, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Promote `6.0.0` → Shipped and `6.1.0` → Active in `docs/ROADMAP.md`, `ticket.config.json`, and `CHANGELOG.md` (AC1)
-- [ ] Implement `scripts/lib/pilot-runner.mjs` via Codex (`gpt-6-luna`), wire into `eval --pilot [--report]`, register in manifest, and update `distribution-sync.test.mjs` count (AC2)
-- [ ] Add `scripts/tests/pilot-runner.test.mjs`, generate `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md`, and update `README.md` (AC3)
-- [ ] Run targeted tests, `doctor`, `eval --strict`, and `roadmap lint --strict` (AC4)
+- [x] Promote `6.0.0` → Shipped and `6.1.0` → Active in `docs/ROADMAP.md`, `ticket.config.json`, and `CHANGELOG.md` (AC1) verified: Milestone 6.1 complete and verified
+- [x] Implement `scripts/lib/pilot-runner.mjs` via Codex (`gpt-6-luna`), wire into `eval --pilot [--report]`, register in manifest, and update `distribution-sync.test.mjs` count (AC2) verified: Milestone 6.1 complete and verified
+- [x] Add `scripts/tests/pilot-runner.test.mjs`, generate `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md`, and update `README.md` (AC3) verified: Milestone 6.1 complete and verified
+- [x] Run targeted tests, `doctor`, `eval --strict`, and `roadmap lint --strict` (AC4) verified: Milestone 6.1 complete and verified
 
 ## Risks
 
