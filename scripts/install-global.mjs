@@ -2,7 +2,7 @@
 // Installs or checks the `adw` and `adw-mcp` binaries and global skill links for
 // Antigravity (~/.gemini/config/skills), Claude (~/.claude/skills), and Codex (~/.agents/skills).
 
-import { existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -97,9 +97,50 @@ if (skipNpm) {
   }
 }
 
-// 2. Global skill junctions / symlinks
+// 2. Global skill junctions / symlinks (copies for Antigravity on Windows to avoid nested junction skips)
 const linkType = process.platform === 'win32' ? 'junction' : 'dir';
+const geminiSkillsRoot = join(home, '.gemini', 'config', 'skills');
+
+function resolveRoot(root) {
+  try {
+    return realpathSync(root);
+  } catch {
+    return resolve(root);
+  }
+}
+
+function dirsMatch(srcDir, dstDir) {
+  const srcEntries = readdirSync(srcDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  const dstEntries = readdirSync(dstDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+  if (srcEntries.length !== dstEntries.length) return false;
+  for (let i = 0; i < srcEntries.length; i++) {
+    const s = srcEntries[i];
+    const d = dstEntries[i];
+    if (s.name !== d.name || s.isDirectory() !== d.isDirectory() || s.isFile() !== d.isFile()) return false;
+    const sp = join(srcDir, s.name);
+    const dp = join(dstDir, d.name);
+    if (s.isDirectory()) {
+      if (!dirsMatch(sp, dp)) return false;
+    } else if (s.isFile()) {
+      if (!readFileSync(sp).equals(readFileSync(dp))) return false;
+    }
+  }
+  return true;
+}
+
+const resolvedRoots = new Map();
 for (const root of SKILL_ROOTS) {
+  const key = normPath(resolveRoot(root));
+  const needsCopy = process.platform === 'win32' && normPath(root) === normPath(geminiSkillsRoot);
+  const existing = resolvedRoots.get(key);
+  if (existing) {
+    if (needsCopy) existing.mode = 'copy';
+  } else {
+    resolvedRoots.set(key, { root, mode: needsCopy ? 'copy' : 'link' });
+  }
+}
+
+for (const { root, mode } of resolvedRoots.values()) {
   for (const skill of GLOBAL_SKILLS) {
     const target = join(workflowRoot, '.agents', 'skills', skill);
     const dest = join(root, skill);
@@ -110,14 +151,17 @@ for (const root of SKILL_ROOTS) {
     }
 
     const stat = lstatSync(dest, { throwIfNoEntry: false });
+    const isManagedLink = Boolean(stat && stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target));
+    const isManagedCopy = Boolean(stat && !stat.isSymbolicLink() && stat.isDirectory() && dirsMatch(target, dest));
+
     if (checkOnly) {
       if (!stat) {
         console.log(`[MISSING] ${dest}`);
         issues++;
-      } else if (stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target)) {
-        console.log(`[OK] ${dest} -> ${target}`);
+      } else if (mode === 'copy' ? isManagedCopy : isManagedLink) {
+        console.log(`[OK] ${dest}${mode === 'copy' ? ' (copy)' : ` -> ${target}`}`);
       } else {
-        console.log(`[DRIFT] ${dest} does not point to ${target}`);
+        console.log(`[DRIFT] ${dest} ${mode === 'copy' ? 'is not an up-to-date copy of' : 'does not point to'} ${target}`);
         issues++;
       }
       continue;
@@ -125,17 +169,36 @@ for (const root of SKILL_ROOTS) {
 
     if (uninstall) {
       if (stat) {
-        if (stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target)) {
+        if (mode === 'copy' ? isManagedCopy : isManagedLink) {
           if (!dryRun) rmSync(dest, { recursive: true, force: true });
           console.log(`${dryRun ? '[dry-run] ' : '[REMOVED] '}${dest}`);
         } else {
-          console.warn(`[SKIP] ${dest} is not a managed link to ${target}`);
+          console.warn(`[SKIP] ${dest} is not a managed ${mode} of ${target}`);
         }
       }
       continue;
     }
 
-    if (stat && stat.isSymbolicLink() && normPath(readlinkSync(dest)) === normPath(target)) {
+    if (mode === 'copy') {
+      if (isManagedCopy) {
+        console.log(`[OK] ${dest}`);
+        continue;
+      }
+      if (stat && !isManagedLink) {
+        console.warn(`[SKIP] ${dest} exists and is not a managed copy of ${target}; remove it manually to replace.`);
+        issues++;
+        continue;
+      }
+      if (!dryRun) {
+        if (isManagedLink) rmSync(dest, { recursive: true, force: true });
+        mkdirSync(root, { recursive: true });
+        cpSync(target, dest, { recursive: true });
+      }
+      console.log(`${dryRun ? '[dry-run] ' : '[COPIED] '}${dest} <- ${target}`);
+      continue;
+    }
+
+    if (isManagedLink) {
       console.log(`[OK] ${dest}`);
       continue;
     }

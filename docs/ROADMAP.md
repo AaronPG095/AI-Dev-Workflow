@@ -13,6 +13,7 @@
 - **Depends on:** 5.3.0 and ContextPlane Era 8 Milestone 2 (v7.4–v7.7)
 - **Done when:** ADW retrieves bounded context, records usage and gaps, and degrades gracefully.
 - [x] ContextPlane bounded adapter, ledger, gap tracking, and graceful degradation — `docs/plans/ADW-Plan-Milestone-5-4-Context-Integration-2026-12.plan.md`
+- [x] Antigravity Skill Copy — `docs/plans/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md`
 
 ## Upcoming Milestones
 
