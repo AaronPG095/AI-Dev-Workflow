@@ -25,5 +25,5 @@ Date: 2026-12-22
 
 ## Notes
 
-- Source: docs/architecture/ADW-Codex-Efficiency-Pilot-2026-12-data.json (normalized token-proportional cost proxy at \/M tokens; first candidate failed correctness, corrected retry passed).
+- Source: `docs/architecture/ADW-Codex-Efficiency-Pilot-2026-12-data.json` (normalized token-proportional cost proxy at $1/M tokens; first candidate failed correctness, corrected retry passed).
 - Comparable Antigravity telemetry remains unavailable, so the deterministic decision is **reject**.
