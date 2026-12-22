@@ -19,7 +19,7 @@ reviewVerdict: pass
 reviewSession: 25a6d6c6-1872-4e45-9fbd-6b985f1e5667
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: ece2437620fb7539129890a2ac2b66210dd5a75679f8e6db289a00e06535c57d
+reviewFingerprint: b0f946d5c7c692629e7edfb64a2f32c7399107ca4aeac06c0a2727ca92a3cf6e
 ---
 # Roadmap Auto Promote Completed Milestones
 
@@ -68,3 +68,4 @@ None
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-22 12:19 UTC, Gemini (review: pass): AC1-AC4 met; promoteCompletedMilestone() cleanly promotes finished milestones on merge, no-ops on open/in-progress items, preserves v2 invariants, ships 5.8.0. [reviewer: 25a6d6c6-1872-4e45-9fbd-6b985f1e5667]
+- 2026-12-22 12:20 UTC, Gemini (review: pass): Fixed checkRoadmapPlanSynced() so promoted [x] items in Recently Shipped pass for feature/refactor/process plans. [reviewer: 25a6d6c6-1872-4e45-9fbd-6b985f1e5667]
