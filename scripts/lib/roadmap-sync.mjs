@@ -298,7 +298,7 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   const matchingItems = activeChecklistLines(data).filter((item) => item.planPath === posix.normalize(planPath));
   const normalizedType = String(planType || '').toLowerCase();
   if (!matchingItems.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
-  if (!matchingItems.length && normalizedType === 'process') {
+  if (!matchingItems.length && ['feature', 'refactor', 'process'].includes(normalizedType)) {
     const shippedChecked = data.lines.some((line) => /^\s*-\s+\[x\]\s+/i.test(line) && line.includes(posix.normalize(planPath)));
     if (shippedChecked) return { ok: true };
   }
