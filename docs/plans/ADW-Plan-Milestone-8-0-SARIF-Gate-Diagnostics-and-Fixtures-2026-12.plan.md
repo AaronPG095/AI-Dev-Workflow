@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.0 SARIF Gate Diagnostics and Fixtures
 ticket: local://ADW:ADW-Plan-Milestone-8-0-SARIF-Gate-Diagnostics-and-Fixtures-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: 0c83143b-ef63-4842-bce6-3014fcc86582
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 01f9374c7d41dcd4a985ab7f78d2d4f3f45ad9d3103bcbde06ccad04fb09830e
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/189
 ---
 # Milestone 8.0 SARIF Gate Diagnostics and Fixtures
 
