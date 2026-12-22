@@ -15,6 +15,7 @@ import { init as initCommand } from './init.mjs';
 import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
+import { detectHotspotConflicts, runSemanticIntegrationDryRun } from '../wave-queue.mjs';
 
 export function createFleetRoadmap(deps, commands = {}) {
   const {
@@ -506,6 +507,31 @@ export function createFleetRoadmap(deps, commands = {}) {
       return console.log(`\nWave check passed: ${rows.length} worktree(s) clean.`);
     }
 
+    if (opts.verifyIntegration) {
+      const targetItems = catalog.filter((item) => opts.all || dashboardActive(item));
+      const branches = [...new Set(
+        targetItems
+          .map(({ plan, entry }) => entry.branch || planWorktreeBranch(plan))
+          .filter((b) => b && b !== main.branch),
+      )];
+      const baseBranch = main.branch || (config.protectedBranches || ['main'])[0] || 'main';
+      const verifyTier = opts.tier || config.agentic?.verifyTier || 'test';
+      const resolvedVerify = resolveVerifyCommand(config, verifyTier) || resolveVerifyCommand(config, 'test');
+      const result = runSemanticIntegrationDryRun({
+        repoRoot: main.path,
+        baseBranch,
+        branches,
+        verifyCmd: resolvedVerify?.cmd,
+      });
+      if (opts.json) {
+        console.log(JSON.stringify({ baseBranch, branches, ...result }, null, 2));
+      } else {
+        console.log(`Wave integration dry-run: ok=${result.ok} merged=${result.mergedBranches.length}/${branches.length}${result.conflictBranch ? ` conflict=${result.conflictBranch}` : ''} verifyExit=${result.verifyExitCode}`);
+      }
+      if (!result.ok) process.exitCode = 1;
+      return;
+    }
+
     console.log('=== Wave Orchestration Dashboard ===\n');
     const activePlans = catalog.filter((item) => opts.all || dashboardActive(item));
     if (!activePlans.length) return console.log('No active plans or wave worktrees found.');
@@ -539,6 +565,23 @@ export function createFleetRoadmap(deps, commands = {}) {
       ],
       rows,
     );
+    const hotspotInput = activePlans.map(({ plan, entry }) => {
+      let files = [];
+      try {
+        const diff = git(['diff', '--name-only', `${main.branch || 'main'}...HEAD`], { allowFail: true, cwd: entry.path });
+        files = diff ? diff.split(/\r?\n/).filter(Boolean) : [];
+      } catch {
+        files = [];
+      }
+      return { id: plan.rel, files };
+    });
+    const hotspotResult = detectHotspotConflicts(hotspotInput);
+    if (hotspotResult.conflicts.length > 0) {
+      console.log(`\nHotspot conflicts (${hotspotResult.waves.length} sequential wave(s) recommended):`);
+      for (const c of hotspotResult.conflicts) {
+        console.log(`  - ${c.hotspot}: ${c.plans.join(', ')}`);
+      }
+    }
 
     console.log('\nCommands:');
     console.log('  node scripts/ticket.mjs wave --spawn');

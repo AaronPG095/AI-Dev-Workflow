@@ -313,6 +313,7 @@ const BOOLEAN_FLAGS = new Set([
   '--ui',
   '--ledger',
   '--otel',
+  '--verify-integration',
   '--once',
 ]);
 for (let i = 0; i < rest.length; i++) {

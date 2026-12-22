@@ -2,22 +2,25 @@
 
 ## Current Status
 
-- **Latest shipped:** 7.1.0 (Deterministic Trajectory Replay & Thin Core).
-- **Active milestone:** 7.2.0 (Parallel Wave Merge Queue & Semantic Dry-Run).
+- **Latest shipped:** 7.2.0 (Parallel Wave Merge Queue & Semantic Dry-Run).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 7.2.0 — Parallel Wave Merge Queue & Semantic Dry-Run
-- **Status:** In Progress
-- **Goal:** Prevent clean-merge semantic conflicts across parallel agent worktrees with hotspot contention detection and `wave --verify-integration`.
-- **Depends on:** 7.1.0
-- **Done when:** Conflicting hotspot plans serialize automatically and candidate wave branches pass integration verification before merging to `main`.
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 7.2.0 — Parallel Wave Merge Queue & Semantic Dry-Run
+- **Status:** Shipped
+- **Goal:** Prevent clean-merge semantic conflicts across parallel agent worktrees with hotspot contention detection and `wave --verify-integration`.
+- **Depends on:** 7.1.0
+- **Done when:** Conflicting hotspot plans serialize automatically and candidate wave branches pass integration verification before merging to `main`.
+- [x] Milestone 7.2 Wave Merge Queue and Semantic Dry Run — `docs/plans/ADW-Plan-Milestone-7-2-Wave-Merge-Queue-and-Semantic-Dry-Run-2026-12.plan.md`
 
 ### 7.1.0 — Deterministic Trajectory Replay & Thin Core
 - **Status:** Shipped
