@@ -2,26 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 8.0.0 (SARIF 2.1.0 Gate Diagnostics & Fast Test Fixtures).
-- **Active milestone:** 8.1.0 (MCP Structured Outputs & Thin Core (< 2,000 Lines)).
+- **Latest shipped:** 8.1.0 (MCP Structured Outputs & Thin Core (< 2,000 Lines)).
+- **Active milestone:** 8.2.0 (In-Loop Economic Circuit Breakers & Gate Attestations).
 
 ## Active Milestone
 
-### 8.1.0 — MCP Structured Outputs & Thin Core (< 2,000 Lines)
-- **Status:** In Progress
-- **Goal:** Upgrade `adw-mcp.mjs` with `outputSchema`, `structuredContent`, and `notifications/progress`, and extract `repo-stats`/`step-runner` to bring `scripts/ticket.mjs` under 2,000 lines.
-- **Depends on:** 8.0.0
-- **Done when:** `tools/list` exposes `outputSchema`, `tools/call` emits `structuredContent` + progress notifications, and `scripts/ticket.mjs` is under 2,000 lines.
-
-## Upcoming Milestones
-
 ### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Add in-loop economic/repetition circuit breakers to `roadmap-loop.mjs` and tamper-evident SHA-256 gate attestations via `check --attest`.
 - **Depends on:** 8.1.0
 - **Done when:** Loops trip cleanly on budget/repeat limits and `check --attest` outputs verifiable `adw-attestation/v1` JSON.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 8.1.0 — MCP Structured Outputs & Thin Core (< 2,000 Lines)
+- **Status:** Shipped
+- **Goal:** Upgrade `adw-mcp.mjs` with `outputSchema`, `structuredContent`, and `notifications/progress`, and extract `repo-stats`/`step-runner` to bring `scripts/ticket.mjs` under 2,000 lines.
+- **Depends on:** 8.0.0
+- **Done when:** `tools/list` exposes `outputSchema`, `tools/call` emits `structuredContent` + progress notifications, and `scripts/ticket.mjs` is under 2,000 lines.
+- [x] Milestone 8.1 MCP Structured Outputs and Thin Core — `docs/plans/ADW-Plan-Milestone-8-1-MCP-Structured-Outputs-and-Thin-Core-2026-12.plan.md`
 
 ### 8.0.0 — SARIF 2.1.0 Gate Diagnostics & Fast Test Fixtures
 - **Status:** Shipped

@@ -197,7 +197,7 @@ AI-Dev-Workflow/
 ├── scripts/
 │   ├── hooks/adw-hook.mjs        # Optional client runtime hooks
 │   ├── lib/                      # Plan, invariant, stats, and symbol helpers
-│   ├── mcp/adw-mcp.mjs           # Thin stdio MCP server
+│   ├── mcp/adw-mcp.mjs           # Thin stdio MCP server (`outputSchema`, `structuredContent`, `notifications/progress`)
 │   ├── adw.mjs                   # Universal CLI entry point
 │   ├── ticket.mjs                # Zero-dependency workflow CLI (Node 22+)
 │   ├── tests/                    # Hermetic node:test suites and shared fixtures

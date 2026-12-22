@@ -8,6 +8,20 @@ import { fileURLToPath } from 'node:url';
 const workflowRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const protocolVersion = '2024-11-05';
 
+const standardOutputSchema = {
+  type: 'object',
+  required: ['ok', 'exitCode', 'command', 'action', 'output'],
+  properties: {
+    ok: { type: 'boolean' },
+    exitCode: { type: 'integer' },
+    command: { type: 'string' },
+    action: { type: 'string' },
+    output: { type: 'string' },
+    data: {},
+  },
+  additionalProperties: true,
+};
+
 const tools = [
   tool('adw_status', 'Inspect or resume the workflow state.', ['prime', 'resume', 'takeover', 'doctor', 'stats', 'overview', 'codex_audit', 'eval'], {
     plan: string('Plan path or identifier'), args: rawArgs(),
@@ -42,6 +56,7 @@ function tool(name, description, actions, properties) {
       properties: { action: { type: 'string', enum: actions }, cwd: string('Repository working directory'), ...properties },
       required: ['action'],
     },
+    outputSchema: standardOutputSchema,
   };
 }
 
@@ -139,7 +154,16 @@ function runTicket(cwd, args, action) {
   });
 }
 
-async function callTool(params) {
+function emitProgress(progressToken, progress, total, message) {
+  if (progressToken === undefined || progressToken === null) return;
+  writeMessage({
+    jsonrpc: '2.0',
+    method: 'notifications/progress',
+    params: { progressToken, progress, total, message },
+  });
+}
+
+async function callTool(params, meta) {
   if (!isObject(params) || typeof params.name !== 'string' || !isObject(params.arguments)) {
     throw new TypeError('tools/call requires name and an arguments object');
   }
@@ -158,10 +182,26 @@ async function callTool(params) {
   }
   const cwd = resolve(input.cwd ?? process.cwd());
   const [command, ...args] = buildCommand(params.name, input);
+  const progressToken = meta?.progressToken ?? params._meta?.progressToken;
+  emitProgress(progressToken, 0, 2, `Running ${command} (${input.action})`);
   const result = await runTicket(cwd, [command, ...args], input.action);
+  emitProgress(progressToken, 2, 2, `Completed ${command} (exit ${result.code})`);
   const output = `${result.stdout}${result.stderr}`.trimEnd();
+  let parsedData;
+  const trimmedStdout = result.stdout.trim();
+  if (trimmedStdout.startsWith('{') || trimmedStdout.startsWith('[')) {
+    try { parsedData = JSON.parse(trimmedStdout); } catch { /* leave text-only */ }
+  }
   return {
     content: [{ type: 'text', text: output || (result.code === 0 ? 'Command completed with no output.' : `Command exited with code ${result.code}.`) }],
+    structuredContent: {
+      ok: result.code === 0,
+      exitCode: result.code,
+      command,
+      action: input.action,
+      output,
+      ...(parsedData !== undefined ? { data: parsedData } : {}),
+    },
     isError: result.code !== 0,
   };
 }
@@ -202,7 +242,7 @@ async function handle(request) {
         return hasId ? { jsonrpc: '2.0', id, result: { tools } } : null;
       case 'tools/call': {
         if (!hasId) return null;
-        const result = ticketQueue.then(() => callTool(params));
+        const result = ticketQueue.then(() => callTool(params, params._meta));
         ticketQueue = result.catch(() => {});
         return { jsonrpc: '2.0', id, result: await result };
       }

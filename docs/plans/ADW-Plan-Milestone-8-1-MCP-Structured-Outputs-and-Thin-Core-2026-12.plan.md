@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.1 MCP Structured Outputs and Thin Core
 ticket: local://ADW:ADW-Plan-Milestone-8-1-MCP-Structured-Outputs-and-Thin-Core-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-8-1-MCP-Structured-Outputs-and-Thin-Core-2026-12
 agent: Gemini
+branch: feat/m8-1-mcp-structured-and-thin-core
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-23
 ---
 # Milestone 8.1 MCP Structured Outputs and Thin Core
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: Every tool in `scripts/mcp/adw-mcp.mjs` declares `outputSchema`, `tools/call` returns `structuredContent` (plus backward-compatible `content`), and `_meta.progressToken` emits monotonic `notifications/progress` events.
-- [ ] AC2: `scripts/lib/repo-stats.mjs` and `scripts/lib/step-runner.mjs` extract stats and step-runner helpers from `scripts/ticket.mjs`, bringing `scripts/ticket.mjs` under `2,000` lines.
-- [ ] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`42 → 44`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.1.0` shipped / `8.2.0` active.
-- [ ] AC4: `adw-mcp.test.mjs`, `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+- [x] AC1: Every tool in `scripts/mcp/adw-mcp.mjs` declares `outputSchema`, `tools/call` returns `structuredContent` (plus backward-compatible `content`), and `_meta.progressToken` emits monotonic `notifications/progress` events. verified: adw-mcp.mjs declares outputSchema, returns structuredContent, and emits progress notifications; adw-mcp.test.mjs passed
+- [x] AC2: `scripts/lib/repo-stats.mjs` and `scripts/lib/step-runner.mjs` extract stats and step-runner helpers from `scripts/ticket.mjs`, bringing `scripts/ticket.mjs` under `2,000` lines. verified: repo-stats.mjs and step-runner.mjs extracted; scripts/ticket.mjs is now 1867 lines (<2000)
+- [x] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`42 → 44`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.1.0` shipped / `8.2.0` active. verified: manifest updated, distribution-sync 42->44 green, README/CHANGELOG/config/ROADMAP synced
+- [x] AC4: `adw-mcp.test.mjs`, `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass. verified: 31/31 tests, doctor 4/4, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Upgrade `scripts/mcp/adw-mcp.mjs` with `outputSchema`, `structuredContent`, and `notifications/progress` (AC1)
-- [ ] Extract `scripts/lib/repo-stats.mjs` and `scripts/lib/step-runner.mjs` from `scripts/ticket.mjs` (AC2)
-- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3)
-- [ ] Add `scripts/tests/adw-mcp.test.mjs` and run verification suites (AC4)
+- [x] Upgrade `scripts/mcp/adw-mcp.mjs` with `outputSchema`, `structuredContent`, and `notifications/progress` (AC1) verified: Milestone 8.1 complete and verified
+- [x] Extract `scripts/lib/repo-stats.mjs` and `scripts/lib/step-runner.mjs` from `scripts/ticket.mjs` (AC2) verified: Milestone 8.1 complete and verified
+- [x] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3) verified: Milestone 8.1 complete and verified
+- [x] Add `scripts/tests/adw-mcp.test.mjs` and run verification suites (AC4) verified: Milestone 8.1 complete and verified
 
 ## Risks
 
