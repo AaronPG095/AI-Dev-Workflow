@@ -2,23 +2,26 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.7.0 (Integrated pilot and evaluation).
-- **Active milestone:** 5.8.0 (Phase-adaptive policies).
+- **Latest shipped:** 5.8.0 (Phase-adaptive policies).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 5.8.0 — Phase-adaptive policies
-- **Status:** In Progress
-- **Goal:** Tune opt-in context and routing policies with predeclared thresholds and rollback.
-- **Depends on:** 5.7.0
-- **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
-- [x] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 5.8.0 — Phase-adaptive policies
+- [x] Roadmap Auto Promote Completed Milestones — `docs/plans/ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12.plan.md`
+- **Status:** Shipped
+- **Goal:** Tune opt-in context and routing policies with predeclared thresholds and rollback.
+- **Depends on:** 5.7.0
+- **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
+- [x] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
 
 ### 5.7.0 — Integrated pilot and evaluation
 - **Status:** Shipped

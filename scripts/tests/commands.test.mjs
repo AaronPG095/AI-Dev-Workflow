@@ -3028,3 +3028,54 @@ test('Slice 4: evaluateSkills warns on thin wrappers and hardcoded model IDs, fa
   assert.equal(repoReport.warned, 0, JSON.stringify(repoReport.results.filter((r) => r.status === 'warn')));
   assert.equal(repoReport.passed, repoReport.total);
 });
+
+test('promoteCompletedMilestone moves finished milestone to Recently Shipped and promotes next upcoming', async (t) => {
+  const { promoteCompletedMilestone } = await import('../lib/roadmap-sync.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'rm-promote-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const rmPath = join(root, 'docs/ROADMAP.md');
+
+  // Open item -> no-op
+  writeFileSync(rmPath, [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** 1.1.0 (Alpha).',
+    '## Active Milestone',
+    '### 1.1.0 — Alpha',
+    '- **Status:** In Progress',
+    '- **Goal:** G',
+    '- **Done when:** D',
+    '- [ ] Still open — `docs/plans/A.plan.md`',
+    '## Upcoming Milestones',
+    '### 1.2.0 — Beta',
+    '- **Status:** Planned',
+    '- **Goal:** G2',
+    '- **Done when:** D2',
+    '## Recently Shipped',
+    '### 1.0.0 — Base',
+    '- **Status:** Shipped',
+    '## Backlog (Unassigned)',
+  ].join('\n'), 'utf8');
+  assert.equal(promoteCompletedMilestone(root).promoted, false);
+
+  // All checked + upcoming -> promote 1.1.0 to Recently Shipped and 1.2.0 to Active Milestone
+  writeFileSync(rmPath, readFileSync(rmPath, 'utf8').replace('- [ ] Still open', '- [x] Still open'), 'utf8');
+  const res1 = promoteCompletedMilestone(root);
+  assert.equal(res1.promoted, true);
+  assert.equal(res1.shipped, '1.1.0');
+  const after1 = readFileSync(rmPath, 'utf8');
+  assert.match(after1, /\*\*Latest shipped:\*\* 1\.1\.0 \(Alpha\)\./);
+  assert.match(after1, /\*\*Active milestone:\*\* 1\.2\.0 \(Beta\)\./);
+  assert.match(after1, /### 1\.2\.0 — Beta[\s\S]*?- \*\*Status:\*\* In Progress/);
+  assert.match(after1, /## Recently Shipped[\s\S]*?### 1\.1\.0 — Alpha[\s\S]*?- \*\*Status:\*\* Shipped/);
+
+  // Complete 1.2.0 with no upcoming -> None currently active.
+  writeFileSync(rmPath, after1.replace('- **Done when:** D2', '- **Done when:** D2\n- [x] Done — `docs/plans/B.plan.md`'), 'utf8');
+  const res2 = promoteCompletedMilestone(root);
+  assert.equal(res2.promoted, true);
+  assert.equal(res2.shipped, '1.2.0');
+  const after2 = readFileSync(rmPath, 'utf8');
+  assert.match(after2, /## Active Milestone\s+- None currently active\./);
+  assert.match(after2, /\*\*Active milestone:\*\* None currently active\./);
+});
