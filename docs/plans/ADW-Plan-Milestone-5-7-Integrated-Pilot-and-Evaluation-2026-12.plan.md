@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.7 Integrated Pilot and Evaluation
 ticket: local://ADW:ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 630eb0b4-0164-4217-8d9d-3ee84b36f383
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: a60f1d1d31852436af07755dcbcbef5765af54492e525f41b4f2cb35ab41d928
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/177
 ---
 # Milestone 5.7 Integrated Pilot and Evaluation
 
