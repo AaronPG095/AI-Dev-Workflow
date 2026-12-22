@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Auto Promote Completed Milestones
 ticket: local://ADW:ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 25a6d6c6-1872-4e45-9fbd-6b985f1e5667
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: b0f946d5c7c692629e7edfb64a2f32c7399107ca4aeac06c0a2727ca92a3cf6e
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/179
 ---
 # Roadmap Auto Promote Completed Milestones
 
