@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Roadmap Auto Promote Completed Milestones
 ticket: local://ADW:ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact: patch
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12
 agent: Gemini
+branch: feat/roadmap-auto-promote-and-5-8-closeout
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Roadmap Auto Promote Completed Milestones
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: WHEN `promoteCompletedMilestone()` runs on a roadmap whose `## Active Milestone` has ≥1 checklist items and ALL are `[x]` (none `*(in progress)*`) THE SYSTEM SHALL move the milestone to the top of `## Recently Shipped` with `- **Status:** Shipped`, update `## Current Status`, and promote the next `## Upcoming Milestones` heading (or `- None currently active.`) into `## Active Milestone`.
-- [ ] AC2: WHEN `promoteCompletedMilestone()` runs while any item in `## Active Milestone` is still unchecked `[ ]` or `*(in progress)*` THE SYSTEM SHALL return `{ promoted: false }` without modifying the file.
-- [ ] AC3: WHEN `ticket.mjs merge` completes in `scripts/lib/commands/review-ship.mjs` THE SYSTEM SHALL invoke `promoteCompletedMilestone()` after `syncRoadmapPlan(..., 'done', config)` so finished milestones never remain stuck as `In Progress`.
-- [ ] AC4: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL show `5.8.0` under `## Recently Shipped`, `## Active Milestone` as `- None currently active.`, and pass `node scripts/ticket.mjs roadmap lint --strict` and all regression tests.
+- [x] AC1: WHEN `promoteCompletedMilestone()` runs on a roadmap whose `## Active Milestone` has ≥1 checklist items and ALL are `[x]` (none `*(in progress)*`) THE SYSTEM SHALL move the milestone to the top of `## Recently Shipped` with `- **Status:** Shipped`, update `## Current Status`, and promote the next `## Upcoming Milestones` heading (or `- None currently active.`) into `## Active Milestone`. verified(test): promoteCompletedMilestone promotes to Recently Shipped & next upcoming
+- [x] AC2: WHEN `promoteCompletedMilestone()` runs while any item in `## Active Milestone` is still unchecked `[ ]` or `*(in progress)*` THE SYSTEM SHALL return `{ promoted: false }` without modifying the file. verified(test): open/in-progress items return promoted:false without edits
+- [x] AC3: WHEN `ticket.mjs merge` completes in `scripts/lib/commands/review-ship.mjs` THE SYSTEM SHALL invoke `promoteCompletedMilestone()` after `syncRoadmapPlan(..., 'done', config)` so finished milestones never remain stuck as `In Progress`. verified(inspect): review-ship.mjs merge() invokes promoteCompletedMilestone()
+- [x] AC4: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL show `5.8.0` under `## Recently Shipped`, `## Active Milestone` as `- None currently active.`, and pass `node scripts/ticket.mjs roadmap lint --strict` and all regression tests. verified(cmd): 5.8.0 promoted to Recently Shipped, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Implement `promoteCompletedMilestone()` in `scripts/lib/roadmap-sync.mjs` (AC1, AC2)
-- [ ] Wire `promoteCompletedMilestone()` into `merge()` in `scripts/lib/commands/review-ship.mjs` (AC3)
-- [ ] Move `5.8.0` to `## Recently Shipped` in `docs/ROADMAP.md` (AC4)
-- [ ] Add regression tests in `scripts/tests/commands.test.mjs` and verify `roadmap lint --strict`, `eval --strict`, and tests (AC1, AC2, AC4)
+- [x] Implement `promoteCompletedMilestone()` in `scripts/lib/roadmap-sync.mjs` (AC1, AC2) verified(test): promoteCompletedMilestone test pass, roadmap lint 0 warnings, eval 24/24
+- [x] Wire `promoteCompletedMilestone()` into `merge()` in `scripts/lib/commands/review-ship.mjs` (AC3) verified(test): promoteCompletedMilestone test pass, roadmap lint 0 warnings, eval 24/24
+- [x] Move `5.8.0` to `## Recently Shipped` in `docs/ROADMAP.md` (AC4) verified(test): promoteCompletedMilestone test pass, roadmap lint 0 warnings, eval 24/24
+- [x] Add regression tests in `scripts/tests/commands.test.mjs` and verify `roadmap lint --strict`, `eval --strict`, and tests (AC1, AC2, AC4) verified(test): promoteCompletedMilestone test pass, roadmap lint 0 warnings, eval 24/24
 
 ## Risks
 

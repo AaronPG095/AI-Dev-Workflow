@@ -164,6 +164,114 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
   return { ok: true, changed: true };
 }
 
+/**
+ * Promote the active milestone to `## Recently Shipped` when every deliverable
+ * checkbox under `## Active Milestone` is checked `[x]` (none in progress).
+ */
+export function promoteCompletedMilestone(root, config = {}) {
+  const roadmapPath = config.versioning?.roadmapPath || ROADMAP_PATH;
+  const fullPath = join(root, roadmapPath);
+  if (!existsSync(fullPath)) return { promoted: false, reason: 'missing-roadmap' };
+
+  const raw = readFileSync(fullPath, 'utf8');
+  const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+  const lines = raw.split(/\r?\n/);
+
+  const active = activeMilestoneRange(lines);
+  if (!active) return { promoted: false, reason: 'no-active-section' };
+
+  const activeBody = lines.slice(active.heading + 1, active.end);
+  const milestoneIdxRel = activeBody.findIndex((line) => /^###\s+/.test(line));
+  if (milestoneIdxRel < 0) return { promoted: false, reason: 'no-active-milestone' };
+
+  const items = activeBody.map(phaseItem).filter(Boolean);
+  if (!items.length || items.some((item) => !item.checked || item.inProgress)) {
+    return { promoted: false, reason: 'items-open' };
+  }
+
+  const headingLine = activeBody[milestoneIdxRel];
+  const headingText = headingLine.replace(/^###\s+/, '').trim();
+  const idMatch = headingText.match(/^(v?\d+\.\d+(?:\.\d+)?|M\d+)\s*[—–-]?\s*(.*)$/i);
+  const shippedId = idMatch ? idMatch[1] : headingText;
+  const shippedTitle = idMatch && idMatch[2] ? idMatch[2].trim() : headingText;
+
+  // Build shipped block preserving checklist summary with Status: Shipped
+  const blockEndRel = activeBody.length;
+  const completedLines = activeBody.slice(milestoneIdxRel, blockEndRel)
+    .filter((l) => l.trim() !== '')
+    .map((l) => l.replace(/^-\s+\*\*Status:\*\*.*$/i, '- **Status:** Shipped'));
+  if (!completedLines.some((l) => /^-\s+\*\*Status:\*\*/i.test(l))) {
+    completedLines.splice(1, 0, '- **Status:** Shipped');
+  }
+
+  // Locate Upcoming Milestones and Recently Shipped sections
+  const sectionRange = (name) => {
+    const start = lines.findIndex((l) => new RegExp(`^##\\s+${name}\\s*$`).test(l));
+    if (start < 0) return null;
+    let end = lines.length;
+    for (let i = start + 1; i < lines.length; i++) {
+      if (/^##\s+/.test(lines[i])) { end = i; break; }
+    }
+    return { start, end };
+  };
+
+  let nextActiveBlock = ['- None currently active.'];
+  let nextStatusText = 'None currently active.';
+  const upcoming = sectionRange('Upcoming Milestones');
+  if (upcoming) {
+    const upBody = lines.slice(upcoming.start + 1, upcoming.end);
+    const firstUp = upBody.findIndex((l) => /^###\s+/.test(l));
+    if (firstUp >= 0) {
+      let upEnd = upBody.length;
+      for (let i = firstUp + 1; i < upBody.length; i++) {
+        if (/^###\s+/.test(upBody[i])) { upEnd = i; break; }
+      }
+      const promotedLines = upBody.slice(firstUp, upEnd)
+        .filter((l, idx, arr) => !(idx === arr.length - 1 && l.trim() === ''))
+        .map((l) => l.replace(/^-\s+\*\*Status:\*\*.*$/i, '- **Status:** In Progress'));
+      const nextHead = promotedLines[0].replace(/^###\s+/, '').trim();
+      const nextMatch = nextHead.match(/^(v?\d+\.\d+(?:\.\d+)?|M\d+)\s*[—–-]?\s*(.*)$/i);
+      nextStatusText = nextMatch && nextMatch[2]
+        ? `${nextMatch[1]} (${nextMatch[2].trim()}).`
+        : `${nextHead}.`;
+      nextActiveBlock = promotedLines;
+
+      // Remove promoted block from Upcoming Milestones
+      const remainingUp = [...upBody.slice(0, firstUp), ...upBody.slice(upEnd)]
+        .join('\n').trim();
+      const replacementUp = remainingUp ? ['', ...remainingUp.split('\n'), ''] : ['', '- None currently scheduled.', ''];
+      lines.splice(upcoming.start + 1, upcoming.end - upcoming.start - 1, ...replacementUp);
+    }
+  }
+
+  // Insert completed milestone at top of Recently Shipped
+  const recent = sectionRange('Recently Shipped');
+  if (recent) {
+    lines.splice(recent.start + 1, 0, '', ...completedLines);
+  }
+
+  // Replace Active Milestone content
+  const freshActive = activeMilestoneRange(lines);
+  if (freshActive) {
+    lines.splice(freshActive.heading + 1, freshActive.end - freshActive.heading - 1, '', ...nextActiveBlock, '');
+  }
+
+  // Update Current Status lines
+  const statusSec = sectionRange('Current Status');
+  if (statusSec) {
+    for (let i = statusSec.start + 1; i < statusSec.end; i++) {
+      if (/^-\s+\*\*Latest shipped:\*\*/i.test(lines[i])) {
+        lines[i] = `- **Latest shipped:** ${shippedId} (${shippedTitle}).`;
+      } else if (/^-\s+\*\*Active milestone:\*\*/i.test(lines[i])) {
+        lines[i] = `- **Active milestone:** ${nextStatusText}`;
+      }
+    }
+  }
+
+  writeFileSync(fullPath, lines.join(eol));
+  return { promoted: true, shipped: shippedId, nextActive: nextStatusText };
+}
+
 export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   if (opts.noRoadmap) return { ok: true };
   const roadmapPath = opts.roadmapPath || opts.config?.versioning?.roadmapPath || ROADMAP_PATH;

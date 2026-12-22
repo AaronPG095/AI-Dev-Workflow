@@ -16,7 +16,7 @@ export function checkDownstreamDrift({ changedFiles = [], manifestFiles = [] } =
 }
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
-  compactRoadmap, lintRoadmap,
+  compactRoadmap, lintRoadmap, promoteCompletedMilestone,
 } from '../roadmap-sync.mjs';
 import {
   selectRoadmapLoopQueue, runRoadmapLoop, runFleetRoadmapLoop, readLoopLedger,
@@ -821,6 +821,10 @@ export function createReviewShip(deps, commands = {}) {
     }
     const roadmapTitle = plan.body.match(/^#\s+(.+)\s*$/m)?.[1]?.trim() || basename(plan.rel);
     syncRoadmapPlan(repoRoot, plan.rel, roadmapTitle, 'done', config);
+    const promoted = promoteCompletedMilestone(repoRoot, config);
+    if (promoted?.promoted) {
+      console.log(`Roadmap promoted: ${promoted.shipped} -> Recently Shipped (Active: ${promoted.nextActive})`);
+    }
     autoCaptureBugLesson(plan);
     const rmRel = (config.versioning?.roadmapPath || 'docs/ROADMAP.md').replace(/\\/g, '/');
     const rmFull = join(repoRoot, rmRel);
