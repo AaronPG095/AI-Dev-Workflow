@@ -781,16 +781,34 @@ export function createWorkspaceOps(deps, commands = {}) {
     const args = process.argv.slice(2);
     const readFlagValue = (flag) => {
       const idx = args.indexOf(flag);
-      return idx !== -1 && args[idx + 1] && !args[idx + 1].startsWith('--') ? args[idx + 1] : undefined;
+      if (idx === -1) return undefined;
+      const val = args[idx + 1];
+      if (!val || val.startsWith('--')) fail(`eval ${flag} requires a value`);
+      return val;
+    };
+    const readJsonObject = (flag, filePath) => {
+      const full = resolve(repoRoot, filePath);
+      if (!existsSync(full)) fail(`eval ${flag} file not found: ${filePath}`);
+      let parsed;
+      try {
+        parsed = JSON.parse(readFileSync(full, 'utf8'));
+      } catch (err) {
+        fail(`eval ${flag} invalid JSON in ${filePath}: ${err.message}`);
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        fail(`eval ${flag} expected a JSON object in ${filePath}`);
+      }
+      return parsed;
     };
     const skillName = readFlagValue('--skill');
     const pilotPath = readFlagValue('--pilot');
     const policyPath = readFlagValue('--policy');
+    if (pilotPath && policyPath) fail('eval accepts --pilot or --policy, not both');
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
 
     if (pilotPath) {
-      const payload = JSON.parse(readFileSync(resolve(repoRoot, pilotPath), 'utf8'));
+      const payload = readJsonObject('--pilot', pilotPath);
       const result = evaluateMatchedPilot(payload.pairs || [], payload.thresholds || {});
       if (json) {
         console.log(JSON.stringify(result, null, 2));
@@ -802,7 +820,7 @@ export function createWorkspaceOps(deps, commands = {}) {
     }
 
     if (policyPath) {
-      const payload = JSON.parse(readFileSync(resolve(repoRoot, policyPath), 'utf8'));
+      const payload = readJsonObject('--policy', policyPath);
       const result = evaluatePolicyCandidate(payload);
       if (json) {
         console.log(JSON.stringify(result, null, 2));
