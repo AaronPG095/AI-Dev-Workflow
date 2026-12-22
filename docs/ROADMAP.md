@@ -12,7 +12,7 @@
 - **Goal:** Pass execution context through the Router, use revision-aware caches, and attribute cost and cache metrics.
 - **Depends on:** 5.3.0
 - **Done when:** Local-only tasks stay local and plan-level usage is attributable.
-- [ ] Router inference adapter, revision-aware cache keys, fail-closed privacy, and cost/cache attribution — `docs/plans/ADW-Plan-Milestone-5-5-Inference-Integration-2026-12.plan.md`
+- [x] Router inference adapter, revision-aware cache keys, fail-closed privacy, and cost/cache attribution — `docs/plans/ADW-Plan-Milestone-5-5-Inference-Integration-2026-12.plan.md`
 
 ## Upcoming Milestones
 
