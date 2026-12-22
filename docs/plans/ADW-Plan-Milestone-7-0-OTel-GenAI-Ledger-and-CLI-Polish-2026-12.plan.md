@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 7.0 OTel GenAI Ledger and CLI Polish
 ticket: local://ADW:ADW-Plan-Milestone-7-0-OTel-GenAI-Ledger-and-CLI-Polish-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: ada6022b-e719-44a3-b8f0-9b66cbf2744a
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: b5e4ceb67e4993e28cbc98915726b57720a3df9697f0e5890e1ab293e63205fe
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/186
 ---
 # Milestone 7.0 OTel GenAI Ledger and CLI Polish
 
