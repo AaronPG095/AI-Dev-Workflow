@@ -25,7 +25,6 @@
 - **Depends on:** 7.0.0
 - **Done when:** Sanitized trajectories replay offline deterministically at zero token cost and `scripts/ticket.mjs` delegates Notion/worktree ops cleanly.
 - [x] Milestone 7.1 Trajectory Replay and Thin Core — `docs/plans/ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12.plan.md`
-- [x] Milestone 7.1 Trajectory Replay and Thin Core — `docs/plans/ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12.plan.md`
 
 ### 7.0.0 — OTel GenAI Ledger, Test Harness & CLI Polish
 - **Status:** Shipped
