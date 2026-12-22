@@ -68,8 +68,8 @@
   },
   "versioning": {
     "enabled": false,
-    "currentVersion": "6.0.0",
-    "activeTrain": "6.1.0",
+    "currentVersion": "6.2.0",
+    "activeTrain": "6.2.0",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",
     "tagPrefix": "v",

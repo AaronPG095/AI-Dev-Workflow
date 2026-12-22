@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
 ticket: local://ADW:ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12
 agent: Codex
+branch: feat/m6-2-cli-decomposition-and-fleet-sync
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/plan-quality.mjs` exports `createPlanQuality` encapsulating `checkAppetite`, `runInvariants`, and `lintPlan`; `scripts/ticket.mjs` delegates to it and shrinks by >250 lines with zero behavior change.
-- [ ] AC2: `scripts/lib/plan-quality.mjs` is registered in `scripts/workflow-manifest.json` and `scripts/tests/distribution-sync.test.mjs:1074` is updated (`36 → 37`).
-- [ ] AC3: `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` reflect `6.1.0` (PR #183) and `6.2.0`; `node scripts/sync.mjs . --check --bundle-only` and `node scripts/install-global.mjs --check` run cleanly without mutating downstream repos.
-- [ ] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+- [x] AC1: `scripts/lib/plan-quality.mjs` exports `createPlanQuality` encapsulating `checkAppetite`, `runInvariants`, and `lintPlan`; `scripts/ticket.mjs` delegates to it and shrinks by >250 lines with zero behavior change. verified: Extracted checkAppetite, runInvariants, and lintPlan into scripts/lib/plan-quality.mjs; scripts/ticket.mjs shrunk by 310 lines (3351 -> 3041)
+- [x] AC2: `scripts/lib/plan-quality.mjs` is registered in `scripts/workflow-manifest.json` and `scripts/tests/distribution-sync.test.mjs:1074` is updated (`36 → 37`). verified: Registered scripts/lib/plan-quality.mjs in workflow-manifest.json and updated distribution-sync.test.mjs count 36 -> 37
+- [x] AC3: `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` reflect `6.1.0` (PR #183) and `6.2.0`; `node scripts/sync.mjs . --check --bundle-only` and `node scripts/install-global.mjs --check` run cleanly without mutating downstream repos. verified: Synced ROADMAP/config/CHANGELOG; sync.mjs --check --bundle-only and install-global.mjs --check both exited 0
+- [x] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass. verified: Full test suite, doctor, hygiene, eval --strict, eval --tasks, and roadmap lint --strict all passed
 
 ## Steps
 
-- [ ] Extract `checkAppetite`, `runInvariants`, and `lintPlan` into `scripts/lib/plan-quality.mjs` and wire in `scripts/ticket.mjs` (AC1)
-- [ ] Register `scripts/lib/plan-quality.mjs` in `scripts/workflow-manifest.json` and update `distribution-sync.test.mjs` count (AC2)
-- [ ] Sync `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` and run read-only sync checks (AC3)
-- [ ] Run full test suite, `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` (AC4)
+- [x] Extract `checkAppetite`, `runInvariants`, and `lintPlan` into `scripts/lib/plan-quality.mjs` and wire in `scripts/ticket.mjs` (AC1) verified: Milestone 6.2 complete and verified
+- [x] Register `scripts/lib/plan-quality.mjs` in `scripts/workflow-manifest.json` and update `distribution-sync.test.mjs` count (AC2) verified: Milestone 6.2 complete and verified
+- [x] Sync `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` and run read-only sync checks (AC3) verified: Milestone 6.2 complete and verified
+- [x] Run full test suite, `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` (AC4) verified: Milestone 6.2 complete and verified
 
 ## Risks
 

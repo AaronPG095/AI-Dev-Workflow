@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [6.2.0] - 2026-12-22
+
+### Added
+- **Ticket CLI Final Decomposition & Opt-In Fleet Sync**: Extracted `checkAppetite`, `runInvariants`, and `lintPlan` from `scripts/ticket.mjs` into `scripts/lib/plan-quality.mjs` and verified read-only bundle sync checks.
+
+## [6.1.0] - 2026-12-22
+
+### Added
+- **Paired Pilot Runner & Telemetry Evidence**: Added `scripts/lib/pilot-runner.mjs`, wired `eval --pilot [--report <out>]`, and generated `docs/architecture/ADW-Pilot-6-1-Paired-Telemetry-2026-12.md` ([#183](https://github.com/AaronPG095/AI-Dev-Workflow/pull/183)).
+
 ## [6.0.0] - 2026-12-22
 
 ### Added
