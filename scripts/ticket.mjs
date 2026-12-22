@@ -74,6 +74,8 @@ import {
 } from './lib/stats-lessons.mjs';
 import { codexAudit } from './lib/commands/codex-audit.mjs';
 import { createPlanQuality } from './lib/plan-quality.mjs';
+import { createNotionClient } from './lib/notion-client.mjs';
+import { createWorktreeOps } from './lib/worktree-ops.mjs';
 import { init as initCommand } from './lib/commands/init.mjs';
 import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
@@ -670,193 +672,31 @@ const { checkAppetite, runInvariants, lintPlan } = createPlanQuality({
   getCommands: () => commands,
 });
 
-function pageId(url) {
-  const id = (url || '')
-    .split(/[?#]/)[0]
-    .replace(/-/g, '')
-    .match(/[0-9a-f]{32}(?=[^0-9a-f]*$)/i);
-  if (!id) fail(`cannot read a Notion page id from "${url}"`);
-  return id[0];
-}
-
-// ---------- Notion API ----------
-
-function readEnvToken(envPath) {
-  if (!existsSync(envPath)) return '';
-  const m = readFileSync(envPath, 'utf8').match(
-    /^\s*NOTION_TOKEN\s*=\s*"?([^"\r\n]+)"?/m,
-  );
-  return m ? m[1].trim() : '';
-}
-
-function token() {
-  if (process.env.NOTION_TOKEN) return process.env.NOTION_TOKEN.trim();
-  const localToken = readEnvToken(join(repoRoot, '.env'));
-  if (localToken) return localToken;
-  const commonDir = git(['rev-parse', '--git-common-dir'], { allowFail: true });
-  if (commonDir) {
-    const mainToken = readEnvToken(resolve(repoRoot, commonDir, '..', '.env'));
-    if (mainToken) return mainToken;
-  }
-  return '';
-}
-
-async function notion(method, path, body, { soft = false } = {}) {
-  if (opts.dryRun) {
-    console.log(
-      `[dry-run] ${method} https://api.notion.com/v1/${path}\n${JSON.stringify(body, null, 2)}`,
-    );
-    return {
-      url: 'https://www.notion.so/dry-run-00000000000000000000000000000000',
-      id: 'dry-run',
-      results: [],
-      has_more: false,
-    };
-  }
-  const auth = token();
-  if (!auth)
-    fail(
-      'NOTION_TOKEN is not set (environment, .env, or main checkout .env). Stop here and tell the user; do not create the ticket another way.',
-    );
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const res = await fetch(`https://api.notion.com/v1/${path}`, {
-      method,
-      headers: {
-        Authorization: `Bearer ${auth}`,
-        'Notion-Version': NOTION_VERSION,
-        'Content-Type': 'application/json',
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    if (res.status === 429 && attempt === 0) {
-      const wait = Number(res.headers.get('retry-after') || 2);
-      await new Promise((r) => setTimeout(r, wait * 1000));
-      continue;
-    }
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const message = `Notion ${method} ${path} failed (${res.status}): ${json.message || res.statusText}`;
-      if (soft)
-        throw Object.assign(new Error(message), {
-          status: res.status,
-          code: json.code,
-        });
-      fail(message);
-    }
-    return json;
-  }
-}
-
-// Status changes through the API don't press the Doing/Done buttons, so the dates those buttons set are written here.
-async function startTicket(plan) {
-  if (isLocal) return;
-  const { path, page } = await readNotionTask(plan);
-  const started = page.properties?.['Started At']?.date?.start;
-  return notion('PATCH', path, {
-    properties: {
-      Status: { status: { name: 'Doing' } },
-      ...(started ? {} : { 'Started At': { date: { start: today() } } }),
-    },
-  });
-}
-
-// Development tickets explicitly start To Do, independently of the general personal tracker default.
-function ticketKey(plan) {
-  if (plan.meta.devTicketKey) return plan.meta.devTicketKey;
-  if (!plan.rel.startsWith(`${config.plansDir}/`))
-    fail('plan must be inside the configured plansDir');
-  return `${config.prefix}:${basename(plan.rel, '.plan.md')}`;
-}
-
-async function existingTicket(key) {
-  const page = await notion(
-    'POST',
-    `data_sources/${config.dataSourceId}/query`,
-    {
-      filter: { property: 'Dev Ticket Key', rich_text: { equals: key } },
-      page_size: 2,
-    },
-  );
-  if (!Array.isArray(page.results))
-    fail(
-      'Notion returned no query results; stop rather than risk creating a duplicate',
-    );
-  if (page.has_more || page.results.length > 1)
-    fail(
-      `multiple Tasks have Dev Ticket Key "${key}"; resolve the duplicate before continuing`,
-    );
-  return page.results?.[0];
-}
-
-function recordTicket(plan, page, key, { recovered = false, agent } = {}) {
-  if (!hasTicket(page.url || ''))
-    fail(
-      'Notion returned no canonical ticket URL; stop and inspect the Task before retrying',
-    );
-  plan.meta.ticket = page.url;
-  plan.meta.devTicketKey = key;
-  if (!recovered) {
-    plan.meta.status = 'planned';
-    plan.meta.agent = agent;
-  }
-  writePlan(plan);
-  console.log(
-    `Ticket ${recovered ? 'recovered' : 'created (To Do)'}: ${page.url}\nPlan updated: ${plan.rel}`,
-  );
-}
-
-function isNotionTaskUrl(url) {
-  return /^https:\/\/(?:(?:www\.)?notion\.so\/|app\.notion\.com\/p\/)[^?#]*[\da-f]{8}(?:-?[\da-f]{4}){3}-?[\da-f]{12}(?:[?#].*)?$/i.test(url || '');
-}
-
-const normalizedNotionId = (id) => (id || '').replace(/-/g, '').toLowerCase();
-const notionRichText = (property) => property?.rich_text
-  ?.map((part) => part.plain_text ?? part.text?.content ?? '').join('') || '';
-
-async function readNotionTask(plan) {
-  if (!isNotionTaskUrl(plan.meta.ticket))
-    fail(`${plan.rel}: ticket must be a canonical Notion Task URL`);
-  const id = pageId(plan.meta.ticket);
-  const path = `pages/${id}`;
-  const page = await notion('GET', path);
-  if (opts.dryRun) return { id, path, page };
-
-  const props = page.properties;
-  const key = notionRichText(props?.['Dev Ticket Key']);
-  const description = notionRichText(props?.Description);
-  const lastLine = description.trimEnd().split(/\r?\n/).at(-1);
-  // Older creates sliced at 1990 characters, so a line at that boundary may be incomplete.
-  const recordedPlan = description.length !== NOTION_TEXT_LIMIT && lastLine.startsWith('Plan: ')
-    ? lastLine.slice('Plan: '.length) : '';
-  const project = normalizedNotionId(config.projectPageId);
-  const matchesProject = project && props?.Project?.relation?.some(
-    (entry) => normalizedNotionId(entry.id) === project,
-  );
-  if (normalizedNotionId(page.id) !== normalizedNotionId(id) ||
-      page.parent?.type !== 'data_source_id' ||
-      normalizedNotionId(page.parent.data_source_id) !== normalizedNotionId(config.dataSourceId) ||
-      props?.['Task Lane']?.select?.name !== 'Development' ||
-      key !== ticketKey(plan) || !matchesProject || recordedPlan !== plan.rel) {
-    fail(`${plan.rel}: Notion Task does not match this plan's development key, lane, project, data source or recorded plan path. Reconcile the original Task before retrying.`);
-  }
-  return { id, path, page };
-}
-
-async function closeTicket(plan, date = today()) {
-  if (isLocal) return;
-  const { path, page } = await readNotionTask(plan);
-  const status = page.properties?.Status?.status?.name;
-  const completed = page.properties?.['Completed At'];
-  if (!opts.dryRun && (!status || !completed || !Object.hasOwn(completed, 'date')))
-    fail('Notion Task is missing Status or Completed At; cannot safely close it');
-  if (status === 'Done' && completed?.date?.start) return;
-  await notion('PATCH', path, {
-    properties: {
-      Status: { status: { name: 'Done' } },
-      ...(completed?.date?.start ? {} : { 'Completed At': { date: { start: date } } }),
-    },
-  });
-}
+const {
+  pageId,
+  readEnvToken,
+  token,
+  notion,
+  startTicket,
+  ticketKey,
+  existingTicket,
+  recordTicket,
+  isNotionTaskUrl,
+  readNotionTask,
+  closeTicket,
+} = createNotionClient({
+  repoRoot,
+  config,
+  opts,
+  isLocal,
+  notionVersion: NOTION_VERSION,
+  notionTextLimit: NOTION_TEXT_LIMIT,
+  today,
+  git,
+  fail,
+  hasTicket,
+  writePlan,
+});
 const text = (content) => [{ text: { content: content.slice(0, NOTION_TEXT_LIMIT) } }];
 
 // ---------- plan resolution & diff helpers ----------
@@ -938,155 +778,29 @@ function hookBlocksByClient() {
   }
 }
 
-function worktreeGit(dir, args) {
-  return execFileSync('git', ['-C', dir, ...args], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-}
-
-function registeredWorktrees(dir = repoRoot) {
-  return worktreeGit(dir, ['worktree', 'list', '--porcelain', '-z'])
-    .split('\0\0').filter(Boolean).map((record) => {
-      const fields = new Map(record.split('\0').map((field) => {
-        const space = field.indexOf(' ');
-        return space < 0 ? [field, ''] : [field.slice(0, space), field.slice(space + 1)];
-      }));
-      return {
-        path: resolve(fields.get('worktree')),
-        head: fields.get('HEAD'),
-        branch: fields.get('branch')?.replace(/^refs\/heads\//, ''),
-        locked: fields.has('locked'),
-        bare: fields.has('bare'),
-      };
-    });
-}
-
-function comparablePath(path) {
-  const full = resolve(path).replace(/\\/g, '/');
-  return process.platform === 'win32' ? full.toLowerCase() : full;
-}
-
-function containsPath(root, path) {
-  const parent = comparablePath(root);
-  const child = comparablePath(path);
-  return child === parent || child.startsWith(`${parent}/`);
-}
-
-function assertWorktreePath(root, path) {
-  if (!containsPath(root, path)) fail(`path is outside the checkout: ${path}`);
-  for (let entry = path; comparablePath(entry) !== comparablePath(root); entry = dirname(entry)) {
-    if (lstatSync(entry, { throwIfNoEntry: false })?.isSymbolicLink())
-      fail(`worktree path contains a symbolic link: ${entry}`);
-  }
-}
-
-function worktreeIsMerged(root, head) {
-  const branches = config.protectedBranches || ['main', 'master', 'develop'];
-  return branches.flatMap((branch) => [`refs/remotes/origin/${branch}`, `refs/heads/${branch}`])
-    .some((ref) => {
-      try {
-        worktreeGit(root, ['merge-base', '--is-ancestor', head, ref]);
-        return true;
-      } catch {
-        return false;
-      }
-    });
-}
-
-function worktreePlan(full, root, plansDirRel = config.plansDir || 'docs/plans') {
-  if (!containsPath(join(root, plansDirRel), full))
-    fail(`plan is outside ${plansDirRel}: ${full}`);
-  assertWorktreePath(root, full);
-  const plan = readPlan(full);
-  plan.rel = relative(root, full).replace(/\\/g, '/');
-  return plan;
-}
-
-function planWorktreeBranch(plan) {
-  return plan.meta.branch || `feat/${basename(plan.rel, '.plan.md')
-    .replace(/^[^/]+-Plan-/, '').toLowerCase()}`;
-}
-
-function worktreePlanClosed(plan) {
-  if (['done', 'shipped'].includes(plan.meta.status)) return true;
-  const { items } = findCheckboxes(plan.body);
-  return items.length > 0 && items.every((item) => item.openIndex === null);
-}
-
-function worktreeCatalog(entries) {
-  const [main, ...linked] = entries;
-  const plans = new Map(allPlans(main.path).map((plan) => [plan.rel, { plan, entry: main }]));
-  for (const entry of linked) {
-    if (!entry.branch || !existsSync(entry.path)) continue;
-    for (const plan of allPlans(entry.path)) {
-      if (planWorktreeBranch(plan) === entry.branch)
-        plans.set(plan.rel, { plan, entry });
-    }
-  }
-  return [...plans.values()];
-}
-
-function ensurePlanWorktree(entries, branch, plan, { name, noCreate = false } = {}) {
-  const [main] = entries;
-  if (main.bare) fail('worktree commands require a non-bare primary checkout');
-  if (typeof branch !== 'string' || !branch || branch.startsWith('-'))
-    fail('a valid worktree branch is required');
-  if (plan && worktreeCatalog(entries).some(({ plan: other }) =>
-    other.rel !== plan.rel && !worktreePlanClosed(other) && planWorktreeBranch(other) === branch))
-    fail(`multiple active plans claim worktree branch: ${branch}`);
-  const existing = entries.find((entry) => entry.branch === branch);
-  if (existing) {
-    if (!existsSync(existing.path)) fail(`registered worktree is missing: ${existing.path}`);
-    if (plan && !existsSync(join(existing.path, plan.rel)))
-      fail(`branch ${branch} is already checked out without ${plan.rel}: ${existing.path}`);
-    return { path: existing.path, created: false };
-  }
-
-  const leaf = name || branch.replace(/^[^/]+\//, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
-  if (!/^[a-zA-Z0-9_-]+$/.test(leaf)) fail(`invalid worktree directory name: ${leaf}`);
-  const parent = join(main.path, '.worktrees');
-  let path = join(parent, leaf);
-  if (!name && entries.some((entry) => comparablePath(entry.path) === comparablePath(path))) {
-    const suffix = createHash('sha256').update(branch).digest('hex').slice(0, 8);
-    path = join(parent, `${leaf}-${suffix}`);
-  }
-  if (noCreate) fail(`worktree does not exist: ${path}`);
-  if (existsSync(path) || entries.some((entry) => comparablePath(entry.path) === comparablePath(path)))
-    fail(`worktree path is already occupied: ${path}`);
-  assertWorktreePath(main.path, parent);
-  if (opts.dryRun) return { path, created: false };
-  if (existsSync(parent) && !containsPath(realpathSync(main.path), realpathSync(parent)))
-    fail(`worktree directory resolves outside the primary checkout: ${parent}`);
-  mkdirSync(parent, { recursive: true });
-  const branchExists = Boolean(git(['show-ref', '--verify', `refs/heads/${branch}`], { allowFail: true }));
-  try {
-    const checkout = branchExists ? branch : worktreeGit(repoRoot, ['rev-parse', 'HEAD']).trim();
-    worktreeGit(main.path, ['worktree', 'add', ...(branchExists ? [] : ['-b', branch]), '--', path, checkout]);
-  } catch (error) {
-    fail(`git worktree add failed: ${error.stderr?.trim() || error.message}`);
-  }
-  const envPath = join(main.path, '.env');
-  const workerEnv = join(path, '.env');
-  if (existsSync(envPath) && !lstatSync(workerEnv, { throwIfNoEntry: false }))
-    cpSync(envPath, workerEnv, { force: false });
-  if (plan) {
-    const full = join(path, plan.rel);
-    assertWorktreePath(path, full);
-    if (existsSync(full) && !containsPath(realpathSync(path), realpathSync(full)))
-      fail(`worktree plan resolves outside its checkout: ${full}`);
-    const workerPlan = branchExists && existsSync(full)
-      ? worktreePlan(full, path)
-      : { ...plan, full, meta: { ...plan.meta } };
-    workerPlan.meta.worktree = basename(path);
-    workerPlan.meta.branch = branch;
-    if (['planned', 'draft'].includes(workerPlan.meta.status))
-      workerPlan.meta.status = 'in-progress';
-    mkdirSync(dirname(full), { recursive: true });
-    writePlan(workerPlan);
-  }
-  return { path, created: true };
-}
+const {
+  worktreeGit,
+  registeredWorktrees,
+  comparablePath,
+  containsPath,
+  assertWorktreePath,
+  worktreeIsMerged,
+  worktreePlan,
+  planWorktreeBranch,
+  worktreePlanClosed,
+  worktreeCatalog,
+  ensurePlanWorktree,
+  pruneLinkedWorktrees,
+} = createWorktreeOps({
+  repoRoot,
+  config,
+  opts,
+  git,
+  fail,
+  readPlan,
+  writePlan,
+  allPlans,
+});
 
 function localPlanStatusForDir(plan, dir = repoRoot, cfg = config) {
   const status = plan.meta.status;
@@ -2914,49 +2628,7 @@ function runExternalPrompt(cmd, brief, { planRel, stepId, role, model, cwd = rep
   }
 }
 
-function pruneLinkedWorktrees({ dirs, dryRun = false, filter }) {
-  let totalPruned = 0;
-  let candidates = 0;
-  for (const dir of dirs) {
-    const [main, ...linked] = registeredWorktrees(dir);
-    if (main.bare) continue;
-    for (const entry of linked) {
-      const path = entry.path;
-      if (
-        entry.locked ||
-        !existsSync(path) ||
-        containsPath(path, repoRoot) ||
-        containsPath(path, process.cwd()) ||
-        !containsPath(join(realpathSync(main.path), '.worktrees'), realpathSync(path))
-      ) {
-        continue;
-      }
-      try {
-        if (worktreeGit(path, ['status', '--porcelain=v1', '-z', '--untracked-files=all'])) {
-          continue;
-        }
-        if (filter && !filter({ main, entry })) continue;
-      } catch {
-        continue;
-      }
-      candidates++;
-      if (dryRun) {
-        console.log(`[dry-run] Would prune worktree in ${basename(main.path)}: ${path}`);
-        continue;
-      }
-      try {
-        worktreeGit(main.path, ['worktree', 'remove', '--', path]);
-        console.log(`Pruned worktree in ${basename(main.path)}: ${entry.branch || basename(path)}`);
-        totalPruned++;
-      } catch (error) {
-        console.warn(`Could not prune ${path}: ${error.stderr?.trim() || error.message}`);
-      }
-    }
-  }
-  if (dryRun) console.log(`[dry-run] ${candidates} worktree(s) eligible.`);
-  console.log(`Prune complete: ${totalPruned} worktree(s) pruned.`);
-  return { totalPruned, candidates };
-}
+
 
 function printTable(columns, rows) {
   const widths = Object.fromEntries(

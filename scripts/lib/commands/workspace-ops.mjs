@@ -19,6 +19,7 @@ import { evaluateMatchedPilot } from '../pilot-eval.mjs';
 import { renderPilotReportMarkdown, runPairedPilot } from '../pilot-runner.mjs';
 import { readEvents } from '../event-ledger.mjs';
 import { evaluatePolicyCandidate } from '../adaptive-policy.mjs';
+import { readTrajectory, replayTrajectory } from '../trajectory-replay.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -806,10 +807,27 @@ export function createWorkspaceOps(deps, commands = {}) {
     const pilotPath = readFlagValue('--pilot');
     const reportPath = readFlagValue('--report');
     const policyPath = readFlagValue('--policy');
-    if (pilotPath && policyPath) fail('eval accepts --pilot or --policy, not both');
+    const replayPath = readFlagValue('--replay');
+    if ([pilotPath, policyPath, replayPath].filter(Boolean).length > 1) {
+      fail('eval accepts only one of --pilot, --policy, or --replay');
+    }
     if (reportPath && !pilotPath) fail('eval --report requires --pilot');
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
+
+    if (replayPath) {
+      const full = resolve(repoRoot, replayPath);
+      if (!existsSync(full)) fail(`eval --replay file not found: ${replayPath}`);
+      const steps = readTrajectory(full);
+      const result = replayTrajectory(steps);
+      if (json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Replay Eval: ok=${result.ok} steps=${result.passedSteps}/${result.totalSteps} cost=$${result.totalCostUsd} privacyViolations=${result.privacyViolations}`);
+      }
+      if (strict && !result.ok) process.exitCode = 1;
+      return;
+    }
 
     if (pilotPath) {
       const payload = readJsonObject('--pilot', pilotPath);
