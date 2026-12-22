@@ -3,6 +3,7 @@ import { join, basename, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { parseActiveMilestonePhases } from './roadmap-sync.mjs';
+import { createLoopCircuitBreaker } from './loop-circuit-breaker.mjs';
 
 const defaultExecCmd = (command, args, options = {}) => execFileSync(command, args, {
   encoding: 'utf8',
@@ -211,6 +212,12 @@ export async function runRoadmapLoop(root, opts = {}) {
     ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
     : undefined);
   const attempted = new Set();
+  const breaker = createLoopCircuitBreaker({
+    maxIterations: opts.maxIterations ?? (Number.isFinite(max) ? max : 25),
+    maxTokens: opts.maxTokens ?? Infinity,
+    maxCostUsd: opts.maxCostUsd ?? Infinity,
+    maxConsecutiveRepeats: opts.maxConsecutiveRepeats ?? 3,
+  });
   let stoppedReason = null;
   while (executions.length < max) {
     if (queue.state !== 'ready') {
@@ -255,9 +262,20 @@ export async function runRoadmapLoop(root, opts = {}) {
       ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
     };
     appendLoopLedger(ledgerPath, entry);
+    const breakerState = breaker.record({
+      tokens: execution?.tokens || 0,
+      costUsd: execution?.costUsd || 0,
+      signature: success ? '' : `${execution?.stage || 'execute'}:${errorText || 'failed'}`,
+    });
     if (success) merged.add(plan);
     else {
-      stoppedReason = execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
+      stoppedReason = breakerState.tripped
+        ? 'circuit-breaker'
+        : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
+      break;
+    }
+    if (breakerState.tripped && executions.length < max) {
+      stoppedReason = 'circuit-breaker';
       break;
     }
     queue = opts.selectQueue();

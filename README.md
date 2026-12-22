@@ -334,7 +334,7 @@ node scripts/ticket.mjs roadmap loop [--dry-run|--run] [--max <N>] [--until <pha
 # or `"roadmap": { "lint": "strict" }` to fail check/CI on canonical v2 schema errors (missing headings, active plan links, or versioning drift).
 
 # Verify all checkboxes are closed, roadmap state is synced, invariants pass, and working tree hygiene is clean
-node scripts/ticket.mjs check [--strict] [--no-roadmap]
+node scripts/ticket.mjs check [--strict] [--no-roadmap] [--attest]
 # CI checks the roadmap and plan from --head (the checked-out commit is irrelevant); --no-roadmap is available there too.
 node scripts/ticket.mjs ci-check --base <sha> --head <sha> [--no-roadmap]
 

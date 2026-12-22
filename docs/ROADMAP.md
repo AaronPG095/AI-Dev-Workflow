@@ -2,22 +2,25 @@
 
 ## Current Status
 
-- **Latest shipped:** 8.1.0 (MCP Structured Outputs & Thin Core (< 2,000 Lines)).
-- **Active milestone:** 8.2.0 (In-Loop Economic Circuit Breakers & Gate Attestations).
+- **Latest shipped:** 8.2.0 (In-Loop Economic Circuit Breakers & Gate Attestations).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations
-- **Status:** In Progress
-- **Goal:** Add in-loop economic/repetition circuit breakers to `roadmap-loop.mjs` and tamper-evident SHA-256 gate attestations via `check --attest`.
-- **Depends on:** 8.1.0
-- **Done when:** Loops trip cleanly on budget/repeat limits and `check --attest` outputs verifiable `adw-attestation/v1` JSON.
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations
+- **Status:** Shipped
+- **Goal:** Add in-loop economic/repetition circuit breakers to `roadmap-loop.mjs` and tamper-evident SHA-256 gate attestations via `check --attest`.
+- **Depends on:** 8.1.0
+- **Done when:** Loops trip cleanly on budget/repeat limits and `check --attest` outputs verifiable `adw-attestation/v1` JSON.
+- [x] Milestone 8.2 Loop Circuit Breaker and Gate Attestations — `docs/plans/ADW-Plan-Milestone-8-2-Loop-Circuit-Breaker-and-Gate-Attestations-2026-12.plan.md`
 
 ### 8.1.0 — MCP Structured Outputs & Thin Core (< 2,000 Lines)
 - **Status:** Shipped
