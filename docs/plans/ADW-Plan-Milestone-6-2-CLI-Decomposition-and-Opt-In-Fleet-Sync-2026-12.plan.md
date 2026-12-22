@@ -1,0 +1,61 @@
+---
+title: Plan - Feature: Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
+ticket: local://ADW:ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12
+status: planned
+priority: high
+state: flow
+due: 
+appetite: M
+version: 6.2.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-6-2-CLI-Decomposition-and-Opt-In-Fleet-Sync-2026-12
+agent: Codex
+---
+# Milestone 6.2 CLI Decomposition and Opt-In Fleet Sync
+
+## Summary
+
+Extract `checkAppetite`, `runInvariants`, and `lintPlan` (~321 lines) from `scripts/ticket.mjs` into `scripts/lib/plan-quality.mjs`, register the new module in `scripts/workflow-manifest.json`, sync version/changelog metadata (`6.1.0`–`6.2.0`), and verify read-only bundle/global sync checks with the full test suite.
+
+## Context
+
+- `scripts/ticket.mjs` is currently `3,351` lines; lines `660-980` contain three cohesive quality-gate helpers (`checkAppetite`, `runInvariants`, `lintPlan`).
+- `docs/ROADMAP.md` already auto-promoted `6.1.0` to `## Recently Shipped` and `6.2.0` to `## Active Milestone` upon PR #183 merge.
+- `scripts/tests/distribution-sync.test.mjs:1074` characterizes the exact `scripts/lib/*` count (`36 → 37`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/lib/plan-quality.mjs` exports `createPlanQuality` encapsulating `checkAppetite`, `runInvariants`, and `lintPlan`; `scripts/ticket.mjs` delegates to it and shrinks by >250 lines with zero behavior change.
+- [ ] AC2: `scripts/lib/plan-quality.mjs` is registered in `scripts/workflow-manifest.json` and `scripts/tests/distribution-sync.test.mjs:1074` is updated (`36 → 37`).
+- [ ] AC3: `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` reflect `6.1.0` (PR #183) and `6.2.0`; `node scripts/sync.mjs . --check --bundle-only` and `node scripts/install-global.mjs --check` run cleanly without mutating downstream repos.
+- [ ] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+
+## Steps
+
+- [ ] Extract `checkAppetite`, `runInvariants`, and `lintPlan` into `scripts/lib/plan-quality.mjs` and wire in `scripts/ticket.mjs` (AC1)
+- [ ] Register `scripts/lib/plan-quality.mjs` in `scripts/workflow-manifest.json` and update `distribution-sync.test.mjs` count (AC2)
+- [ ] Sync `docs/ROADMAP.md`, `scripts/ticket.config.json`, and `CHANGELOG.md` and run read-only sync checks (AC3)
+- [ ] Run full test suite, `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` (AC4)
+
+## Risks
+
+- `runInvariants()` reads `Object.keys(commands)` which is initialized at the bottom of `scripts/ticket.mjs`; mitigated by passing `getCommands: () => commands` lazily into `createPlanQuality`.
+- Subtle behavior drift in `checkAppetite` or `lintPlan`; mitigated by running the full `230+` test suite including `quality-gates.test.mjs`.
+
+## Out of scope
+
+- `## Backlog (Unassigned)` items (explicitly excluded by Aaron).
+- Writing to downstream fleet repos or global install without explicit approval.
+
+## Notes
+
+- Approval: Aaron replied `"/adw-loop through all remaining work, excluding the backlog Using codex."`.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
