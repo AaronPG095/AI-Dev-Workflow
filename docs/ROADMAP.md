@@ -29,7 +29,6 @@
 - **Depends on:** 6.2.0
 - **Done when:** `stats --ledger --otel` exports `NO_CONTENT`-safe spans, test runtime drops without removing assertions, and CLI validation gaps close with green CI.
 - [x] Milestone 7.0 OTel GenAI Ledger and CLI Polish — `docs/plans/ADW-Plan-Milestone-7-0-OTel-GenAI-Ledger-and-CLI-Polish-2026-12.plan.md`
-- [x] Milestone 7.0 OTel GenAI Ledger and CLI Polish — `docs/plans/ADW-Plan-Milestone-7-0-OTel-GenAI-Ledger-and-CLI-Polish-2026-12.plan.md`
 
 ### 6.2.0 — Ticket CLI Final Decomposition & Opt-In Fleet Sync
 - **Status:** Shipped
