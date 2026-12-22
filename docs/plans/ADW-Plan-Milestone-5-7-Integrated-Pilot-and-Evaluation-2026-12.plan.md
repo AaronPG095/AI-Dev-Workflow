@@ -1,0 +1,58 @@
+---
+title: Plan - Feature: Milestone 5.7 Integrated Pilot and Evaluation
+ticket: local://ADW:ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 5.7.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12
+agent: Gemini
+---
+# Milestone 5.7 Integrated Pilot and Evaluation
+
+## Summary
+
+Promote Milestone 5.6.0 to `Recently Shipped`, activate Milestone 5.7.0, and add a pure Node.js 22+ matched benchmark evaluation module (`scripts/lib/pilot-eval.mjs`) comparing baseline vs. integrated runs on cost, latency, correctness, and zero privacy violations, plus unit tests.
+
+## Context
+
+- Milestones 5.4.0 (PR #173), 5.5.0 (PR #175), and 5.6.0 (PR #176) are shipped on `main`.
+- `scripts/tests/distribution-sync.test.mjs:1074` currently asserts `33` `scripts/lib/*` ESM modules (will become `34`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL list `5.6.0` under `Recently Shipped` and `5.7.0` under `Active Milestone` linked to this plan, passing `node scripts/ticket.mjs roadmap lint --strict`.
+- [ ] AC2: WHEN `evaluateMatchedPilot()` compares matched baseline vs. integrated run pairs THE SYSTEM SHALL compute deltas for `costUsd`, `latencyMs`, `correctnessRate`, count `privacyViolations`, and return a deterministic `decision` (`adopt` | `hold` | `reject`) that rejects on any privacy violation or correctness regression.
+- [ ] AC3: WHEN `scripts/lib/pilot-eval.mjs` and `scripts/tests/pilot-eval.test.mjs` are added, registered in `scripts/workflow-manifest.json`, and `distribution-sync.test.mjs` count is updated to `34`, `node --test scripts/tests/pilot-eval.test.mjs` and `eval --strict` pass.
+
+## Steps
+
+- [ ] Update `docs/ROADMAP.md` to promote `5.6.0` to `Recently Shipped` and activate `5.7.0` (AC1)
+- [ ] Implement `scripts/lib/pilot-eval.mjs` (pure Node.js 22+, zero deps) (AC2)
+- [ ] Add `scripts/tests/pilot-eval.test.mjs`, register in `scripts/workflow-manifest.json`, bump `distribution-sync.test.mjs` count to `34` (AC3)
+- [ ] Run verification tests, `eval --strict`, and `roadmap lint --strict` (AC1, AC3)
+
+## Risks
+
+- Zero external dependencies; never claim synthetic fixture runs as live production benchmarks.
+
+## Out of scope
+
+- Milestone 5.8.0 phase-adaptive policies.
+- Live paid benchmark calls or edits to sibling repositories.
+
+## Notes
+
+> Approved by Aaron: "/adw-loop- with codex All remaining milestones in the roadmap."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
