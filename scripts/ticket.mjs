@@ -308,6 +308,7 @@ const BOOLEAN_FLAGS = new Set([
   '--verify-jit',
   '--no-verify-session',
   '--ui',
+  '--ledger',
   '--once',
 ]);
 for (let i = 0; i < rest.length; i++) {

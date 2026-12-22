@@ -15,6 +15,8 @@ import { takeover } from './takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './stats.mjs';
 import { release as releaseCommand } from './release.mjs';
 import { discoverSiblingTools, discoverToolchainCapabilities } from '../execution-context.mjs';
+import { evaluateMatchedPilot } from '../pilot-eval.mjs';
+import { evaluatePolicyCandidate } from '../adaptive-policy.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -777,12 +779,58 @@ export function createWorkspaceOps(deps, commands = {}) {
 
   async eval() {
     const args = process.argv.slice(2);
-    const skillFlagIdx = args.indexOf('--skill');
-    const skillName = skillFlagIdx !== -1 && args[skillFlagIdx + 1] && !args[skillFlagIdx + 1].startsWith('--')
-      ? args[skillFlagIdx + 1]
-      : undefined;
+    const readFlagValue = (flag) => {
+      const idx = args.indexOf(flag);
+      if (idx === -1) return undefined;
+      const val = args[idx + 1];
+      if (!val || val.startsWith('--')) fail(`eval ${flag} requires a value`);
+      return val;
+    };
+    const readJsonObject = (flag, filePath) => {
+      const full = resolve(repoRoot, filePath);
+      if (!existsSync(full)) fail(`eval ${flag} file not found: ${filePath}`);
+      let parsed;
+      try {
+        parsed = JSON.parse(readFileSync(full, 'utf8'));
+      } catch (err) {
+        fail(`eval ${flag} invalid JSON in ${filePath}: ${err.message}`);
+      }
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        fail(`eval ${flag} expected a JSON object in ${filePath}`);
+      }
+      return parsed;
+    };
+    const skillName = readFlagValue('--skill');
+    const pilotPath = readFlagValue('--pilot');
+    const policyPath = readFlagValue('--policy');
+    if (pilotPath && policyPath) fail('eval accepts --pilot or --policy, not both');
     const strict = args.includes('--strict');
     const json = args.includes('--json') || opts.json;
+
+    if (pilotPath) {
+      const payload = readJsonObject('--pilot', pilotPath);
+      const result = evaluateMatchedPilot(payload.pairs || [], payload.thresholds || {});
+      if (json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Pilot Eval: decision=${result.decision} pairs=${result.pairCount} costSavings=${result.deltas.costSavingsPct}% latencyDelta=${result.deltas.latencyDeltaPct}% privacyViolations=${result.privacyViolations}`);
+      }
+      if (strict && result.decision === 'reject') process.exitCode = 1;
+      return;
+    }
+
+    if (policyPath) {
+      const payload = readJsonObject('--policy', policyPath);
+      const result = evaluatePolicyCandidate(payload);
+      if (json) {
+        console.log(JSON.stringify(result, null, 2));
+      } else {
+        console.log(`Policy Eval: action=${result.action} rolledBack=${result.rolledBack} reasons=${result.reasons.join(', ')}`);
+      }
+      if (strict && result.action === 'rollback') process.exitCode = 1;
+      return;
+    }
+
     const tasksMode = args.includes('--tasks');
     const lintMode = args.includes('--lint') || !tasksMode;
 
