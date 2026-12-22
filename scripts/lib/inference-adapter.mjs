@@ -27,11 +27,19 @@ export function buildRouterRequest({ context, task, prompt = '', localAvailable 
   if (!privacy.ok) {
     return { ok: false, blocked: true, reason: 'local-unavailable', allowCloudFallback: false };
   }
+  if (options.privacy !== undefined && options.privacy !== context.privacy) {
+    throw new TypeError('Router request privacy must match executionContext.privacy');
+  }
+  if (context.privacy === 'local' && options.allowCloudFallback === true) {
+    throw new TypeError('Local privacy forbids cloud fallback');
+  }
 
   const normalizedPrompt = normalizePrompt(prompt);
   return {
     ok: true,
     ...options,
+    privacy: context.privacy,
+    allowCloudFallback: context.privacy === 'local' ? false : options.allowCloudFallback,
     task: String(task ?? '').trim(),
     prompt: normalizedPrompt,
     executionContext: context,
@@ -48,8 +56,8 @@ function isCacheHit(record) {
 }
 
 function isLocalCall(record) {
-  const provider = record?.provider ?? record?.route ?? record?.source;
-  return String(provider ?? '').toLowerCase() === 'local' || record?.local === true;
+  const provider = record?.provider ?? record?.route ?? record?.source ?? record?.tier;
+  return ['local', 'ollama'].includes(String(provider ?? '').toLowerCase()) || record?.local === true;
 }
 
 /** Aggregate Router usage records for one plan, accepting common snake_case and camelCase fields. */

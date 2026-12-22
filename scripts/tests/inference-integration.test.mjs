@@ -32,6 +32,15 @@ test('buildRouterRequest rejects invalid context and fails closed when local is 
   });
 });
 
+test('buildRouterRequest preserves execution privacy and rejects conflicting routing options', () => {
+  const localCtx = buildExecutionContext({ sessionId: 's3', phase: 'implement', privacy: 'local' });
+  assert.throws(() => buildRouterRequest({ context: localCtx, task: 'summarize', allowCloudFallback: true, localAvailable: true }), /Local privacy forbids cloud fallback/);
+  assert.throws(() => buildRouterRequest({ context: localCtx, task: 'summarize', privacy: 'non_sensitive', localAvailable: true }), /privacy must match/);
+  const request = buildRouterRequest({ context: localCtx, task: 'summarize', localAvailable: true });
+  assert.equal(request.privacy, 'local');
+  assert.equal(request.allowCloudFallback, false);
+});
+
 test('attributeInferenceUsage aggregates cost, cache hits, tokens, and local/cloud counts by planId', () => {
   const records = [
     { plan_id: 'P1', cache_hit: true, cost_usd: 0, prompt_tokens: 100, completion_tokens: 20, local: true },
@@ -54,4 +63,7 @@ test('attributeInferenceUsage aggregates cost, cache hits, tokens, and local/clo
   assert.equal(empty.totalCalls, 0);
   assert.equal(empty.cacheHitRate, 0);
   assert.equal(empty.totalCostUsd, 0);
+  const localTier = attributeInferenceUsage([{ planId: 'P1', tier: 'ollama' }], { planId: 'P1' });
+  assert.equal(localTier.localCalls, 1);
+  assert.equal(localTier.cloudCalls, 0);
 });
