@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.1 Paired Pilot and Telemetry
 ticket: local://ADW:ADW-Plan-Milestone-6-1-Paired-Pilot-and-Telemetry-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: f1b151fb-30e9-487e-bdf9-8a8f08228241
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 0d972ceea97aa27c3f8641d3284a983b3e315d62022006bc3e101eaf4cdd37d9
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/183
 ---
 # Milestone 6.1 Paired Pilot and Telemetry
 
