@@ -1,4 +1,5 @@
 import { findCheckboxes } from '../markdown-plan.mjs';
+import { buildGateAttestation } from '../gate-attestation.mjs';
 
 /**
  * Detect whether changed files affect workflow-manifest.json distributed files
@@ -556,6 +557,19 @@ export function createReviewShip(deps, commands = {}) {
     const inv = runInvariants(config, repoRoot);
     if (!inv.passed) {
       fail(`repository invariants failed:\n- ${inv.failures.join('\n- ')}`);
+    }
+    if (opts.attest) {
+      const att = buildGateAttestation({
+        planPath: plan.rel,
+        planContent: readFileSync(plan.full, 'utf8'),
+        commitSha: git(['rev-parse', 'HEAD'], { allowFail: true }) || '',
+        reviewerId: plan.meta.reviewedBy || null,
+        verdict: plan.meta.reviewVerdict || null,
+        testSummary: { invariantsTotal: inv.total, invariantsPassed: inv.passed },
+        sarifStatus: inv.passed && hyg.clean ? 'pass' : 'fail',
+      });
+      console.log(JSON.stringify(att, null, 2));
+      return;
     }
     console.log(`${plan.rel}: closed out.`);
   },

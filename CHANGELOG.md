@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.2.0] - 2026-12-23
+
+### Added
+- **In-Loop Economic Circuit Breakers & Gate Attestations**: Added `scripts/lib/loop-circuit-breaker.mjs` wired into `runRoadmapLoop()`, and `scripts/lib/gate-attestation.mjs` (`adw-attestation/v1`) wired into `check --attest`.
+
 ## [8.1.0] - 2026-12-23
 
 ### Added

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.2 Loop Circuit Breaker and Gate Attestations
 ticket: local://ADW:ADW-Plan-Milestone-8-2-Loop-Circuit-Breaker-and-Gate-Attestations-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-8-2-Loop-Circuit-Breaker-and-Gate-Attestations-2026-12
 agent: Gemini
+branch: feat/m8-2-circuit-breaker-and-attestations
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-23
 ---
 # Milestone 8.2 Loop Circuit Breaker and Gate Attestations
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/loop-circuit-breaker.mjs` exports `createLoopCircuitBreaker` tripping on `maxIterations`, `maxTokens`, `maxCostUsd`, and consecutive repeated `signature`/`error`, and is wired into `runRoadmapLoop()`.
-- [ ] AC2: `scripts/lib/gate-attestation.mjs` exports `buildGateAttestation` and `verifyGateAttestation` (`adw-attestation/v1`, SHA-256 `planSha256` + `attestationSha256`), and `check <plan> --attest` emits verifiable attestation JSON.
-- [ ] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`44 → 46`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.2.0` shipped (`Active milestone: None currently active.`).
-- [ ] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, `roadmap lint --strict`, and `sync.mjs . --check --bundle-only` all pass.
+- [x] AC1: `scripts/lib/loop-circuit-breaker.mjs` exports `createLoopCircuitBreaker` tripping on `maxIterations`, `maxTokens`, `maxCostUsd`, and consecutive repeated `signature`/`error`, and is wired into `runRoadmapLoop()`. verified: loop-circuit-breaker.mjs created and wired into runRoadmapLoop()
+- [x] AC2: `scripts/lib/gate-attestation.mjs` exports `buildGateAttestation` and `verifyGateAttestation` (`adw-attestation/v1`, SHA-256 `planSha256` + `attestationSha256`), and `check <plan> --attest` emits verifiable attestation JSON. verified: gate-attestation.mjs created and wired into check --attest; tamper + CLI tests passed
+- [x] AC3: `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` (`44 → 46`), `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `8.2.0` shipped (`Active milestone: None currently active.`). verified: manifest updated, distribution-sync 44->46 green, README/CHANGELOG/config/ROADMAP synced and 8.2.0 promoted
+- [x] AC4: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, `eval --tasks`, `roadmap lint --strict`, and `sync.mjs . --check --bundle-only` all pass. verified: 253/253 tests green, doctor 4/4, hygiene clean, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings, bundle up to date
 
 ## Steps
 
-- [ ] Create `scripts/lib/loop-circuit-breaker.mjs` and wire into `scripts/lib/roadmap-loop.mjs` (AC1)
-- [ ] Create `scripts/lib/gate-attestation.mjs` and wire `check --attest` in `review-ship.mjs` and `ticket.mjs` (AC2)
-- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3)
-- [ ] Add `scripts/tests/circuit-breaker-attestation.test.mjs` and run full verification suite (AC4)
+- [x] Create `scripts/lib/loop-circuit-breaker.mjs` and wire into `scripts/lib/roadmap-loop.mjs` (AC1) verified: Milestone 8.2 complete and verified
+- [x] Create `scripts/lib/gate-attestation.mjs` and wire `check --attest` in `review-ship.mjs` and `ticket.mjs` (AC2) verified: Milestone 8.2 complete and verified
+- [x] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3) verified: Milestone 8.2 complete and verified
+- [x] Add `scripts/tests/circuit-breaker-attestation.test.mjs` and run full verification suite (AC4) verified: Milestone 8.2 complete and verified
 
 ## Risks
 

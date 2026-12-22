@@ -68,7 +68,7 @@
   },
   "versioning": {
     "enabled": false,
-    "currentVersion": "8.1.0",
+    "currentVersion": "8.2.0",
     "activeTrain": "8.2.0",
     "roadmapPath": "docs/ROADMAP.md",
     "changelogPath": "CHANGELOG.md",

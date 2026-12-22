@@ -317,6 +317,7 @@ const BOOLEAN_FLAGS = new Set([
   '--otel',
   '--verify-integration',
   '--sarif',
+  '--attest',
   '--once',
 ]);
 for (let i = 0; i < rest.length; i++) {
