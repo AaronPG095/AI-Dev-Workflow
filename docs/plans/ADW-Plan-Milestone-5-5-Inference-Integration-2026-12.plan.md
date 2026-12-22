@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 5.5 Inference Integration
 ticket: local://ADW:ADW-Plan-Milestone-5-5-Inference-Integration-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: bb688a31-12eb-4daa-ba64-08e57965dada
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 96259842236fc94d5aa91522791d723002d1f75930a947de480908ed95d9c9ea
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/175
 ---
 # Milestone 5.5 Inference Integration
 
