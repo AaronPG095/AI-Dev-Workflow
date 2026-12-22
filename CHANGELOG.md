@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.1.0] - 2026-12-23
+
+### Added
+- **MCP Structured Outputs & Thin Core (`< 2,000` Lines)**: Upgraded `scripts/mcp/adw-mcp.mjs` with `outputSchema`, `structuredContent`, and `_meta.progressToken` progress notifications; extracted `scripts/lib/repo-stats.mjs` and `scripts/lib/step-runner.mjs` from `scripts/ticket.mjs`.
+
 ## [8.0.0] - 2026-12-23
 
 ### Added
