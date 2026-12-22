@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.0.0] - 2026-12-23
+
+### Added
+- **SARIF 2.1.0 Gate Diagnostics**: Added `scripts/lib/sarif-report.mjs` and wired `--sarif` into `hygiene` and `doctor` for native GitHub PR inline annotations.
+
 ## [7.2.0] - 2026-12-22
 
 ### Added

@@ -20,6 +20,7 @@ import { renderPilotReportMarkdown, runPairedPilot } from '../pilot-runner.mjs';
 import { readEvents } from '../event-ledger.mjs';
 import { evaluatePolicyCandidate } from '../adaptive-policy.mjs';
 import { readTrajectory, replayTrajectory } from '../trajectory-replay.mjs';
+import { buildSarifLog, hygieneToSarifFindings, invariantsToSarifFindings } from '../sarif-report.mjs';
 
 export function createWorkspaceOps(deps, commands = {}) {
   const {
@@ -1154,6 +1155,17 @@ export function createWorkspaceOps(deps, commands = {}) {
   },
 
   async doctor() {
+    if (opts.sarif) {
+      const inv = runInvariants(config, repoRoot);
+      const sarif = buildSarifLog({
+        toolName: 'ADW Doctor',
+        toolVersion: config.versioning?.currentVersion || '8.0.0',
+        findings: invariantsToSarifFindings(inv),
+      });
+      console.log(JSON.stringify(sarif, null, 2));
+      if (!inv.passed) process.exitCode = 1;
+      return;
+    }
     const dirs = opts.fleet ? getKnownRepoDirs() : [repoRoot];
     console.log(
       `=== AI-Dev-Workflow Doctor (${dirs.length} repo${dirs.length === 1 ? '' : 's'}) ===${opts.compact ? '' : '\n'}`,
@@ -1428,8 +1440,18 @@ export function createWorkspaceOps(deps, commands = {}) {
   },
 
   async hygiene() {
-    console.log('=== Working-Tree Hygiene Check ===\n');
     const res = checkHygiene();
+    if (opts.sarif) {
+      const sarif = buildSarifLog({
+        toolName: 'ADW Hygiene',
+        toolVersion: config.versioning?.currentVersion || '8.0.0',
+        findings: hygieneToSarifFindings(res),
+      });
+      console.log(JSON.stringify(sarif, null, 2));
+      if (!res.clean) process.exitCode = 1;
+      return;
+    }
+    console.log('=== Working-Tree Hygiene Check ===\n');
     if (res.issues.length > 0) {
       console.log('Issues found:');
       for (const iss of res.issues) {
