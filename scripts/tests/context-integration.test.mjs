@@ -24,10 +24,10 @@ test('buildBoundedContextRequest applies the context budget and records determin
 });
 
 test('summarizeContextPack budgets repo maps and impact entries and records usage and gaps', () => {
-  const summaryContext = buildExecutionContext({ sessionId: 'context-summary', phase: 'implement', budget: { context_tokens: 40 } });
+  const summaryContext = buildExecutionContext({ sessionId: 'context-summary', phase: 'implement', budget: { context_tokens: 50 } });
   const result = summarizeContextPack({
     context: summaryContext,
-    maxTokens: 40,
+    maxTokens: 50,
     pack: {
       repo_map: [{ path: 'scripts/lib/context-plane-adapter.mjs', content: 'abcdefgh' }],
       impact: [{ repo: 'AI-Dev-Workflow', content: 'efghijklmnop' }],
@@ -95,6 +95,19 @@ test('provider gaps do not count as token truncation when all entries fit', () =
 
   assert.equal(result.usage.truncated, false);
   assert.equal(result.gaps[0].type, 'provider');
+});
+
+test('upstream truncation gap types remain visible in the ledger', () => {
+  const result = summarizeContextPack({
+    context: buildExecutionContext({ sessionId: 'context-upstream-gap', phase: 'implement', budget: { context_tokens: 100 } }),
+    maxTokens: 100,
+    pack: { entries: [{ type: 'map', text: 'short' }], gaps: [{ type: 'truncation', reason: 'provider-budget' }] },
+  });
+
+  assert.equal(result.gaps[0].type, 'truncation');
+  assert.equal(result.gaps[0].source, 'provider');
+  assert.equal(result.usage.truncated, true);
+  assert.ok(result.ledger.some((entry) => entry.type === 'gap' && entry.gap_type === 'truncation'));
 });
 
 test('adapter rejects malformed execution contexts', () => {

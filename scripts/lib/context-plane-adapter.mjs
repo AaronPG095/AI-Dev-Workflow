@@ -137,7 +137,11 @@ export function summarizeContextPack({
   let remaining = budget;
   const entries = [];
   const gaps = Array.isArray(pack?.gaps)
-    ? pack.gaps.map((gap) => ({ type: 'provider', reason: String(gap?.reason || gap?.type || 'context-plane-gap') }))
+    ? pack.gaps.map((gap) => ({
+      type: typeof gap?.type === 'string' ? gap.type : 'provider',
+      source: 'provider',
+      reason: String(gap?.reason || gap?.type || 'context-plane-gap'),
+    }))
     : [];
   const sourceEntries = extractEntries(pack);
   for (let index = 0; index < sourceEntries.length; index += 1) {
