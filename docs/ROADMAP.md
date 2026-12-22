@@ -2,26 +2,30 @@
 
 ## Current Status
 
-- **Latest shipped:** 7.0.0 (OTel GenAI Ledger, Test Harness & CLI Polish).
-- **Active milestone:** 7.1.0 (Deterministic Trajectory Replay & Thin Core).
+- **Latest shipped:** 7.1.0 (Deterministic Trajectory Replay & Thin Core).
+- **Active milestone:** 7.2.0 (Parallel Wave Merge Queue & Semantic Dry-Run).
 
 ## Active Milestone
 
-### 7.1.0 — Deterministic Trajectory Replay & Thin Core
-- **Status:** In Progress
-- **Goal:** Add offline trajectory recording/replay scoring (`eval --replay`) and extract Notion/worktree helpers to bring `scripts/ticket.mjs` under 2,000 lines.
-- **Depends on:** 7.0.0
-- **Done when:** Sanitized trajectories replay offline deterministically at zero token cost and `scripts/ticket.mjs` delegates Notion/worktree ops cleanly.
-
-## Upcoming Milestones
-
 ### 7.2.0 — Parallel Wave Merge Queue & Semantic Dry-Run
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Prevent clean-merge semantic conflicts across parallel agent worktrees with hotspot contention detection and `wave --verify-integration`.
 - **Depends on:** 7.1.0
 - **Done when:** Conflicting hotspot plans serialize automatically and candidate wave branches pass integration verification before merging to `main`.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 7.1.0 — Deterministic Trajectory Replay & Thin Core
+- **Status:** Shipped
+- **Goal:** Add offline trajectory recording/replay scoring (`eval --replay`) and extract Notion/worktree helpers to bring `scripts/ticket.mjs` under 2,000 lines.
+- **Depends on:** 7.0.0
+- **Done when:** Sanitized trajectories replay offline deterministically at zero token cost and `scripts/ticket.mjs` delegates Notion/worktree ops cleanly.
+- [x] Milestone 7.1 Trajectory Replay and Thin Core — `docs/plans/ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12.plan.md`
+- [x] Milestone 7.1 Trajectory Replay and Thin Core — `docs/plans/ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12.plan.md`
 
 ### 7.0.0 — OTel GenAI Ledger, Test Harness & CLI Polish
 - **Status:** Shipped

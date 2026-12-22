@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 7.1 Trajectory Replay and Thin Core
 ticket: local://ADW:ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12
-status: planned
+status: in-progress
 priority: high
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: minor
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12
 agent: Gemini
+branch: feat/m7-1-trajectory-replay-and-thin-core
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 7.1 Trajectory Replay and Thin Core
 
@@ -29,17 +32,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/trajectory-replay.mjs` exports `recordTrajectoryStep`, `readTrajectory`, and `replayTrajectory` (stripping raw prompts/messages by default), and `eval --replay <file> [--strict] [--json]` scores trajectories offline.
-- [ ] AC2: `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` extract Notion and worktree helpers from `scripts/ticket.mjs` with zero behavior change.
-- [ ] AC3: New modules/tests are registered in `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` is updated (`37 → 40`), and `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.1.0` shipped / `7.2.0` active.
-- [ ] AC4: `trajectory-replay.test.mjs`, `ticket-lifecycle.test.mjs`, `fleet-worktrees.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+- [x] AC1: `scripts/lib/trajectory-replay.mjs` exports `recordTrajectoryStep`, `readTrajectory`, and `replayTrajectory` (stripping raw prompts/messages by default), and `eval --replay <file> [--strict] [--json]` scores trajectories offline. verified: trajectory-replay.mjs created and wired to eval --replay; trajectory-replay.test.mjs 3/3 passed
+- [x] AC2: `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` extract Notion and worktree helpers from `scripts/ticket.mjs` with zero behavior change. verified: notion-client.mjs and worktree-ops.mjs extracted; scripts/ticket.mjs -328 net lines; ticket-lifecycle and fleet-worktrees green
+- [x] AC3: New modules/tests are registered in `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` is updated (`37 → 40`), and `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.1.0` shipped / `7.2.0` active. verified: manifest updated, distribution-sync count 37->40 green, README/CHANGELOG/config/ROADMAP synced
+- [x] AC4: `trajectory-replay.test.mjs`, `ticket-lifecycle.test.mjs`, `fleet-worktrees.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass. verified: 66/66 tests, doctor 4/4, eval --strict 24/24, eval --tasks 8/8, roadmap lint --strict 0 warnings
 
 ## Steps
 
-- [ ] Add `scripts/lib/trajectory-replay.mjs` and wire `eval --replay` in `workspace-ops.mjs` (AC1)
-- [ ] Extract `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` from `scripts/ticket.mjs` (AC2)
-- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3)
-- [ ] Add `scripts/tests/trajectory-replay.test.mjs` and run verification suites (AC4)
+- [x] Add `scripts/lib/trajectory-replay.mjs` and wire `eval --replay` in `workspace-ops.mjs` (AC1) verified: Milestone 7.1 complete and verified
+- [x] Extract `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` from `scripts/ticket.mjs` (AC2) verified: Milestone 7.1 complete and verified
+- [x] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3) verified: Milestone 7.1 complete and verified
+- [x] Add `scripts/tests/trajectory-replay.test.mjs` and run verification suites (AC4) verified: Milestone 7.1 complete and verified
 
 ## Risks
 

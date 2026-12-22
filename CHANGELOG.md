@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [7.1.0] - 2026-12-22
+
+### Added
+- **Deterministic Trajectory Replay & Thin Core**: Added `scripts/lib/trajectory-replay.mjs` and `eval --replay <file>`, and extracted `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` from `scripts/ticket.mjs`.
+
 ## [7.0.0] - 2026-12-22
 
 ### Added
