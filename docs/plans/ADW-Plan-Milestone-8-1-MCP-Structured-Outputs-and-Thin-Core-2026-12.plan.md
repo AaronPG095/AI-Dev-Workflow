@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 8.1 MCP Structured Outputs and Thin Core
 ticket: local://ADW:ADW-Plan-Milestone-8-1-MCP-Structured-Outputs-and-Thin-Core-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: b8ad5078-a23a-4e94-8c56-afc7e02f53f7
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: bd7ee9073e803dd40dd24f729cd1d245f86c9ce8f696b2dcb75fa29b51f2c813
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/190
 ---
 # Milestone 8.1 MCP Structured Outputs and Thin Core
 
