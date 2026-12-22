@@ -2,25 +2,19 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.5.0 (Inference integration).
-- **Active milestone:** 5.6.0 (Cross-system ledger and observability).
+- **Latest shipped:** 5.6.0 (Cross-system ledger and observability).
+- **Active milestone:** 5.7.0 (Integrated pilot and evaluation).
 
 ## Active Milestone
 
-### 5.6.0 — Cross-system ledger and observability
-- **Status:** In Progress
-- **Goal:** Join ADW, ContextPlane, and Router events with an append-only local event log.
-- **Depends on:** 5.4.0 and 5.5.0
-- **Done when:** Stats report end-to-end cost and correction or re-fetch rates.
-- [x] Append-only cross-system event ledger and observability summary — `docs/plans/ADW-Plan-Milestone-5-6-Cross-System-Ledger-and-Observability-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 5.7.0 — Integrated pilot and evaluation
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Run independently scored matched benchmarks and record the decision.
 - **Depends on:** 5.6.0
 - **Done when:** Evidence compares cost, latency, and correctness with zero privacy violations.
+- [x] Matched benchmark pilot evaluator and decision record helper — `docs/plans/ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12.plan.md`
+
+## Upcoming Milestones
 
 ### 5.8.0 — Phase-adaptive policies
 - **Status:** Planned
@@ -29,6 +23,10 @@
 - **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
 
 ## Recently Shipped
+
+### 5.6.0 — Cross-system ledger and observability
+- **Status:** Shipped
+- Added `scripts/lib/event-ledger.mjs` append-only local JSONL ledger joining ADW, ContextPlane, and Router events with end-to-end cost, cache-hit, re-fetch, and correction rates ([PR #176](https://github.com/AaronPG095/AI-Dev-Workflow/pull/176)).
 
 ### 5.5.0 — Inference integration
 - **Status:** Shipped
