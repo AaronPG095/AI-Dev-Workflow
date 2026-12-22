@@ -1,0 +1,58 @@
+---
+title: Plan - Feature: Milestone 5.8 Phase Adaptive Policies
+ticket: local://ADW:ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: M
+version: 5.8.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12
+agent: Gemini
+---
+# Milestone 5.8 Phase Adaptive Policies
+
+## Summary
+
+Promote Milestone 5.7.0 to `Recently Shipped`, activate Milestone 5.8.0, and add a pure Node.js 22+ opt-in phase-adaptive policy evaluator (`scripts/lib/adaptive-policy.mjs`) with predeclared thresholds, sandbox candidate promotion, and automatic rollback on degradation.
+
+## Context
+
+- Milestones 5.4.0 (PR #173), 5.5.0 (PR #175), 5.6.0 (PR #176), and 5.7.0 (PR #177) are shipped on `main`.
+- `scripts/tests/distribution-sync.test.mjs:1074` currently asserts `34` `scripts/lib/*` ESM modules (will become `35`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: WHEN `docs/ROADMAP.md` is inspected THE SYSTEM SHALL list `5.7.0` under `Recently Shipped` and `5.8.0` under `Active Milestone` linked to this plan, passing `node scripts/ticket.mjs roadmap lint --strict`.
+- [ ] AC2: WHEN `evaluatePolicyCandidate()` evaluates a sandbox phase-adaptive policy against a baseline policy and predeclared thresholds THE SYSTEM SHALL promote only when opted in (`optIn: true`) and all thresholds pass with zero privacy violations, and automatically return `{ action: "rollback", activePolicy: baseline }` on any degradation.
+- [ ] AC3: WHEN `scripts/lib/adaptive-policy.mjs` and `scripts/tests/adaptive-policy.test.mjs` are added, registered in `scripts/workflow-manifest.json`, and `distribution-sync.test.mjs` count is updated to `35`, `node --test scripts/tests/adaptive-policy.test.mjs` and `eval --strict` pass.
+
+## Steps
+
+- [ ] Update `docs/ROADMAP.md` to promote `5.7.0` to `Recently Shipped` and activate `5.8.0` (AC1)
+- [ ] Implement `scripts/lib/adaptive-policy.mjs` (pure Node.js 22+, zero deps) (AC2)
+- [ ] Add `scripts/tests/adaptive-policy.test.mjs`, register in `scripts/workflow-manifest.json`, bump `distribution-sync.test.mjs` count to `35` (AC3)
+- [ ] Run verification tests, `eval --strict`, and `roadmap lint --strict` (AC1, AC3)
+
+## Risks
+
+- Zero external dependencies; opt-in defaults to `false` so existing workflows remain unchanged.
+
+## Out of scope
+
+- Any edits to sibling repositories (`Context-Gatekeeper-MCP`, `Local-LLM-Router-Proxy`).
+- Unrequested fleet rollouts.
+
+## Notes
+
+> Approved by Aaron: "/adw-loop- with codex All remaining milestones in the roadmap."
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->

@@ -2,27 +2,27 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.6.0 (Cross-system ledger and observability).
-- **Active milestone:** 5.7.0 (Integrated pilot and evaluation).
+- **Latest shipped:** 5.7.0 (Integrated pilot and evaluation).
+- **Active milestone:** 5.8.0 (Phase-adaptive policies).
 
 ## Active Milestone
 
-### 5.7.0 — Integrated pilot and evaluation
-- **Status:** In Progress
-- **Goal:** Run independently scored matched benchmarks and record the decision.
-- **Depends on:** 5.6.0
-- **Done when:** Evidence compares cost, latency, and correctness with zero privacy violations.
-- [x] Matched benchmark pilot evaluator and decision record helper — `docs/plans/ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 5.8.0 — Phase-adaptive policies
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Tune opt-in context and routing policies with predeclared thresholds and rollback.
 - **Depends on:** 5.7.0
 - **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
+- [ ] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
+
+## Upcoming Milestones
+
+- None currently scheduled.
 
 ## Recently Shipped
+
+### 5.7.0 — Integrated pilot and evaluation
+- **Status:** Shipped
+- Added `scripts/lib/pilot-eval.mjs` matched benchmark evaluator comparing cost, latency, correctness, and zero privacy violations with deterministic `adopt`/`hold`/`reject` gating ([PR #177](https://github.com/AaronPG095/AI-Dev-Workflow/pull/177)).
 
 ### 5.6.0 — Cross-system ledger and observability
 - **Status:** Shipped
