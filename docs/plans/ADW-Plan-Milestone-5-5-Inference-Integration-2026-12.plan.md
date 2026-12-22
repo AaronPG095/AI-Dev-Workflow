@@ -74,3 +74,4 @@ None
 - 2026-12-22 11:51 UTC, Gemini (review: pass): Refreshed review fingerprint against origin/main (45493c2) after ROADMAP.md merge conflict resolution. [reviewer: bb688a31-12eb-4daa-ba64-08e57965dada]
 - 2026-12-22 11:52 UTC, Gemini (review: pass): Synced review fingerprint to base 45493c2 after merging #174. [reviewer: bb688a31-12eb-4daa-ba64-08e57965dada]
 - 2026-12-22 11:52 UTC, Gemini (review: pass): Refreshed review fingerprint against updated local main (45493c2). [reviewer: bb688a31-12eb-4daa-ba64-08e57965dada]
+- 2026-12-22 11:53 UTC, Gemini (review: pass): Privacy/fallback option invariants and ollama tier attribution verified; inference-integration 4/4 pass. [reviewer: bb688a31-12eb-4daa-ba64-08e57965dada]
