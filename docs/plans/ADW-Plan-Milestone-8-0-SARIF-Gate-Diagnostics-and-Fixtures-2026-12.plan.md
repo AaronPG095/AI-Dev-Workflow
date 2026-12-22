@@ -14,6 +14,12 @@ agent: Gemini
 branch: feat/m8-0-sarif-gate-diagnostics
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-23
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: 0c83143b-ef63-4842-bce6-3014fcc86582
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 01f9374c7d41dcd4a985ab7f78d2d4f3f45ad9d3103bcbde06ccad04fb09830e
 ---
 # Milestone 8.0 SARIF Gate Diagnostics and Fixtures
 
@@ -61,3 +67,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-22 23:20 UTC, Gemini (review: pass): AC1-AC4 verified; valid SARIF 2.1.0 output, exit codes, manifest/count 42, clean 8.0.0->8.1.0 promotion [reviewer: 0c83143b-ef63-4842-bce6-3014fcc86582]
