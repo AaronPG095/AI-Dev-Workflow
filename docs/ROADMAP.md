@@ -2,25 +2,19 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.3.0 (Shared execution context, toolchain doctor, and hardened ADW skills).
-- **Active milestone:** 5.4.0 (Context integration).
+- **Latest shipped:** 5.4.0 (Context integration).
+- **Active milestone:** 5.5.0 (Inference integration).
 
 ## Active Milestone
 
-### 5.4.0 — Context integration
-- **Status:** In Progress
-- **Goal:** Feed ContextPlane maps, impact analysis, context ledger, and review packs into ADW.
-- **Depends on:** 5.3.0 and ContextPlane Era 8 Milestone 2 (v7.4–v7.7)
-- **Done when:** ADW retrieves bounded context, records usage and gaps, and degrades gracefully.
-- [x] ContextPlane bounded adapter, ledger, gap tracking, and graceful degradation — `docs/plans/ADW-Plan-Milestone-5-4-Context-Integration-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 5.5.0 — Inference integration
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Pass execution context through the Router, use revision-aware caches, and attribute cost and cache metrics.
 - **Depends on:** 5.3.0
 - **Done when:** Local-only tasks stay local and plan-level usage is attributable.
+- [ ] Router inference adapter, revision-aware cache keys, fail-closed privacy, and cost/cache attribution — `docs/plans/ADW-Plan-Milestone-5-5-Inference-Integration-2026-12.plan.md`
+
+## Upcoming Milestones
 
 ### 5.6.0 — Cross-system ledger and observability
 - **Status:** Planned
@@ -41,6 +35,10 @@
 - **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
 
 ## Recently Shipped
+
+### 5.4.0 — Context integration
+- **Status:** Shipped
+- Added `scripts/lib/context-plane-adapter.mjs` for bounded ContextPlane requests, ledger recording, gap tracking, and graceful degradation ([PR #173](https://github.com/AaronPG095/AI-Dev-Workflow/pull/173)).
 
 ### 5.3.0 — Shared execution context and toolchain doctor
 - **Status:** Shipped
