@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file.
 
+## [5.8.0] - 2026-12-22
+
+### Added
+- **Phase-Adaptive Policies & Roadmap Auto-Promotion**: Added opt-in `scripts/lib/adaptive-policy.mjs` with threshold checks and automatic rollback ([#178](https://github.com/AaronPG095/AI-Dev-Workflow/pull/178)), plus `promoteCompletedMilestone()` auto-promotion on merge ([#179](https://github.com/AaronPG095/AI-Dev-Workflow/pull/179)).
+
+## [5.7.0] - 2026-12-22
+
+### Added
+- **Integrated Pilot & Evaluation**: Added `scripts/lib/pilot-eval.mjs` matched benchmark evaluator with deterministic `adopt`/`hold`/`reject` gating ([#177](https://github.com/AaronPG095/AI-Dev-Workflow/pull/177)).
+
+## [5.6.0] - 2026-12-22
+
+### Added
+- **Cross-System Event Ledger**: Added `scripts/lib/event-ledger.mjs` append-only local JSONL ledger joining ADW, ContextPlane, and Router events ([#176](https://github.com/AaronPG095/AI-Dev-Workflow/pull/176)).
+
+## [5.5.0] - 2026-12-22
+
+### Added
+- **Inference Integration**: Added `scripts/lib/inference-adapter.mjs` with revision-aware SHA-256 cache keys, local privacy invariants, and plan-level usage attribution ([#175](https://github.com/AaronPG095/AI-Dev-Workflow/pull/175)).
+
+## [5.4.0] - 2026-12-22
+
+### Added
+- **Context Integration & Antigravity Skill Copy**: Added `scripts/lib/context-plane-adapter.mjs` for bounded ContextPlane requests and gap tracking ([#173](https://github.com/AaronPG095/AI-Dev-Workflow/pull/173)), and fixed Antigravity skill copy ([#174](https://github.com/AaronPG095/AI-Dev-Workflow/pull/174)).
+
+## [5.3.0] - 2026-12-22
+
+### Added
+- **Shared Execution Context, Toolchain Doctor & Skill Quality**: Emitted `adw-context/v1` across `start`/`resume`/`route`, added `discoverToolchainCapabilities()` and fail-closed local privacy gating, shared fixtures, and hardened skills & eval harness ([#166](https://github.com/AaronPG095/AI-Dev-Workflow/pull/166)–[#172](https://github.com/AaronPG095/AI-Dev-Workflow/pull/172)).
+
+## [5.2.0] - 2026-12-18
+
+### Added
+- **Ticket CLI Final Decomposition**: Extracted `hygiene.mjs` from `scripts/ticket.mjs` ([#156](https://github.com/AaronPG095/AI-Dev-Workflow/pull/156)).
+
+## [5.1.0] - 2026-12-18
+
+### Added
+- **Pre-Review Gate & Waste Telemetry**: Added pre-review gate, `adw stats` waste telemetry, and merge compaction ([#155](https://github.com/AaronPG095/AI-Dev-Workflow/pull/155)).
+
 ## [1.4.0] - 2026-12-07
 
 ### Added

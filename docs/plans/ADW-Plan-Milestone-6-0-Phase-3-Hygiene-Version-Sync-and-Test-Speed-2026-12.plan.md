@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 6.0 Phase 3 Hygiene Version Sync and Test Speed
 ticket: local://ADW:ADW-Plan-Milestone-6-0-Phase-3-Hygiene-Version-Sync-and-Test-Speed-2026-12
-status: planned
+status: in-progress
 priority: medium
 state: flow
 due: 
@@ -11,6 +11,9 @@ impact: patch
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-6-0-Phase-3-Hygiene-Version-Sync-and-Test-Speed-2026-12
 agent: Codex
+branch: feat/m6-0-phase3-hygiene-version-and-tests
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-22
 ---
 # Milestone 6.0 Phase 3 Hygiene Version Sync and Test Speed
 
@@ -31,15 +34,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `docs/plans/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md` is moved to `docs/plans/archive/2026-12/` and `docs/ROADMAP.md` points to the archived path.
-- [ ] AC2: `scripts/ticket.config.json` reports `currentVersion: "5.8.0"` and `activeTrain: "6.0.0"`, and `CHANGELOG.md` records `5.1.0`–`5.8.0`.
-- [ ] AC3: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, and `roadmap lint --strict` pass; slow `ci-check`/`pr` test findings are documented (optimized only if safe without dropping assertions).
+- [x] AC1: `docs/plans/ADW-Plan-Antigravity-Skill-Copy-2026-12.plan.md` is moved to `docs/plans/archive/2026-12/` and `docs/ROADMAP.md` points to the archived path. verified: Moved PR #174 plan to docs/plans/archive/2026-12/ and updated docs/ROADMAP.md link
+- [x] AC2: `scripts/ticket.config.json` reports `currentVersion: "5.8.0"` and `activeTrain: "6.0.0"`, and `CHANGELOG.md` records `5.1.0`–`5.8.0`. verified: scripts/ticket.config.json updated to 5.8.0/6.0.0 and CHANGELOG.md updated with 5.1.0-5.8.0
+- [x] AC3: Full test suite (`node --test scripts/tests/*.test.mjs`), `doctor`, `hygiene`, `eval --strict`, and `roadmap lint --strict` pass; slow `ci-check`/`pr` test findings are documented (optimized only if safe without dropping assertions). verified: Full test suite 230/230 passed (120.5s), doctor 4/4, hygiene clean, eval --strict 24/24, roadmap lint --strict passed
 
 ## Steps
 
-- [ ] Archive merged PR #174 plan and update `docs/ROADMAP.md` link (AC1)
-- [ ] Sync `scripts/ticket.config.json` version metadata and add `5.1.0`–`5.8.0` entries to `CHANGELOG.md` (AC2)
-- [ ] Inspect slow `ci-check`/`pr` tests and run full verification suite (AC3)
+- [x] Archive merged PR #174 plan and update `docs/ROADMAP.md` link (AC1) verified: Phase 3 complete and verified
+- [x] Sync `scripts/ticket.config.json` version metadata and add `5.1.0`–`5.8.0` entries to `CHANGELOG.md` (AC2) verified: Phase 3 complete and verified
+- [x] Inspect slow `ci-check`/`pr` tests and run full verification suite (AC3) verified: Phase 3 complete and verified
 
 ## Risks
 
@@ -54,6 +57,7 @@ None
 ## Notes
 
 - Approval: Aaron replied `"Seed all into roadmap. /adw-loop with codex"`.
+- Slow test timing: full suite `230/230` passed in `120.5s`; `pr pins its verified base and head...` (`ticket-lifecycle.test.mjs`) took `28.6s` (left intact to avoid weakening full-lifecycle git/PR snapshot coverage).
 
 ## Progress log
 
