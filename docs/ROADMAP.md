@@ -2,25 +2,19 @@
 
 ## Current Status
 
-- **Latest shipped:** 5.4.0 (Context integration).
-- **Active milestone:** 5.5.0 (Inference integration).
+- **Latest shipped:** 5.5.0 (Inference integration).
+- **Active milestone:** 5.6.0 (Cross-system ledger and observability).
 
 ## Active Milestone
 
-### 5.5.0 — Inference integration
-- **Status:** In Progress
-- **Goal:** Pass execution context through the Router, use revision-aware caches, and attribute cost and cache metrics.
-- **Depends on:** 5.3.0
-- **Done when:** Local-only tasks stay local and plan-level usage is attributable.
-- [x] Router inference adapter, revision-aware cache keys, fail-closed privacy, and cost/cache attribution — `docs/plans/ADW-Plan-Milestone-5-5-Inference-Integration-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 5.6.0 — Cross-system ledger and observability
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Join ADW, ContextPlane, and Router events with an append-only local event log.
 - **Depends on:** 5.4.0 and 5.5.0
 - **Done when:** Stats report end-to-end cost and correction or re-fetch rates.
+- [ ] Append-only cross-system event ledger and observability summary — `docs/plans/ADW-Plan-Milestone-5-6-Cross-System-Ledger-and-Observability-2026-12.plan.md`
+
+## Upcoming Milestones
 
 ### 5.7.0 — Integrated pilot and evaluation
 - **Status:** Planned
@@ -35,6 +29,10 @@
 - **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
 
 ## Recently Shipped
+
+### 5.5.0 — Inference integration
+- **Status:** Shipped
+- Added `scripts/lib/inference-adapter.mjs` for Router context forwarding, revision-aware SHA-256 cache keys, fail-closed local privacy invariants, and plan-level usage attribution ([PR #175](https://github.com/AaronPG095/AI-Dev-Workflow/pull/175)).
 
 ### 5.4.0 — Context integration
 - **Status:** Shipped
