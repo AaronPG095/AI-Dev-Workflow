@@ -183,7 +183,7 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
         .slice(shippedStart + 1, shippedEnd)
         .some((line) => {
           const item = phaseItem(line);
-          return Boolean(item?.checked && item.planPath === posix.normalize(planPath));
+          return Boolean(item?.checked && item.planPath === canonicalRoadmapPath(planPath));
         });
       if (alreadyShipped) return { ok: true, changed: false };
     }

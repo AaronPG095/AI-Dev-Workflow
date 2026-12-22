@@ -31,12 +31,9 @@ export function evaluatePolicyCandidate({
   }
 
   const failures = [];
-  if (
-    metrics.privacyViolations !== undefined
-    && (!Number.isFinite(metrics.privacyViolations) || metrics.privacyViolations < 0)
-  ) {
+  if (!Number.isFinite(metrics.privacyViolations) || metrics.privacyViolations < 0) {
     failures.push('invalid-privacy-violations');
-  } else if ((metrics.privacyViolations ?? 0) > 0) {
+  } else if (metrics.privacyViolations > 0) {
     failures.push(`privacy-violations:${metrics.privacyViolations}`);
   }
   if (!Number.isFinite(metrics.correctnessRate)) {
