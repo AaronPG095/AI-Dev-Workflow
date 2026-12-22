@@ -3,25 +3,48 @@
 ## Current Status
 
 - **Latest shipped:** 5.8.0 (Phase-adaptive policies).
-- **Active milestone:** None currently active.
+- **Active milestone:** 6.0.0 (Stabilization, Runtime Wiring & Hygiene).
 
 ## Active Milestone
 
-- None currently active.
+### 6.0.0 — Stabilization, Runtime Wiring & Hygiene
+- **Status:** In Progress
+- **Goal:** Clear all YELLOW repo-health P1 findings: harden roadmap sync and adaptive policy fail-closed checks, wire 5.4.0–5.8.0 libraries into live CLI/runtime, and resolve metadata/plan hygiene drift.
+- **Depends on:** 5.8.0
+- **Done when:** All 3 phases merge with green CI and a fresh /adw-health full-repo audit returns GREEN (0 P0, 0 P1).
+
+#### Phase 1: Roadmap Sync & Fail-Closed Policy Hardening
+- [x] Harden syncRoadmapPlan() empty-active guard and fail-closed evaluatePolicyCandidate() metrics — `docs/plans/ADW-Plan-Milestone-6-0-Phase-1-Roadmap-Seed-and-Hardening-2026-12.plan.md`
+
+#### Phase 2: Wire 5.4.0–5.8.0 Modules into Live CLI/Runtime
+- Planned: wire `context-plane-adapter`, `inference-adapter`, `event-ledger`, `pilot-eval`, and `adaptive-policy` into live ADW CLI commands with integration tests.
+
+#### Phase 3: Repo Hygiene, Version Sync & Test Speed
+- Planned: archive merged PR #174 plan, sync `ticket.config.json`/`CHANGELOG.md` versions, and trim slow `ci-check`/`pr` test runtime.
+
+#### Exit Gate: Green Repo-Health Re-Audit
+- Gate: verify fresh `/adw-health` full-repo audit returns `GREEN` (`0 P0`, `0 P1`) before starting Era 2.
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 6.1.0 — Live Cross-Repo Pilot & Codex Efficiency Milestone 3
+- **Status:** Planned
+- **Goal:** Run paired Codex vs. Antigravity telemetry benchmarks using the wired event-ledger and pilot-eval pipeline.
+- **Depends on:** 6.0.0 (GREEN re-audit gate)
+- **Done when:** Paired pilot runs and comparable Antigravity telemetry report deterministic adopt/hold/reject evidence before global or fleet rollout.
+
+### 6.2.0 — Ticket CLI Final Decomposition & Opt-In Fleet Sync
+- **Status:** Planned
+- **Goal:** Decompose remaining `scripts/ticket.mjs` entrypoint and prepare verified v6 fleet sync.
+- **Depends on:** 6.1.0
+- **Done when:** Core CLI responsibilities live cleanly under `scripts/lib/` with green CI and opt-in fleet check passes.
 
 ## Recently Shipped
 
 ### 5.8.0 — Phase-adaptive policies
-- [x] Roadmap Auto Promote Completed Milestones — `docs/plans/ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12.plan.md`
 - **Status:** Shipped
-- **Goal:** Tune opt-in context and routing policies with predeclared thresholds and rollback.
-- **Depends on:** 5.7.0
-- **Done when:** Sandbox candidates roll back on degradation and opt-in runs meet thresholds.
-- [x] Opt-in phase-adaptive policy evaluator with thresholds and automatic rollback — `docs/plans/ADW-Plan-Milestone-5-8-Phase-Adaptive-Policies-2026-12.plan.md`
+- Added opt-in phase-adaptive policy evaluator with thresholds and automatic rollback (`scripts/lib/adaptive-policy.mjs`, [PR #178](https://github.com/AaronPG095/AI-Dev-Workflow/pull/178)).
+- Added `promoteCompletedMilestone()` auto-promotion on merge (`docs/plans/ADW-Plan-Roadmap-Auto-Promote-Completed-Milestones-2026-12.plan.md`, [PR #179](https://github.com/AaronPG095/AI-Dev-Workflow/pull/179)).
 
 ### 5.7.0 — Integrated pilot and evaluation
 - **Status:** Shipped
