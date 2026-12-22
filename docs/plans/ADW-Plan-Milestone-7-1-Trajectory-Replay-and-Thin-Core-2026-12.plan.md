@@ -1,0 +1,59 @@
+---
+title: Plan - Feature: Milestone 7.1 Trajectory Replay and Thin Core
+ticket: local://ADW:ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12
+status: planned
+priority: high
+state: flow
+due: 
+appetite: M
+version: 7.1.0
+impact: minor
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-7-1-Trajectory-Replay-and-Thin-Core-2026-12
+agent: Gemini
+---
+# Milestone 7.1 Trajectory Replay and Thin Core
+
+## Summary
+
+Add zero-dependency offline trajectory recording and deterministic replay scoring (`scripts/lib/trajectory-replay.mjs`, wired to `eval --replay <file> [--strict] [--json]`), extract Notion API helpers (`scripts/lib/notion-client.mjs`) and worktree helpers (`scripts/lib/worktree-ops.mjs`) from `scripts/ticket.mjs`, register all new files in `scripts/workflow-manifest.json`, and promote `7.1.0` → `7.2.0` in `docs/ROADMAP.md`.
+
+## Context
+
+- `scripts/ticket.mjs` is `3,042` lines; `notion-client` (`673-860`) and `worktree-ops` (`941-1089`, `2917-2959`) are clean extraction units.
+- `scripts/tests/distribution-sync.test.mjs:1074` checks exact `scripts/lib/*` file count (`37 → 40`).
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/lib/trajectory-replay.mjs` exports `recordTrajectoryStep`, `readTrajectory`, and `replayTrajectory` (stripping raw prompts/messages by default), and `eval --replay <file> [--strict] [--json]` scores trajectories offline.
+- [ ] AC2: `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` extract Notion and worktree helpers from `scripts/ticket.mjs` with zero behavior change.
+- [ ] AC3: New modules/tests are registered in `scripts/workflow-manifest.json`, `distribution-sync.test.mjs:1074` is updated (`37 → 40`), and `README.md`, `CHANGELOG.md`, `scripts/ticket.config.json`, and `docs/ROADMAP.md` reflect `7.1.0` shipped / `7.2.0` active.
+- [ ] AC4: `trajectory-replay.test.mjs`, `ticket-lifecycle.test.mjs`, `fleet-worktrees.test.mjs`, `distribution-sync.test.mjs`, `doctor`, `eval --strict`, `eval --tasks`, and `roadmap lint --strict` all pass.
+
+## Steps
+
+- [ ] Add `scripts/lib/trajectory-replay.mjs` and wire `eval --replay` in `workspace-ops.mjs` (AC1)
+- [ ] Extract `scripts/lib/notion-client.mjs` and `scripts/lib/worktree-ops.mjs` from `scripts/ticket.mjs` (AC2)
+- [ ] Update manifest, `distribution-sync.test.mjs`, `README.md`, `CHANGELOG.md`, `ticket.config.json`, and `docs/ROADMAP.md` (AC3)
+- [ ] Add `scripts/tests/trajectory-replay.test.mjs` and run verification suites (AC4)
+
+## Risks
+
+- Subtle closure mismatch during Notion/worktree extraction; mitigated by passing dependencies explicitly into `createNotionClient`/`createWorktreeOps` and running `ticket-lifecycle.test.mjs` + `fleet-worktrees.test.mjs`.
+- Raw prompts leaking into trajectory files; mitigated by allowlisting sanitized step fields in `recordTrajectoryStep()`.
+
+## Out of scope
+
+- Parallel wave merge queue and semantic integration dry-run (`7.2.0`).
+
+## Notes
+
+- Approval: Aaron replied `"/adw-loop Through all remaining milestones in the roadmap using antigravity."`.
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
