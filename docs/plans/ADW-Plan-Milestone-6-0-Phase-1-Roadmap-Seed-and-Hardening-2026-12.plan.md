@@ -34,9 +34,9 @@ None
 ## Acceptance criteria
 
 - [x] AC1: `docs/ROADMAP.md` seeds Milestone `6.0.0` (3 phases + GREEN exit gate) and `6.1.0`/`6.2.0` under `## Upcoming Milestones`, cleans up `5.8.0` under `## Recently Shipped`, and passes `roadmap lint --strict` with 0 warnings. verified: roadmap lint --strict passed (87 lines, 0 warnings); eval --tasks passed (8/8); adaptive-policy.test.mjs 4/4 and syncRoadmapPlan regression test passed
-- [ ] AC2: `syncRoadmapPlan(..., 'done')` returns `{ ok: true, changed: false }` when `## Active Milestone` has no `### ` heading or the plan is already checked `[x]` under `## Recently Shipped`; `insertionIndex()` places new items after milestone metadata bullets.
-- [ ] AC3: `evaluatePolicyCandidate()` fails closed (`action: 'rollback'`, `rolledBack: true`, `activePolicy: baseline`) when `optIn` is true and required metrics are missing or non-finite.
-- [ ] AC4: Regression tests in `scripts/tests/adaptive-policy.test.mjs` and `scripts/tests/commands.test.mjs` pass.
+- [x] AC2: `syncRoadmapPlan(..., 'done')` returns `{ ok: true, changed: false }` when `## Active Milestone` has no `### ` heading or the plan is already checked `[x]` under `## Recently Shipped`; `insertionIndex()` places new items after milestone metadata bullets. verified: syncRoadmapPlan(), insertionIndex(), and promoteCompletedMilestone() guards added in scripts/lib/roadmap-sync.mjs
+- [x] AC3: `evaluatePolicyCandidate()` fails closed (`action: 'rollback'`, `rolledBack: true`, `activePolicy: baseline`) when `optIn` is true and required metrics are missing or non-finite. verified: evaluatePolicyCandidate() fails closed on missing/NaN/negative metrics in scripts/lib/adaptive-policy.mjs
+- [x] AC4: Regression tests in `scripts/tests/adaptive-policy.test.mjs` and `scripts/tests/commands.test.mjs` pass. verified: adaptive-policy.test.mjs 4/4, syncRoadmapPlan regression test, and eval --tasks 8/8 passed
 
 ## Steps
 
