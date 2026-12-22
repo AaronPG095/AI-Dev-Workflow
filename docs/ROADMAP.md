@@ -12,7 +12,7 @@
 - **Goal:** Run independently scored matched benchmarks and record the decision.
 - **Depends on:** 5.6.0
 - **Done when:** Evidence compares cost, latency, and correctness with zero privacy violations.
-- [ ] Matched benchmark pilot evaluator and decision record helper — `docs/plans/ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12.plan.md`
+- [x] Matched benchmark pilot evaluator and decision record helper — `docs/plans/ADW-Plan-Milestone-5-7-Integrated-Pilot-and-Evaluation-2026-12.plan.md`
 
 ## Upcoming Milestones
 
