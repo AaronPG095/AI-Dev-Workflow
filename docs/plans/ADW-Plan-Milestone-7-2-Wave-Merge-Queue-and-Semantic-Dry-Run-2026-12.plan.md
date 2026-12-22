@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 7.2 Wave Merge Queue and Semantic Dry Run
 ticket: local://ADW:ADW-Plan-Milestone-7-2-Wave-Merge-Queue-and-Semantic-Dry-Run-2026-12
-status: in-progress
+status: shipped
 priority: high
 state: flow
 due: 
@@ -20,6 +20,7 @@ reviewSession: 1aace132-5e1c-4214-8bfc-c090d0694b8e
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 0b8fa9e79eee092b3f3b11a9f944fdbd684d1fc2eda1d0e9c713f2bc83d22d2d
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/188
 ---
 # Milestone 7.2 Wave Merge Queue and Semantic Dry Run
 
