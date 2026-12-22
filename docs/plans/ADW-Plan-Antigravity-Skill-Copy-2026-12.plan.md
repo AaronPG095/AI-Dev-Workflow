@@ -19,7 +19,7 @@ reviewVerdict: pass
 reviewSession: subagent-36bfe92d-fbd9-466a-b5ff-afd9c1987942
 reviewProvenance: session-id
 baseBranch: main
-reviewFingerprint: 2d68b7f117bb46b3ef64acfb26b88d08a9e883b68f63ca3628b9158569402a8a
+reviewFingerprint: 75d1222cb5f49ca3a07e0271efb9ae526a93c01a936581b9e7e10ca8d002dacf
 ---
 # Antigravity Skill Copy
 
@@ -68,3 +68,4 @@ None
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-22 11:43 UTC, Gemini (review: pass): AC1-AC3 verified; Windows copy mode for ~/.gemini/config/skills, realpathSync root deduplication, safe rmSync on managed links/copies, 114/114 tests pass. [reviewer: subagent-36bfe92d-fbd9-466a-b5ff-afd9c1987942]
 - 2026-12-22 11:44 UTC, Gemini (review: pass): No code changes since reviewed commit 8a544a6; only ROADMAP.md marked done. AC1-AC3 and 114/114 tests verified. [reviewer: subagent-36bfe92d-fbd9-466a-b5ff-afd9c1987942]
+- 2026-12-22 11:45 UTC, Gemini (review: pass): Rebased onto origin/main; scripts/install-global.mjs unchanged from reviewed pass. AC1-AC3 and 114/114 tests verified. [reviewer: subagent-36bfe92d-fbd9-466a-b5ff-afd9c1987942]
