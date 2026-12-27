@@ -182,6 +182,11 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
         if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
           throw new Error(result?.stderr || `${stage} exited with status ${result.status}`);
         }
+        const mergeOut = String(result?.stdout || '');
+        if (stage === 'merge' && /GitHub has not merged/i.test(mergeOut)) {
+          failed = { ok: false, stage: 'merge', merged: false, error: new Error(mergeOut.trim()), plan };
+          break;
+        }
       } catch (error) {
         failed = { ok: false, stage, error, plan };
         break;
@@ -245,7 +250,14 @@ function collectBlockedPlans(candidates, failed) {
   return blocked;
 }
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
-  const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
+  const ledgerEntries = readLoopLedger(ledgerPath);
+  const merged = new Set(ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
+  const needsReconcile = new Set(
+    ledgerEntries
+      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true)
+      .map((entry) => entry.plan)
+      .filter((plan) => !merged.has(plan)),
+  );
   const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
     ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
     : undefined);
@@ -259,9 +271,13 @@ function collectBlockedPlans(candidates, failed) {
     }
     const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
     const blocked = collectBlockedPlans(candidates, failed);
-    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !blocked.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const selected = candidates.find((candidate) => {
+      if (!candidate) return false;
+      const id = candidate.plan || candidate.rel;
+      return !merged.has(id) && !needsReconcile.has(id) && !blocked.has(id) && !(opts.continueOnError && attempted.has(id));
+    });
     if (!selected) {
-      stoppedReason = 'no-unmerged-plan';
+      stoppedReason = needsReconcile.size ? 'needs-reconcile' : 'no-unmerged-plan';
       break;
     }
     const planItem = selected.rel ? selected : { ...selected, rel: selected.plan };
@@ -333,9 +349,13 @@ function collectBlockedPlans(candidates, failed) {
     }
     const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
     const nextBlocked = collectBlockedPlans(nextCandidates, failed);
-    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !nextBlocked.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const next = nextCandidates.find((candidate) => {
+      if (!candidate) return false;
+      const id = candidate.plan || candidate.rel;
+      return !merged.has(id) && !needsReconcile.has(id) && !nextBlocked.has(id) && !(opts.continueOnError && attempted.has(id));
+    });
     if (!next) {
-      stoppedReason = queue.state === 'ready' ? 'no-unmerged-plan' : queue.state;
+      stoppedReason = queue.state === 'ready' ? (needsReconcile.size ? 'needs-reconcile' : 'no-unmerged-plan') : queue.state;
       break;
     }
     if (attempted.has(next.plan || next.rel)) {

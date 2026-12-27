@@ -194,6 +194,17 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
   });
   assert.equal(mergeFailCalls, 1);
   assert.equal(mergeFailResult.stoppedReason, 'failed');
+
+  // Resuming after an ambiguous merge-stage failure must require reconciliation rather than re-running.
+  let reconcileCalls = 0;
+  const reconcileResult = await runRoadmapLoop(root, {
+    run: true,
+    ledgerPath: join(root, 'ledger-merge-fail.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
+    execute: async () => { reconcileCalls++; return { ok: true, merged: true, plan: plans[0].plan }; },
+  });
+  assert.equal(reconcileCalls, 0);
+  assert.equal(reconcileResult.stoppedReason, 'needs-reconcile');
 });
 
 test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out plan', (t) => {
