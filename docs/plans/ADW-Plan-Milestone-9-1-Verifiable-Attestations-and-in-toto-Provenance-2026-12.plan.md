@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 9.1 Verifiable Attestations and in-toto Provenance
 ticket: local://ADW:ADW-Plan-Milestone-9-1-Verifiable-Attestations-and-in-toto-Provenance-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 01a2b727-6f5e-70f2-8cb3-a23014459a1c
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: c16c7f3a9f0ffa09ee022d8d00be32f52dce79f42e592f1d25d4ddce22794868
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/193
 ---
 # Milestone 9.1 Verifiable Attestations and in-toto Provenance
 
