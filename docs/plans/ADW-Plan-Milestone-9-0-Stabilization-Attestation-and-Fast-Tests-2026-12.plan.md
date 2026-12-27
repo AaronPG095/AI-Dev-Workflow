@@ -14,6 +14,18 @@ agent: Codex
 branch: feat/m9-0-stabilization-attestation-and-fast-tests
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-27
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: 735a62890eefffe93034438974b4af2bdcb26991
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: block
+reviewModel: gpt-6.3-astra
 ---
 # Milestone 9.0 Stabilization Attestation and Fast Tests
 
@@ -70,3 +82,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-27 10:18 UTC, Codex (review: block): AC5 remains unmet, and AC3 has dependency-ordering and failure-signature regressions. Resolve these before shipping. (model: gpt-6.3-astra)

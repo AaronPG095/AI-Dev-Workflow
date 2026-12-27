@@ -117,6 +117,43 @@ test('runRoadmapLoop continues to the next unmerged plan when continueOnError is
   assert.equal(result.stoppedReason, 'no-unmerged-plan');
 });
 
+test('runRoadmapLoop skips dependent plans on failure and normalizes transient error paths', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-deps-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const plans = [
+    { plan: 'docs/plans/A.plan.md' },
+    { plan: 'docs/plans/B.plan.md', dependsOn: ['docs/plans/A.plan.md'] },
+    { plan: 'docs/plans/C.plan.md' },
+  ];
+  const depResult = await runRoadmapLoop(root, {
+    run: true,
+    continueOnError: true,
+    ledgerPath: join(root, 'ledger-deps.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: plans }),
+    execute: async (_root, plan) => plan.rel.endsWith('/A.plan.md')
+      ? { ok: false, plan: plan.rel, stage: 'run', error: new Error('A failed') }
+      : { ok: true, merged: true, plan: plan.rel },
+  });
+  assert.deepEqual(depResult.executions.map((entry) => entry.plan), [
+    'docs/plans/A.plan.md', 'docs/plans/C.plan.md',
+  ]);
+
+  let attempt = 0;
+  const sigResult = await runRoadmapLoop(root, {
+    run: true,
+    maxRetriesPerPlan: 3,
+    maxConsecutiveRepeats: 2,
+    ledgerPath: join(root, 'ledger-sig.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
+    execute: async () => {
+      attempt++;
+      return { ok: false, stage: 'run', error: new Error(`failed at /tmp/adw-loop-run${attempt}/worktree`) };
+    },
+  });
+  assert.equal(attempt, 2);
+  assert.equal(sigResult.stoppedReason, 'circuit-breaker');
+});
+
 test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out plan', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'adw-attest-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

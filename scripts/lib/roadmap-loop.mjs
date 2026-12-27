@@ -212,12 +212,28 @@ export async function runRoadmapLoop(root, opts = {}) {
     maxConsecutiveRepeats: opts.maxConsecutiveRepeats ?? 3,
   });
   let queue = opts.selectQueue();
+function normalizeFailureSignature(stage, errorText) {
+  const normalized = String(errorText || 'failed')
+    .replace(/\\/g, '/')
+    .replace(/(?:adw-loop|adw-worktree|ticket-regression|rm-sync)-[a-z0-9-]+/gi, '<tmp>')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>')
+    .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, '<ts>')
+    .trim();
+  return `${stage || 'execute'}:${normalized}`;
+}
+
+function hasFailedDependency(candidate, failed) {
+  if (!failed.size) return false;
+  const deps = Array.isArray(candidate?.dependsOn) ? candidate.dependsOn : [];
+  return deps.some((dep) => failed.has(dep));
+}
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
   const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
   const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
     ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
     : undefined);
   const attempted = new Set();
+  const failed = new Set();
   let stoppedReason = null;
   while (executions.length < max) {
     if (queue.state !== 'ready') {
@@ -225,7 +241,7 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
     const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !hasFailedDependency(candidate, failed) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
     if (!selected) {
       stoppedReason = 'no-unmerged-plan';
       break;
@@ -269,7 +285,7 @@ export async function runRoadmapLoop(root, opts = {}) {
       const breakerState = breaker.record({
         tokens: execution?.tokens || 0,
         costUsd: execution?.costUsd || 0,
-        signature: success ? '' : `${execution?.stage || 'execute'}:${errorText || 'failed'}`,
+        signature: success ? '' : normalizeFailureSignature(execution?.stage || 'execute', errorText || 'failed'),
       });
       if (success) {
         merged.add(plan);
@@ -286,6 +302,7 @@ export async function runRoadmapLoop(root, opts = {}) {
     }
     if (stoppedReason === 'circuit-breaker') break;
     if (!planSucceeded) {
+      failed.add(plan);
       stoppedReason = planFailureReason;
       if (!opts.continueOnError) break;
     }
@@ -295,7 +312,7 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
     const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !hasFailedDependency(candidate, failed) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
     if (!next) {
       stoppedReason = queue.state === 'ready' ? 'no-unmerged-plan' : queue.state;
       break;
