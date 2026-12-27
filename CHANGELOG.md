@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.2.0] - 2026-12-27
+
+### Added
+- **MCP Prompts & Live State Resources**: Exposed all 13 slash commands through `prompts/list` and `prompts/get`, with live roadmap and active-plan resources.
+- **Command Module Decomposition**: Extracted plan lifecycle and advanced workspace handlers into registered command submodules.
+
 ## [9.1.0] - 2026-12-27
 
 ### Added

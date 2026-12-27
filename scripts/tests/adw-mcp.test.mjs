@@ -38,6 +38,36 @@ test('adw-mcp exposes outputSchema, returns structuredContent, and emits progres
     return messages.find((m) => m.id === id);
   };
 
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 11, method: 'initialize', params: {} })}\n`);
+  const initializeRes = await waitForId(11);
+  assert.deepEqual(initializeRes.result.capabilities.prompts, {});
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 12, method: 'prompts/list', params: {} })}\n`);
+  const promptsRes = await waitForId(12);
+  assert.equal(promptsRes.result.prompts.length, 13);
+  assert.ok(promptsRes.result.prompts.every((prompt) => prompt.arguments[0].name === 'arguments'));
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 13, method: 'prompts/get', params: { name: 'adw-help', arguments: { arguments: '--compact' } } })}\n`);
+  const promptGetRes = await waitForId(13);
+  assert.equal(promptGetRes.result.messages[0].role, 'user');
+  assert.equal(promptGetRes.result.messages[0].content.type, 'text');
+  assert.match(promptGetRes.result.messages[0].content.text, /# \/adw-help/);
+  assert.match(promptGetRes.result.messages[0].content.text, /Arguments: --compact/);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 14, method: 'prompts/get', params: { name: 'adw-unknown' } })}\n`);
+  const unknownPromptRes = await waitForId(14);
+  assert.equal(unknownPromptRes.error.code, -32602);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 15, method: 'resources/read', params: { uri: 'adw://state/roadmap' } })}\n`);
+  const roadmapRes = await waitForId(15);
+  assert.equal(roadmapRes.result.contents[0].uri, 'adw://state/roadmap');
+  assert.match(roadmapRes.result.contents[0].text, /Milestone 9\.2/);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 16, method: 'resources/read', params: { uri: 'adw://state/active-plan' } })}\n`);
+  const activePlanRes = await waitForId(16);
+  assert.equal(activePlanRes.result.contents[0].uri, 'adw://state/active-plan');
+  assert.match(activePlanRes.result.contents[0].text, /status: in-progress/);
+
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })}\n`);
   const listRes = await waitForId(1);
   assert.equal(listRes.result.tools.length, 6);

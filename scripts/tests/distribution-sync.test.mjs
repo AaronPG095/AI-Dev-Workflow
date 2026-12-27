@@ -201,14 +201,15 @@ test('adw-mcp serves workflow resources and delegates commands over stdio', (t) 
   const byId = new Map(responses.map(({ id, result }) => [id, result]));
   assert.deepEqual(byId.get(1), {
     protocolVersion: '2024-11-05',
-    capabilities: { tools: {}, resources: {} },
+    capabilities: { tools: {}, resources: {}, prompts: {} },
     serverInfo: { name: 'adw-mcp', version: '1.0.0' },
   });
   assert.deepEqual(byId.get(2), {});
   assert.deepEqual(byId.get(3).tools.map(({ name }) => name).sort(),
     ['adw_plan', 'adw_review', 'adw_roadmap', 'adw_ship', 'adw_status', 'adw_tick']);
   assert.deepEqual(byId.get(4).resources.map(({ uri }) => uri).sort(), [
-    'adw://rules/response-style', 'adw://rules/workflow', 'adw://templates/plan', roadmapUri,
+    'adw://rules/response-style', 'adw://rules/workflow', 'adw://state/active-plan',
+    'adw://state/roadmap', 'adw://templates/plan', roadmapUri,
   ]);
   assert.deepEqual(byId.get(5).contents, [{
     uri: roadmapUri,
@@ -1071,7 +1072,7 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
   t.after(() => rmSync(symbolRoot, { recursive: true, force: true }));
   cpSync(join(scripts, 'lib'), join(symbolRoot, 'scripts/lib'), { recursive: true });
   const libMap = symLib.collectRepoSymbolMap(symbolRoot, { filter: 'scripts/lib/', maxFiles: 100 });
-  assert.equal(libMap.shownFiles, 46);
+  assert.equal(libMap.shownFiles, 48);
 
   // 5. workflow-manifest.json and sync.mjs --check --bundle-only .
   const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));

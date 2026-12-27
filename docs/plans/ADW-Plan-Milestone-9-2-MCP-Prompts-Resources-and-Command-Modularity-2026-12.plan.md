@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 9.2 MCP Prompts Resources and Command Modularity
 ticket: local://ADW:ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12
 agent: Codex
+branch: feat/m9-2-mcp-prompts-resources-and-modularity
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-27
 ---
 # Milestone 9.2 MCP Prompts Resources and Command Modularity
 
@@ -30,16 +33,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/mcp/adw-mcp.mjs` advertises `prompts: {}` in `initialize` capabilities and implements `prompts/list` (returning all 13 `SLASH_COMMANDS` prompts) and `prompts/get` (returning the corresponding `.agents/skills/<name>/SKILL.md` content with optional `arguments` substitution/note).
-- [ ] AC2: `scripts/mcp/adw-mcp.mjs` exposes live resources `adw://state/roadmap` (reading `docs/ROADMAP.md` from `process.cwd()`) and `adw://state/active-plan` (returning the active plan in `docs/plans/*.plan.md` or a clean no-active-plan message) via `resources/list` and `resources/read`.
-- [ ] AC3: `scripts/lib/commands/workspace-ops.mjs` and `scripts/lib/commands/plan-ops.mjs` are decomposed into cohesive submodules under `scripts/lib/commands/` so both drop cleanly under 1,000 lines with zero circular imports or behavioral regressions; all new files are registered in `scripts/workflow-manifest.json` and `scripts/tests/distribution-sync.test.mjs` `shownFiles` count is updated.
-- [ ] AC4: Tests in `scripts/tests/adw-mcp.test.mjs` cover `prompts/list` (13), `prompts/get`, and live `adw://state/roadmap`; `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`9.2.0`) are updated with zero external deps.
+- [x] AC1: `scripts/mcp/adw-mcp.mjs` advertises `prompts: {}` in `initialize` capabilities and implements `prompts/list` (returning all 13 `SLASH_COMMANDS` prompts) and `prompts/get` (returning the corresponding `.agents/skills/<name>/SKILL.md` content with optional `arguments` substitution/note). verified: cmd:node --test scripts/tests/adw-mcp.test.mjs
+- [x] AC2: `scripts/mcp/adw-mcp.mjs` exposes live resources `adw://state/roadmap` (reading `docs/ROADMAP.md` from `process.cwd()`) and `adw://state/active-plan` (returning the active plan in `docs/plans/*.plan.md` or a clean no-active-plan message) via `resources/list` and `resources/read`. verified: cmd:node --test scripts/tests/adw-mcp.test.mjs
+- [x] AC3: `scripts/lib/commands/workspace-ops.mjs` and `scripts/lib/commands/plan-ops.mjs` are decomposed into cohesive submodules under `scripts/lib/commands/` so both drop cleanly under 1,000 lines with zero circular imports or behavioral regressions; all new files are registered in `scripts/workflow-manifest.json` and `scripts/tests/distribution-sync.test.mjs` `shownFiles` count is updated. verified: cmd:node --test scripts/tests/distribution-sync.test.mjs (workspace-ops=662, plan-ops=930)
+- [x] AC4: Tests in `scripts/tests/adw-mcp.test.mjs` cover `prompts/list` (13), `prompts/get`, and live `adw://state/roadmap`; `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`9.2.0`) are updated with zero external deps. verified: cmd:node --test scripts/tests/adw-mcp.test.mjs scripts/tests/distribution-sync.test.mjs
 
 ## Steps
 
-- [ ] Implement MCP `prompts/list`, `prompts/get`, and live `adw://state/roadmap` + `adw://state/active-plan` resources in `scripts/mcp/adw-mcp.mjs` (AC1, AC2)
-- [ ] Split `workspace-ops.mjs` and `plan-ops.mjs` cleanly under 1,000 lines and register new modules in `workflow-manifest.json` and `distribution-sync.test.mjs` (AC3)
-- [ ] Add MCP tests and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`9.2.0`) (AC4)
+- [x] Implement MCP `prompts/list`, `prompts/get`, and live `adw://state/roadmap` + `adw://state/active-plan` resources in `scripts/mcp/adw-mcp.mjs` (AC1, AC2)
+- [x] Split `workspace-ops.mjs` and `plan-ops.mjs` cleanly under 1,000 lines and register new modules in `workflow-manifest.json` and `distribution-sync.test.mjs` (AC3)
+- [x] Add MCP tests and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`9.2.0`) (AC4)
 
 ## Risks
 

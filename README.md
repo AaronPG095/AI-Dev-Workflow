@@ -481,7 +481,8 @@ The adjacent `receipt` object records requested role/model/reasoning, escalation
 `adw-mcp` runs the workflow over stdio with Node.js 22+ and zero npm dependencies. `node scripts/install-global.mjs` links it alongside `adw`. The client examples below launch the script directly.
 
 - Tools: `adw_status`, `adw_plan`, `adw_tick`, `adw_review`, `adw_ship`, and `adw_roadmap`.
-- Live Markdown resources: `adw://rules/workflow`, `adw://rules/response-style`, `adw://templates/plan`, and `adw://templates/roadmap`.
+- Prompts: `prompts/list` and `prompts/get` expose all 13 registered slash commands.
+- Live Markdown resources: `adw://rules/workflow`, `adw://rules/response-style`, `adw://templates/plan`, `adw://templates/roadmap`, `adw://state/roadmap`, and `adw://state/active-plan`.
 
 Replace `/absolute/path/AI-Dev-Workflow` with the path to your workflow checkout. Pass the target repo’s absolute path as the tool’s `cwd` when it differs from the server’s working directory. Use `args` for additional CLI arguments, such as `["--compact"]` for `adw_status` with `action: "doctor"`.
 
