@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 9.2 MCP Prompts Resources and Command Modularity
 ticket: local://ADW:ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: bdedceb8-39de-4164-b23f-8d2b70f8df70
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 9693e331bfb901f7d856ff3b1974fc29ee261adb25208870b156f9db699bb928
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/194
 ---
 # Milestone 9.2 MCP Prompts Resources and Command Modularity
 
