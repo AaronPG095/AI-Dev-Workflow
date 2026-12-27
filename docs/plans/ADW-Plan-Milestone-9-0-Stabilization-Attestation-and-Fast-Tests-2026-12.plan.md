@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 9.0 Stabilization Attestation and Fast Tests
 ticket: local://ADW:ADW-Plan-Milestone-9-0-Stabilization-Attestation-and-Fast-Tests-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -29,6 +29,7 @@ reviewSession: 01a2b71c-5e76-7da0-ab17-dd53e597c048
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 436b5cbd2ef6670e1a0825ba08005876fb278ffc12d94344794092f637a82b57
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/192
 ---
 # Milestone 9.0 Stabilization Attestation and Fast Tests
 
