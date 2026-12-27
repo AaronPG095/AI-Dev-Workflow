@@ -528,9 +528,15 @@ export function createReviewShip(deps, commands = {}) {
         console.log(JSON.stringify(result, null, 2));
         fail(`attestation verification failed:\n- ${result.errors.join('\n- ')}`);
       }
+      const headSha = git(['rev-parse', 'HEAD'], { allowFail: true });
+      if (!headSha || !String(headSha).trim()) {
+        const result = { ok: false, file, plan: plan.rel, errors: ['unable to resolve HEAD commit for attestation verification'] };
+        console.log(JSON.stringify(result, null, 2));
+        fail(`attestation verification failed:\n- ${result.errors.join('\n- ')}`);
+      }
       const result = verifyGateAttestation(attestation, {
         planContent: readFileSync(plan.full, 'utf8'),
-        commitSha: git(['rev-parse', 'HEAD'], { allowFail: true }) || '',
+        commitSha: String(headSha).trim(),
       });
       const report = { ...result, file, plan: plan.rel };
       console.log(JSON.stringify(report, null, 2));

@@ -95,8 +95,12 @@ function verifyRawAttestation(attestation, { planContent, commitSha } = {}) {
   if (planContent !== undefined && attestation.planSha256 !== sha256Hex(planContent)) {
     errors.push('planSha256 mismatch (plan content modified)');
   }
-  if (commitSha !== undefined && commitSha && attestation.commitSha !== commitSha) {
-    errors.push(`commitSha mismatch (expected ${commitSha}, got ${attestation.commitSha || ''})`);
+  if (commitSha !== undefined) {
+    if (!String(commitSha || '').trim()) {
+      errors.push('expected commitSha could not be resolved');
+    } else if (attestation.commitSha !== commitSha) {
+      errors.push(`commitSha mismatch (expected ${commitSha}, got ${attestation.commitSha || ''})`);
+    }
   }
   return { ok: errors.length === 0, errors };
 }

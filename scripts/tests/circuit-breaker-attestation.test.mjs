@@ -89,6 +89,8 @@ test('buildInTotoStatement and verifyGateAttestation validate envelopes and bind
   assert.equal(statement._type, IN_TOTO_STATEMENT_TYPE);
   assert.equal(statement.predicateType, ADW_PREDICATE_TYPE);
   assert.deepEqual(verifyGateAttestation(statement, { planContent, commitSha }), { ok: true, errors: [] });
+  assert.match(verifyGateAttestation(statement, { planContent, commitSha: '' }).errors.join(' '), /commitSha/);
+  assert.match(verifyGateAttestation(attestation, { planContent, commitSha: '' }).errors.join(' '), /commitSha/);
 
   const tamperedPredicate = { ...statement, predicate: { ...attestation, review: { verdict: 'warn' } } };
   assert.match(verifyGateAttestation(tamperedPredicate).errors.join(' '), /attestationSha256 mismatch/);
