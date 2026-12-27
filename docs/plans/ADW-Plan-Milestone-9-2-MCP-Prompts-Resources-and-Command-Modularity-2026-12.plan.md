@@ -14,6 +14,12 @@ agent: Codex
 branch: feat/m9-2-mcp-prompts-resources-and-modularity
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-27
+reviewedBy: Gemini
+reviewVerdict: warn
+reviewSession: bdedceb8-39de-4164-b23f-8d2b70f8df70
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 9693e331bfb901f7d856ff3b1974fc29ee261adb25208870b156f9db699bb928
 ---
 # Milestone 9.2 MCP Prompts Resources and Command Modularity
 
@@ -62,3 +68,4 @@ None
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-27 11:14 UTC, Gemini (review: warn): AC1-AC4 satisfied; addressed review findings by resolving prompt skills from workflowRoot (-32602 if missing), scoping active-plan detection to frontmatter, and isolating adw-mcp.test.mjs in a temp fixture. [reviewer: bdedceb8-39de-4164-b23f-8d2b70f8df70]
