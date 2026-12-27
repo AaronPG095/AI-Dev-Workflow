@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-27
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: 02a9f9b05f594e45f6b89abfe02721ced60efea2
+reviewRevision: 0f6ff4f91a281754ba4585d305ae8606ddfe3b1c
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -31,7 +31,7 @@ reviewModel: gpt-6.3-astra
 
 ## Summary
 
-Stabilize Era 9's foundation by clearing all four correctness `P1` findings from the `YELLOW` repo-health audit (`e7b91ce`): canonical key-sorting in `gate-attestation.mjs`, `reviewSession` propagation in `review-ship.mjs`, reachable `maxConsecutiveRepeats` circuit-breaker handling in `roadmap-loop.mjs` (with `dependsOn` propagation and `roadmap-<slug>-<runId>` signature normalization), checklist deduplication in `roadmap-sync.mjs`, and splitting the serial `commands.test.mjs` monolith into 3 parallel files (`33`/`34`/`34`, keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; remaining Windows `CreateProcess` overhead logged as `P2`).
+Stabilize Era 9's foundation by clearing all four correctness `P1` findings from the `YELLOW` repo-health audit (`e7b91ce`): canonical key-sorting in `gate-attestation.mjs`, `reviewSession` propagation in `review-ship.mjs`, reachable `maxConsecutiveRepeats` circuit-breaker handling in `roadmap-loop.mjs` (with `dependsOn` propagation and `roadmap-<slug>-<runId>` signature normalization), checklist deduplication in `roadmap-sync.mjs`, and splitting the serial `commands.test.mjs` monolith into 3 parallel files (`33`/`35`/`34`, keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; remaining Windows `CreateProcess` overhead logged as `P2`).
 
 ## Context
 
@@ -51,7 +51,7 @@ None
 - [x] AC2: `check --attest` in `scripts/lib/commands/review-ship.mjs` populates `reviewerId` from `plan.meta.reviewSession || plan.meta.reviewedBy || null`. verified: cmd:node --test scripts/tests/circuit-breaker-attestation.test.mjs
 - [x] AC3: `runRoadmapLoop()` supports opt-in retry/continue-on-failure (`continueOnError` / `maxRetriesPerPlan`) wired to `breaker.record({ signature })` so `maxConsecutiveRepeats` trips with `stoppedReason: 'circuit-breaker'` and exposes `breaker` snapshot. verified: cmd:node --test scripts/tests/circuit-breaker-attestation.test.mjs
 - [x] AC4: `syncRoadmapPlan()` and `promoteCompletedMilestone()` deduplicate checklist bullets by canonical plan path with regression tests. verified: cmd:node --test scripts/tests/commands-roadmap-loop.test.mjs
-- [x] AC5: `scripts/tests/commands.test.mjs` is split into 3 balanced parallel files (`commands.test.mjs` 33, `commands-roadmap-loop.test.mjs` 34, `commands-codex-routing.test.mjs` 34) registered in `scripts/workflow-manifest.json` while keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; full suite (`258/258`), `doctor` (`4/4`), `hygiene`, and `eval` (`24/24`, `8/8`) pass (remaining Windows `CreateProcess` overhead logged as `P2`). verified: cmd:node --test scripts/tests/*.test.mjs (258/258 pass)
+- [x] AC5: `scripts/tests/commands.test.mjs` is split into 3 balanced parallel files (`commands.test.mjs` 33, `commands-roadmap-loop.test.mjs` 35, `commands-codex-routing.test.mjs` 34) registered in `scripts/workflow-manifest.json` while keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; full suite (`258/258`), `doctor` (`4/4`), `hygiene`, and `eval` (`24/24`, `8/8`) pass (remaining Windows `CreateProcess` overhead logged as `P2`). verified: cmd:node --test scripts/tests/*.test.mjs (258/258 pass)
 
 ## Steps
 
@@ -77,10 +77,11 @@ None
 
 - Approved by user: `"adw-loop through all using codex"`.
 - Codex routing: builder/fixer `gpt-6-luna` (`medium`), reviewer `gpt-6.3-astra` (`medium`).
-- Reverted `scripts/tests/helpers.mjs` junction change (`distribution-sync.test.mjs:321` rejects symlinks/junctions in managed paths via `scripts/sync.mjs`). Instead split the 3,227-line serial monolith `scripts/tests/commands.test.mjs` into 3 balanced parallel files (`commands.test.mjs` 33 tests, `commands-roadmap-loop.test.mjs` 34 tests, `commands-codex-routing.test.mjs` 34 tests) registered in `scripts/workflow-manifest.json`. Full suite: **257/257 passed** (`106.9s`–`118.7s` on Windows; Linux CI ~1m). Remaining Windows `CreateProcess`/`git` overhead reclassified to P2.
+- Reverted `scripts/tests/helpers.mjs` junction change (`distribution-sync.test.mjs:321` rejects symlinks/junctions in managed paths via `scripts/sync.mjs`). Instead split the 3,227-line serial monolith `scripts/tests/commands.test.mjs` into 3 balanced parallel files (`commands.test.mjs` 33 tests, `commands-roadmap-loop.test.mjs` 35 tests, `commands-codex-routing.test.mjs` 34 tests) registered in `scripts/workflow-manifest.json`. Full suite: **258/258 passed** (`106.9s`–`118.7s` on Windows; Linux CI ~1m). Remaining Windows `CreateProcess`/`git` overhead reclassified to P2.
 
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-27 10:18 UTC, Codex (review: block): AC5 remains unmet, and AC3 has dependency-ordering and failure-signature regressions. Resolve these before shipping. (model: gpt-6.3-astra)
 - 2026-12-27 10:21 UTC, Codex (review: block): AC3 still permits dependent execution after prerequisite failure and can miss repeated failures involving randomized worktree paths. AC5 remains unmet despite its completed checkbox and shipped status. (model: gpt-6.3-astra)
+- 2026-12-27 10:25 UTC, Codex (review: block): AC3 still permits transitive dependents to execute after prerequisite failure. AC5’s recorded test distribution and verification counts require reconciliation. (model: gpt-6.3-astra)

@@ -223,10 +223,24 @@ function normalizeFailureSignature(stage, errorText) {
   return `${stage || 'execute'}:${normalized}`;
 }
 
-function hasFailedDependency(candidate, failed) {
-  if (!failed.size) return false;
-  const deps = Array.isArray(candidate?.dependsOn) ? candidate.dependsOn : [];
-  return deps.some((dep) => failed.has(dep));
+function collectBlockedPlans(candidates, failed) {
+  const blocked = new Set(failed);
+  if (!blocked.size) return blocked;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const id = candidate.plan || candidate.rel;
+      if (!id || blocked.has(id)) continue;
+      const deps = Array.isArray(candidate.dependsOn) ? candidate.dependsOn : [];
+      if (deps.some((dep) => blocked.has(dep))) {
+        blocked.add(id);
+        changed = true;
+      }
+    }
+  }
+  return blocked;
 }
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
   const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
@@ -242,7 +256,8 @@ function hasFailedDependency(candidate, failed) {
       break;
     }
     const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !hasFailedDependency(candidate, failed) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const blocked = collectBlockedPlans(candidates, failed);
+    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !blocked.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
     if (!selected) {
       stoppedReason = 'no-unmerged-plan';
       break;
@@ -313,7 +328,8 @@ function hasFailedDependency(candidate, failed) {
       break;
     }
     const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !hasFailedDependency(candidate, failed) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
+    const nextBlocked = collectBlockedPlans(nextCandidates, failed);
+    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel) && !nextBlocked.has(candidate.plan || candidate.rel) && !(opts.continueOnError && attempted.has(candidate.plan || candidate.rel)));
     if (!next) {
       stoppedReason = queue.state === 'ready' ? 'no-unmerged-plan' : queue.state;
       break;

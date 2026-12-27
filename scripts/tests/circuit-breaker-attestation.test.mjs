@@ -123,7 +123,8 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
   const plans = [
     { plan: 'docs/plans/A.plan.md' },
     { plan: 'docs/plans/B.plan.md', dependsOn: ['docs/plans/A.plan.md'] },
-    { plan: 'docs/plans/C.plan.md' },
+    { plan: 'docs/plans/C.plan.md', dependsOn: ['docs/plans/B.plan.md'] },
+    { plan: 'docs/plans/D.plan.md' },
   ];
   const depResult = await runRoadmapLoop(root, {
     run: true,
@@ -135,7 +136,7 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
       : { ok: true, merged: true, plan: plan.rel },
   });
   assert.deepEqual(depResult.executions.map((entry) => entry.plan), [
-    'docs/plans/A.plan.md', 'docs/plans/C.plan.md',
+    'docs/plans/A.plan.md', 'docs/plans/D.plan.md',
   ]);
 
   let attempt = 0;
