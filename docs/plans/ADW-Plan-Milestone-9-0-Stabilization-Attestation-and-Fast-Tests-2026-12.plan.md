@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-27
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: 0f6ff4f91a281754ba4585d305ae8606ddfe3b1c
+reviewRevision: 282335cfd940322a9b816ad473c20798d956e25b
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -72,6 +72,7 @@ None
 - `in-toto/Statement/v1` provenance and `--verify-attestation` (deferred to 9.1.0).
 - MCP prompts, live state resources, and command-module splits (deferred to 9.2.0).
 - `## Backlog (Unassigned)` items.
+- Interactive/CLI async GitHub PR merge-reconciliation commands beyond fail-closed ledger gating (pre-existing executeRoadmapPlan semantics).
 
 ## Notes
 
@@ -85,3 +86,9 @@ None
 - 2026-12-27 10:18 UTC, Codex (review: block): AC5 remains unmet, and AC3 has dependency-ordering and failure-signature regressions. Resolve these before shipping. (model: gpt-6.3-astra)
 - 2026-12-27 10:21 UTC, Codex (review: block): AC3 still permits dependent execution after prerequisite failure and can miss repeated failures involving randomized worktree paths. AC5 remains unmet despite its completed checkbox and shipped status. (model: gpt-6.3-astra)
 - 2026-12-27 10:25 UTC, Codex (review: block): AC3 still permits transitive dependents to execute after prerequisite failure. AC5’s recorded test distribution and verification counts require reconciliation. (model: gpt-6.3-astra)
+- 2026-12-27 10:29 UTC, Codex (review: block): AC3 can retry an already-merged plan following worktree cleanup failure. Resolve this before shipping. (model: gpt-6.3-astra)
+- 2026-12-27 10:32 UTC, Codex (review: block): AC3 still permits duplicate execution after successful merges. Persist merge outcomes and reconcile ambiguous merge failures before retrying. (model: gpt-6.3-astra)
+- 2026-12-27 10:35 UTC, Codex (review: block): AC3 still requires reliable merge confirmation and resume reconciliation before shipping. (model: gpt-6.3-astra)
+- 2026-12-27 10:39 UTC, Codex (review: block): AC3 still permits false merge confirmation and dependent execution before prerequisite reconciliation. Both require fixes and regression coverage. (model: gpt-6.3-astra)
+- 2026-12-27 10:42 UTC, Codex (review: block): AC3 still requires explicit merge-result validation and a recovery path for pending or ambiguous merges. (model: gpt-6.3-astra)
+- 2026-12-27 10:46 UTC, Codex (review: block): AC3 requires positive merge confirmation and durable reconciliation of pending merges before automatic resume is safe. (model: gpt-6.3-astra)

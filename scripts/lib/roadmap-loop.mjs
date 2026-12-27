@@ -251,14 +251,10 @@ function collectBlockedPlans(candidates, failed) {
 }
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
   const ledgerEntries = readLoopLedger(ledgerPath);
-  const reconciled = new Set(Array.isArray(opts.reconciledPlans) ? opts.reconciledPlans : []);
-  const merged = new Set([
-    ...ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan),
-    ...reconciled,
-  ]);
+  const merged = new Set(ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
   const needsReconcile = new Set(
     ledgerEntries
-      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true && !/GitHub has not merged/i.test(String(entry.error || '')))
+      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true)
       .map((entry) => entry.plan)
       .filter((plan) => !merged.has(plan)),
   );
