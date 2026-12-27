@@ -179,8 +179,8 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
       }
       try {
         const result = await runAdw(stage, context);
-        if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
-          throw new Error(result?.stderr || `${stage} exited with status ${result.status}`);
+        if (result === false || result?.ok === false || (stage === 'merge' && result?.merged === false) || (result && typeof result.status === 'number' && result.status !== 0)) {
+          throw new Error(result?.stderr || result?.error?.message || `${stage} exited with status ${result?.status ?? 'error'}`);
         }
         const mergeOut = typeof result === 'string' ? result : String(result?.stdout || '');
         if (stage === 'merge' && /GitHub has not merged/i.test(mergeOut)) {
@@ -251,10 +251,14 @@ function collectBlockedPlans(candidates, failed) {
 }
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
   const ledgerEntries = readLoopLedger(ledgerPath);
-  const merged = new Set(ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
+  const reconciled = new Set(Array.isArray(opts.reconciledPlans) ? opts.reconciledPlans : []);
+  const merged = new Set([
+    ...ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan),
+    ...reconciled,
+  ]);
   const needsReconcile = new Set(
     ledgerEntries
-      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true)
+      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true && !/GitHub has not merged/i.test(String(entry.error || '')))
       .map((entry) => entry.plan)
       .filter((plan) => !merged.has(plan)),
   );
