@@ -93,6 +93,28 @@ function canonicalRoadmapPath(path) {
   return clean.startsWith('docs/') ? posix.normalize(clean) : posix.normalize(posix.join('docs', clean));
 }
 
+function dedupePlanChecklistLines(lines) {
+  const selected = new Map();
+  const output = [];
+  for (const line of lines) {
+    const item = phaseItem(line);
+    if (!item?.planPath) {
+      output.push(line);
+      continue;
+    }
+    const key = canonicalRoadmapPath(item.planPath);
+    const previousIndex = selected.get(key);
+    if (previousIndex === undefined) {
+      selected.set(key, output.length);
+      output.push(line);
+    } else {
+      const previous = phaseItem(output[previousIndex]);
+      if (!previous.checked && item.checked) output[previousIndex] = line;
+    }
+  }
+  return output;
+}
+
 function insertionIndex(lines, active, preferLastPhase = true) {
   if (preferLastPhase) {
     const phases = activePhaseRanges(lines, active);
@@ -139,24 +161,27 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
       ? !item.checked || item.inProgress
       : !item.checked;
   }) ?? (state === 'done' ? matchingIndexes[0] : -1);
+  if (matchingIndexes.length && matchIndex < 0) return { ok: true, changed: false };
   if (matchIndex >= 0) {
     let changed = false;
-    for (const index of (state === 'done' ? matchingIndexes : [matchIndex])) {
-      let line = data.lines[index];
-      if (state === 'in-progress') {
-        if (!line.includes(IN_PROGRESS)) {
-          const dash = line.indexOf(' —');
-          line = dash >= 0
-            ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
-            : `${line}${IN_PROGRESS}`;
-        }
-      } else {
-        line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
+    let line = data.lines[matchIndex];
+    if (state === 'in-progress') {
+      if (!line.includes(IN_PROGRESS)) {
+        const dash = line.indexOf(' —');
+        line = dash >= 0
+          ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
+          : `${line}${IN_PROGRESS}`;
       }
-      if (line !== data.lines[index]) {
-        data.lines[index] = line;
-        changed = true;
-      }
+    } else {
+      line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
+    }
+    if (line !== data.lines[matchIndex]) {
+      data.lines[matchIndex] = line;
+      changed = true;
+    }
+    for (const index of matchingIndexes.filter((i) => i !== matchIndex).sort((a, b) => b - a)) {
+      data.lines.splice(index, 1);
+      changed = true;
     }
     if (!changed) return { ok: true, changed: false };
     writeFileSync(data.fullPath, data.lines.join(data.eol));
@@ -235,8 +260,9 @@ export function promoteCompletedMilestone(root, config = {}) {
   const completedLines = activeBody.slice(milestoneIdxRel, blockEndRel)
     .filter((l) => l.trim() !== '')
     .map((l) => l.replace(/^-\s+\*\*Status:\*\*.*$/i, '- **Status:** Shipped'));
-  if (!completedLines.some((l) => /^-\s+\*\*Status:\*\*/i.test(l))) {
-    completedLines.splice(1, 0, '- **Status:** Shipped');
+  const uniqueCompletedLines = dedupePlanChecklistLines(completedLines);
+  if (!uniqueCompletedLines.some((l) => /^-\s+\*\*Status:\*\*/i.test(l))) {
+    uniqueCompletedLines.splice(1, 0, '- **Status:** Shipped');
   }
 
   // Locate Upcoming Milestones and Recently Shipped sections
@@ -282,7 +308,13 @@ export function promoteCompletedMilestone(root, config = {}) {
   // Insert completed milestone at top of Recently Shipped
   const recent = sectionRange('Recently Shipped');
   if (recent) {
-    lines.splice(recent.start + 1, 0, '', ...completedLines);
+    const existing = dedupePlanChecklistLines(lines.slice(recent.start + 1, recent.end));
+    lines.splice(recent.start + 1, recent.end - recent.start - 1, ...existing);
+    const refreshedRecent = sectionRange('Recently Shipped');
+    lines.splice(refreshedRecent.start + 1, 0, '', ...uniqueCompletedLines);
+    const afterInsert = sectionRange('Recently Shipped');
+    const uniqueShipped = dedupePlanChecklistLines(lines.slice(afterInsert.start + 1, afterInsert.end));
+    lines.splice(afterInsert.start + 1, afterInsert.end - afterInsert.start - 1, ...uniqueShipped);
   }
 
   // Replace Active Milestone content

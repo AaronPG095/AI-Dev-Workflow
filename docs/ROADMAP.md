@@ -2,18 +2,33 @@
 
 ## Current Status
 
-- **Latest shipped:** 8.2.0 (In-Loop Economic Circuit Breakers & Gate Attestations).
-- **Active milestone:** None currently active.
+- **Latest shipped:** 9.0.0 (Stabilization, Attestation Hardening & Fast Test Suite).
+- **Active milestone:** 9.1.0 (Verifiable Attestations & in-toto/SLSA Provenance).
 
 ## Active Milestone
 
-- None currently active.
+### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
+- **Status:** In Progress
+- **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
+- **Depends on:** 9.0.0 (GREEN re-audit exit gate)
+- **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
+- **Status:** Planned
+- **Goal:** Add MCP `prompts/list` + `prompts/get` from the 13-command registry, live `adw://state/roadmap` and `adw://state/active-plan` resources in `adw-mcp.mjs`, and split `workspace-ops.mjs` and `plan-ops.mjs` below 1,000 lines each.
+- **Depends on:** 9.1.0
+- **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
 
 ## Recently Shipped
+
+### 9.0.0 — Stabilization, Attestation Hardening & Fast Test Suite
+- **Status:** Shipped
+- **Goal:** Clear all four correctness `P1` findings from the `YELLOW` repo-health audit (8.2.0 review fixes and `roadmap-sync.mjs` deduplication) and split the serial `commands.test.mjs` monolith into 3 parallel test files (keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; remaining Windows `CreateProcess` overhead logged as `P2`).
+- **Depends on:** 8.2.0
+- **Done when:** All four correctness `P1` fixes have regression tests, `commands.test.mjs` is split into 3 balanced parallel files (`33`/`35`/`34`), and `258/258` tests + `doctor` (`4/4`) + `hygiene` + `eval` (`24/24`, `8/8`) pass.
+- [x] Milestone 9.0 Stabilization Attestation and Fast Tests — `docs/plans/ADW-Plan-Milestone-9-0-Stabilization-Attestation-and-Fast-Tests-2026-12.plan.md`
 
 ### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations
 - **Status:** Shipped

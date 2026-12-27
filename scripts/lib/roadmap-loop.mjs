@@ -135,6 +135,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
   ));
   let created = false;
   let failed;
+  let mergeSucceeded = false;
   let ratchetBaseline = opts.ratchetBaseline;
   const context = { root, worktree, plan, branch, planItem };
   try {
@@ -178,14 +179,20 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
       }
       try {
         const result = await runAdw(stage, context);
-        if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
-          throw new Error(result?.stderr || `${stage} exited with status ${result.status}`);
+        if (result === false || result?.ok === false || (stage === 'merge' && result?.merged === false) || (result && typeof result.status === 'number' && result.status !== 0)) {
+          throw new Error(result?.stderr || result?.error?.message || `${stage} exited with status ${result?.status ?? 'error'}`);
+        }
+        const mergeOut = typeof result === 'string' ? result : String(result?.stdout || '');
+        if (stage === 'merge' && /GitHub has not merged/i.test(mergeOut)) {
+          failed = { ok: false, stage: 'merge', merged: false, error: new Error(mergeOut.trim()), plan };
+          break;
         }
       } catch (error) {
         failed = { ok: false, stage, error, plan };
         break;
       }
     }
+    if (!failed) mergeSucceeded = true;
   } catch (error) {
     failed = { ok: false, stage: 'worktree', error, plan };
   } finally {
@@ -193,7 +200,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
       try {
         await execCmd('git', ['worktree', 'remove', '--force', '--', worktree], { cwd: root });
       } catch (error) {
-        if (!failed) failed = { ok: false, stage: 'cleanup', error, plan };
+        if (!failed) failed = { ok: false, stage: 'cleanup', error, plan, ...(mergeSucceeded ? { merged: true } : {}) };
       }
     }
   }
@@ -204,20 +211,58 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
 export async function runRoadmapLoop(root, opts = {}) {
   const ledgerPath = opts.ledgerPath || join(root, '.git/adw-loop-ledger.jsonl');
   const executions = [];
-  let queue = opts.selectQueue();
-  if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null };
   const max = opts.max || Infinity;
-  const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
-  const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
-    ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
-    : undefined);
-  const attempted = new Set();
   const breaker = createLoopCircuitBreaker({
     maxIterations: opts.maxIterations ?? (Number.isFinite(max) ? max : 25),
     maxTokens: opts.maxTokens ?? Infinity,
     maxCostUsd: opts.maxCostUsd ?? Infinity,
     maxConsecutiveRepeats: opts.maxConsecutiveRepeats ?? 3,
   });
+  let queue = opts.selectQueue();
+function normalizeFailureSignature(stage, errorText) {
+  const normalized = String(errorText || 'failed')
+    .replace(/\\/g, '/')
+    .replace(/(?:adw-loop|adw-worktree|ticket-regression|rm-sync)-[a-z0-9-]+/gi, '<tmp>')
+    .replace(/roadmap-[a-z0-9_-]+-[0-9a-f]{8}/gi, 'roadmap-<tmp>')
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>')
+    .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, '<ts>')
+    .trim();
+  return `${stage || 'execute'}:${normalized}`;
+}
+
+function collectBlockedPlans(candidates, failed) {
+  const blocked = new Set(failed);
+  if (!blocked.size) return blocked;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+      const id = candidate.plan || candidate.rel;
+      if (!id || blocked.has(id)) continue;
+      const deps = Array.isArray(candidate.dependsOn) ? candidate.dependsOn : [];
+      if (deps.some((dep) => blocked.has(dep))) {
+        blocked.add(id);
+        changed = true;
+      }
+    }
+  }
+  return blocked;
+}
+  if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
+  const ledgerEntries = readLoopLedger(ledgerPath);
+  const merged = new Set(ledgerEntries.filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
+  const needsReconcile = new Set(
+    ledgerEntries
+      .filter((entry) => entry.stage === 'merge' && entry.status !== 'merged' && entry.merged !== true)
+      .map((entry) => entry.plan)
+      .filter((plan) => !merged.has(plan)),
+  );
+  const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
+    ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
+    : undefined);
+  const attempted = new Set();
+  const failed = new Set();
   let stoppedReason = null;
   while (executions.length < max) {
     if (queue.state !== 'ready') {
@@ -225,9 +270,14 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
     const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const selected = candidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel));
+    const blocked = collectBlockedPlans(candidates, new Set([...failed, ...needsReconcile]));
+    const selected = candidates.find((candidate) => {
+      if (!candidate) return false;
+      const id = candidate.plan || candidate.rel;
+      return !merged.has(id) && !needsReconcile.has(id) && !blocked.has(id) && !(opts.continueOnError && attempted.has(id));
+    });
     if (!selected) {
-      stoppedReason = 'no-unmerged-plan';
+      stoppedReason = needsReconcile.size ? 'needs-reconcile' : 'no-unmerged-plan';
       break;
     }
     const planItem = selected.rel ? selected : { ...selected, rel: selected.plan };
@@ -237,46 +287,60 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
     attempted.add(plan);
-    let execution;
-    try {
-      execution = await (opts.execute || executeRoadmapPlan)(root, planItem, {
-        ...(opts.executeOptions || {}),
-        ...(ratchetBaseline ? { ratchetBaseline } : {}),
-        ...(opts.measureRatchet ? { measureRatchet: opts.measureRatchet } : {}),
+    const retryLimit = Math.max(0, Number(opts.maxRetriesPerPlan) || 0);
+    let planSucceeded = false;
+    let planFailureReason = 'failed';
+    for (let attempt = 0; attempt <= retryLimit && executions.length < max; attempt++) {
+      let execution;
+      try {
+        execution = await (opts.execute || executeRoadmapPlan)(root, planItem, {
+          ...(opts.executeOptions || {}),
+          ...(ratchetBaseline ? { ratchetBaseline } : {}),
+          ...(opts.measureRatchet ? { measureRatchet: opts.measureRatchet } : {}),
+        });
+      } catch (error) {
+        execution = { ok: false, plan, stage: 'execute', error };
+      }
+      executions.push(execution);
+      const error = execution?.error;
+      const errorText = [error?.message, error?.stderr, error?.stdout, error]
+        .filter(Boolean)
+        .map((part) => Buffer.isBuffer(part) ? part.toString('utf8') : String(part))
+        .join('\n');
+      const quota = /usage limit|quota/i.test(errorText);
+      const success = execution?.ok && execution.merged !== false;
+      const entry = {
+        timestamp: new Date().toISOString(),
+        plan,
+        status: success ? 'merged' : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed',
+        ...(execution?.merged === true ? { merged: true } : {}),
+        ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
+      };
+      appendLoopLedger(ledgerPath, entry);
+      const breakerState = breaker.record({
+        tokens: execution?.tokens || 0,
+        costUsd: execution?.costUsd || 0,
+        signature: success ? '' : normalizeFailureSignature(execution?.stage || 'execute', errorText || 'failed'),
       });
-    } catch (error) {
-      execution = { ok: false, plan, stage: 'execute', error };
+      if (success) {
+        merged.add(plan);
+        planSucceeded = true;
+      } else {
+        if (execution?.merged) merged.add(plan);
+        planFailureReason = execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
+      }
+      if (breakerState.tripped) {
+        stoppedReason = 'circuit-breaker';
+        break;
+      }
+      if (success || execution?.merged || execution?.stage === 'merge') break;
+      if (attempt < retryLimit) continue;
     }
-    executions.push(execution);
-    const error = execution?.error;
-    const errorText = [error?.message, error?.stderr, error?.stdout, error]
-      .filter(Boolean)
-      .map((part) => Buffer.isBuffer(part) ? part.toString('utf8') : String(part))
-      .join('\n');
-    const quota = /usage limit|quota/i.test(errorText);
-    const success = execution?.ok && execution.merged !== false;
-    const entry = {
-      timestamp: new Date().toISOString(),
-      plan,
-      status: success ? 'merged' : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed',
-      ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
-    };
-    appendLoopLedger(ledgerPath, entry);
-    const breakerState = breaker.record({
-      tokens: execution?.tokens || 0,
-      costUsd: execution?.costUsd || 0,
-      signature: success ? '' : `${execution?.stage || 'execute'}:${errorText || 'failed'}`,
-    });
-    if (success) merged.add(plan);
-    else {
-      stoppedReason = breakerState.tripped
-        ? 'circuit-breaker'
-        : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
-      break;
-    }
-    if (breakerState.tripped && executions.length < max) {
-      stoppedReason = 'circuit-breaker';
-      break;
+    if (stoppedReason === 'circuit-breaker') break;
+    if (!planSucceeded) {
+      failed.add(plan);
+      stoppedReason = planFailureReason;
+      if (!opts.continueOnError) break;
     }
     queue = opts.selectQueue();
     if (executions.length >= max) {
@@ -284,9 +348,14 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
     const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const next = nextCandidates.find((candidate) => candidate && !merged.has(candidate.plan || candidate.rel));
+    const nextBlocked = collectBlockedPlans(nextCandidates, new Set([...failed, ...needsReconcile]));
+    const next = nextCandidates.find((candidate) => {
+      if (!candidate) return false;
+      const id = candidate.plan || candidate.rel;
+      return !merged.has(id) && !needsReconcile.has(id) && !nextBlocked.has(id) && !(opts.continueOnError && attempted.has(id));
+    });
     if (!next) {
-      stoppedReason = queue.state === 'ready' ? 'no-unmerged-plan' : queue.state;
+      stoppedReason = queue.state === 'ready' ? (needsReconcile.size ? 'needs-reconcile' : 'no-unmerged-plan') : queue.state;
       break;
     }
     if (attempted.has(next.plan || next.rel)) {
@@ -294,7 +363,7 @@ export async function runRoadmapLoop(root, opts = {}) {
       break;
     }
   }
-  return { queue, executions, stoppedReason };
+  return { queue, executions, stoppedReason, breaker: breaker.snapshot() };
 }
 
 /**
@@ -368,7 +437,12 @@ export function selectRoadmapLoopQueue(root, opts = {}) {
     milestone,
     phase: { name: phase.name, index: phase.index },
     nextPlan: ready[0] || null,
-    ready: ready.map((plan) => ({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), status: plan.meta.status || 'draft' })),
+    ready: ready.map((plan) => ({
+      plan: plan.rel,
+      title: plan.meta.title || basename(plan.rel),
+      status: plan.meta.status || 'draft',
+      dependsOn: reasonByRel.get(plan.rel)?.internalDeps || [],
+    })),
     readyCount: ordered.length,
     blocked,
     stopCondition: { max, until: opts.until || 'phase-done' },
