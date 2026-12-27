@@ -245,7 +245,7 @@ function collectBlockedPlans(candidates, failed) {
   return blocked;
 }
   if (!opts.run || opts.dryRun) return { queue, executions, stoppedReason: null, breaker: breaker.snapshot() };
-  const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged').map((entry) => entry.plan));
+  const merged = new Set(readLoopLedger(ledgerPath).filter((entry) => entry.status === 'merged' || entry.merged === true).map((entry) => entry.plan));
   const ratchetBaseline = opts.ratchetBaseline || (opts.measureRatchet
     ? await captureRatchetBaseline(root, { measureRatchet: opts.measureRatchet })
     : undefined);
@@ -297,6 +297,7 @@ function collectBlockedPlans(candidates, failed) {
         timestamp: new Date().toISOString(),
         plan,
         status: success ? 'merged' : execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed',
+        ...(execution?.merged === true ? { merged: true } : {}),
         ...(!success ? { stage: execution?.stage || 'execute', error: errorText || 'execution failed' } : {}),
       };
       appendLoopLedger(ledgerPath, entry);
@@ -316,7 +317,7 @@ function collectBlockedPlans(candidates, failed) {
         stoppedReason = 'circuit-breaker';
         break;
       }
-      if (success || execution?.merged) break;
+      if (success || execution?.merged || execution?.stage === 'merge') break;
       if (attempt < retryLimit) continue;
     }
     if (stoppedReason === 'circuit-breaker') break;

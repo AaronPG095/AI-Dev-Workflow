@@ -168,6 +168,32 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
   });
   assert.equal(cleanupCalls, 1);
   assert.equal(cleanupResult.stoppedReason, 'failed');
+
+  // Resuming after a persisted merged cleanup failure must not re-run the merged plan.
+  let resumedCalls = 0;
+  const resumedResult = await runRoadmapLoop(root, {
+    run: true,
+    ledgerPath: join(root, 'ledger-cleanup.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
+    execute: async () => { resumedCalls++; return { ok: true, merged: true, plan: plans[0].plan }; },
+  });
+  assert.equal(resumedCalls, 0);
+  assert.equal(resumedResult.stoppedReason, 'no-unmerged-plan');
+
+  // Ambiguous merge-stage failure must stop without blind retry.
+  let mergeFailCalls = 0;
+  const mergeFailResult = await runRoadmapLoop(root, {
+    run: true,
+    maxRetriesPerPlan: 3,
+    ledgerPath: join(root, 'ledger-merge-fail.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
+    execute: async () => {
+      mergeFailCalls++;
+      return { ok: false, stage: 'merge', plan: plans[0].plan, error: new Error('closeout failed after merge') };
+    },
+  });
+  assert.equal(mergeFailCalls, 1);
+  assert.equal(mergeFailResult.stoppedReason, 'failed');
 });
 
 test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out plan', (t) => {
