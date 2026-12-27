@@ -226,7 +226,11 @@ function readResource(uri) {
       const activePlan = readdirSync(plansDir)
         .filter((name) => name.endsWith('.plan.md') && name !== '_template.plan.md')
         .sort()
-        .find((name) => /^status:\s*(?:in-progress|doing)\s*$/im.test(readFileSync(join(plansDir, name), 'utf8')));
+        .find((name) => {
+          const content = readFileSync(join(plansDir, name), 'utf8');
+          const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+          return Boolean(fm && /^status:\s*(?:in-progress|doing)\s*$/im.test(fm[1]));
+        });
       if (activePlan) text = readFileSync(join(plansDir, activePlan), 'utf8');
     }
     return { contents: [{ uri, mimeType: resource.mimeType, text }] };
@@ -277,8 +281,8 @@ async function handle(request) {
         if (typeof skillName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/i.test(skillName)) {
           throw new TypeError(`Prompt has an invalid skill name: ${params.name}`);
         }
-        const path = join(process.cwd(), '.agents/skills', skillName, 'SKILL.md');
-        if (!existsSync(path)) throw new Error(`Prompt skill file is missing: ${skillName}`);
+        const path = join(workflowRoot, '.agents/skills', skillName, 'SKILL.md');
+        if (!existsSync(path)) throw new TypeError(`Prompt skill file is missing: ${skillName}`);
         let text = readFileSync(path, 'utf8');
         const args = params.arguments?.arguments;
         if (args !== undefined && args !== null && String(args).length) text += `\n\nArguments: ${String(args)}`;

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +12,17 @@ const repoRoot = join(here, '..', '..');
 const mcpScript = join(repoRoot, 'scripts', 'mcp', 'adw-mcp.mjs');
 
 test('adw-mcp exposes outputSchema, returns structuredContent, and emits progress notifications', async (t) => {
-  const child = spawn(process.execPath, [mcpScript], { stdio: ['pipe', 'pipe', 'pipe'] });
-  t.after(() => child.kill());
+  const fixtureDir = mkdtempSync(join(tmpdir(), 'adw-mcp-fixture-'));
+  mkdirSync(join(fixtureDir, 'docs', 'plans'), { recursive: true });
+  writeFileSync(join(fixtureDir, 'docs', 'ROADMAP.md'), '# Fixture Roadmap\n\n## Active Milestone\n\n### 9.2.0 — Fixture\n', 'utf8');
+  writeFileSync(join(fixtureDir, 'docs', 'plans', 'TST-Plan-Active.plan.md'), '---\ntitle: Active Fixture\nstatus: in-progress\n---\n# Active\n', 'utf8');
+  const child = spawn(process.execPath, [mcpScript], { cwd: fixtureDir, stdio: ['pipe', 'pipe', 'pipe'] });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  t.after(async () => {
+    child.kill();
+    await closed;
+    rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
 
   let stderr = '';
   let exitError = null;
@@ -61,7 +72,7 @@ test('adw-mcp exposes outputSchema, returns structuredContent, and emits progres
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 15, method: 'resources/read', params: { uri: 'adw://state/roadmap' } })}\n`);
   const roadmapRes = await waitForId(15);
   assert.equal(roadmapRes.result.contents[0].uri, 'adw://state/roadmap');
-  assert.match(roadmapRes.result.contents[0].text, /Milestone 9\.2/);
+  assert.match(roadmapRes.result.contents[0].text, /9\.2\.0 — Fixture/);
 
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 16, method: 'resources/read', params: { uri: 'adw://state/active-plan' } })}\n`);
   const activePlanRes = await waitForId(16);
