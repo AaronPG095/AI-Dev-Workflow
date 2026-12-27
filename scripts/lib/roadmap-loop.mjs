@@ -182,7 +182,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
         if (result === false || (result && typeof result.status === 'number' && result.status !== 0)) {
           throw new Error(result?.stderr || `${stage} exited with status ${result.status}`);
         }
-        const mergeOut = String(result?.stdout || '');
+        const mergeOut = typeof result === 'string' ? result : String(result?.stdout || '');
         if (stage === 'merge' && /GitHub has not merged/i.test(mergeOut)) {
           failed = { ok: false, stage: 'merge', merged: false, error: new Error(mergeOut.trim()), plan };
           break;
@@ -270,7 +270,7 @@ function collectBlockedPlans(candidates, failed) {
       break;
     }
     const candidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const blocked = collectBlockedPlans(candidates, failed);
+    const blocked = collectBlockedPlans(candidates, new Set([...failed, ...needsReconcile]));
     const selected = candidates.find((candidate) => {
       if (!candidate) return false;
       const id = candidate.plan || candidate.rel;
@@ -348,7 +348,7 @@ function collectBlockedPlans(candidates, failed) {
       break;
     }
     const nextCandidates = queue.ready?.length ? queue.ready : [queue.nextPlan];
-    const nextBlocked = collectBlockedPlans(nextCandidates, failed);
+    const nextBlocked = collectBlockedPlans(nextCandidates, new Set([...failed, ...needsReconcile]));
     const next = nextCandidates.find((candidate) => {
       if (!candidate) return false;
       const id = candidate.plan || candidate.rel;

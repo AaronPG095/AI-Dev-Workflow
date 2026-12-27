@@ -195,15 +195,16 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
   assert.equal(mergeFailCalls, 1);
   assert.equal(mergeFailResult.stoppedReason, 'failed');
 
-  // Resuming after an ambiguous merge-stage failure must require reconciliation rather than re-running.
+  // Resuming after an ambiguous merge-stage failure must require reconciliation and block dependents.
   let reconcileCalls = 0;
   const reconcileResult = await runRoadmapLoop(root, {
     run: true,
     ledgerPath: join(root, 'ledger-merge-fail.jsonl'),
-    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
-    execute: async () => { reconcileCalls++; return { ok: true, merged: true, plan: plans[0].plan }; },
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: plans }),
+    execute: async (_root, plan) => { reconcileCalls++; return { ok: true, merged: true, plan: plan.rel }; },
   });
-  assert.equal(reconcileCalls, 0);
+  assert.equal(reconcileCalls, 1);
+  assert.equal(reconcileResult.executions[0].plan, 'docs/plans/D.plan.md');
   assert.equal(reconcileResult.stoppedReason, 'needs-reconcile');
 });
 
