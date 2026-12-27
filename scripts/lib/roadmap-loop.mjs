@@ -135,6 +135,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
   ));
   let created = false;
   let failed;
+  let mergeSucceeded = false;
   let ratchetBaseline = opts.ratchetBaseline;
   const context = { root, worktree, plan, branch, planItem };
   try {
@@ -186,6 +187,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
         break;
       }
     }
+    if (!failed) mergeSucceeded = true;
   } catch (error) {
     failed = { ok: false, stage: 'worktree', error, plan };
   } finally {
@@ -193,7 +195,7 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
       try {
         await execCmd('git', ['worktree', 'remove', '--force', '--', worktree], { cwd: root });
       } catch (error) {
-        if (!failed) failed = { ok: false, stage: 'cleanup', error, plan };
+        if (!failed) failed = { ok: false, stage: 'cleanup', error, plan, ...(mergeSucceeded ? { merged: true } : {}) };
       }
     }
   }
@@ -307,13 +309,14 @@ function collectBlockedPlans(candidates, failed) {
         merged.add(plan);
         planSucceeded = true;
       } else {
+        if (execution?.merged) merged.add(plan);
         planFailureReason = execution?.stage === 'ratchet' ? 'ratchet-rejected' : quota ? 'quota' : 'failed';
       }
       if (breakerState.tripped) {
         stoppedReason = 'circuit-breaker';
         break;
       }
-      if (success) break;
+      if (success || execution?.merged) break;
       if (attempt < retryLimit) continue;
     }
     if (stoppedReason === 'circuit-breaker') break;

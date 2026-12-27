@@ -154,6 +154,20 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
   });
   assert.equal(attempt, 2);
   assert.equal(sigResult.stoppedReason, 'circuit-breaker');
+
+  let cleanupCalls = 0;
+  const cleanupResult = await runRoadmapLoop(root, {
+    run: true,
+    maxRetriesPerPlan: 3,
+    ledgerPath: join(root, 'ledger-cleanup.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
+    execute: async () => {
+      cleanupCalls++;
+      return { ok: false, merged: true, stage: 'cleanup', plan: plans[0].plan, error: new Error('remove failed') };
+    },
+  });
+  assert.equal(cleanupCalls, 1);
+  assert.equal(cleanupResult.stoppedReason, 'failed');
 });
 
 test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out plan', (t) => {
