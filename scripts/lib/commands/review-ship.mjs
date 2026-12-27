@@ -563,7 +563,7 @@ export function createReviewShip(deps, commands = {}) {
         planPath: plan.rel,
         planContent: readFileSync(plan.full, 'utf8'),
         commitSha: git(['rev-parse', 'HEAD'], { allowFail: true }) || '',
-        reviewerId: plan.meta.reviewedBy || null,
+        reviewerId: plan.meta.reviewSession || plan.meta.reviewedBy || null,
         verdict: plan.meta.reviewVerdict || null,
         testSummary: { invariantsTotal: inv.total, invariantsPassed: inv.passed },
         sarifStatus: inv.passed && hyg.clean ? 'pass' : 'fail',

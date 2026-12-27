@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runRoadmapLoop } from '../lib/roadmap-loop.mjs';
 import { createLoopCircuitBreaker } from '../lib/loop-circuit-breaker.mjs';
 import {
   ATTESTATION_SCHEMA_VERSION,
@@ -63,6 +64,59 @@ test('buildGateAttestation and verifyGateAttestation detect tampering', () => {
   assert.match(badPlan.errors.join(' '), /planSha256 mismatch/);
 });
 
+test('verifyGateAttestation is invariant to nested test summary key order', () => {
+  const attestation = buildGateAttestation({
+    planPath: 'docs/plans/Test.plan.md',
+    testSummary: { suites: { unit: { passed: 3, failed: 0 }, integration: { passed: 2 } } },
+    timestamp: '2026-12-23T00:00:00Z',
+  });
+  const reordered = {
+    ...attestation,
+    tests: { suites: { integration: { passed: 2 }, unit: { failed: 0, passed: 3 } } },
+  };
+  assert.equal(verifyGateAttestation(reordered).ok, true);
+});
+
+test('runRoadmapLoop retries identical failures until the circuit breaker trips', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-repeats-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  let calls = 0;
+  const result = await runRoadmapLoop(root, {
+    run: true,
+    max: 5,
+    maxRetriesPerPlan: 4,
+    maxConsecutiveRepeats: 3,
+    ledgerPath: join(root, 'ledger.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: { rel: 'docs/plans/A.plan.md' }, ready: [{ plan: 'docs/plans/A.plan.md' }] }),
+    execute: async () => {
+      calls++;
+      return { ok: false, stage: 'run', error: new Error('same failure') };
+    },
+  });
+  assert.equal(calls, 3);
+  assert.equal(result.stoppedReason, 'circuit-breaker');
+  assert.equal(result.breaker.consecutiveRepeats, 3);
+});
+
+test('runRoadmapLoop continues to the next unmerged plan when continueOnError is enabled', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-continue-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const plans = ['A', 'B'].map((name) => ({ plan: `docs/plans/${name}.plan.md` }));
+  const result = await runRoadmapLoop(root, {
+    run: true,
+    continueOnError: true,
+    ledgerPath: join(root, 'ledger.jsonl'),
+    selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: plans }),
+    execute: async (_root, plan) => plan.rel.endsWith('/A.plan.md')
+      ? { ok: false, plan: plan.rel, stage: 'run', error: new Error('A failed') }
+      : { ok: true, merged: true, plan: plan.rel },
+  });
+  assert.deepEqual(result.executions.map((entry) => entry.plan), [
+    'docs/plans/A.plan.md', 'docs/plans/B.plan.md',
+  ]);
+  assert.equal(result.stoppedReason, 'no-unmerged-plan');
+});
+
 test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out plan', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'adw-attest-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -92,6 +146,7 @@ test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out p
     'title: Plan - Feature: Attest Test',
     'ticket: local://TST:TST-Plan-Attest-2026-12',
     'status: in-progress',
+    'reviewSession: rev-session-test',
     'agent: Gemini',
     'branch: feat/attest',
     '---',
@@ -112,7 +167,7 @@ test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out p
   git(['commit', '-m', 'add plan']);
   execFileSync(
     process.execPath,
-    [ticketCli, 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'rev-test', '--verdict', 'pass', '--summary', 'looks good'],
+    [ticketCli, 'review', planPath, '--agent', 'Codex', '--reviewer-id', 'rev-session-test', '--verdict', 'pass', '--summary', 'looks good'],
     { cwd: dir, encoding: 'utf8' },
   );
   git(['add', planPath]);
@@ -126,5 +181,6 @@ test('check --attest emits verifiable adw-attestation/v1 JSON for a closed-out p
   const parsed = JSON.parse(out);
   assert.equal(parsed.schemaVersion, ATTESTATION_SCHEMA_VERSION);
   assert.equal(parsed.planPath, planPath);
+  assert.equal(parsed.review.reviewerId, 'rev-session-test');
   assert.equal(verifyGateAttestation(parsed).ok, true);
 });

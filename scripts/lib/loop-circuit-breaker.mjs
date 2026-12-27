@@ -45,5 +45,9 @@ export function createLoopCircuitBreaker({
     };
   }
 
-  return { record };
+  function snapshot() {
+    return { iterations, totalTokens, totalCostUsd, consecutiveRepeats };
+  }
+
+  return { record, snapshot };
 }

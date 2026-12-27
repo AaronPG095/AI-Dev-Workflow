@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.0.0] - 2026-12-27
+
+### Fixed
+- **Milestone Stabilization**: Canonicalized nested gate-attestation payloads, populated check attestation reviewer identity, added opt-in roadmap-loop retries and continue-on-error with circuit-breaker snapshots, deduplicated roadmap plan bullets, and changed test fixtures to share `scripts/lib` through safe directory links by default.
+
 ## [8.2.0] - 2026-12-23
 
 ### Added

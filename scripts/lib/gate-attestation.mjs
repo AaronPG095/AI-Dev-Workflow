@@ -6,6 +6,14 @@ function sha256Hex(value) {
   return createHash('sha256').update(String(value ?? ''), 'utf8').digest('hex');
 }
 
+function canonicalize(value) {
+  if (Array.isArray(value)) return value.map(canonicalize);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalize(value[key])]));
+  }
+  return value;
+}
+
 function canonicalPayload(attestation) {
   return JSON.stringify({
     schemaVersion: attestation.schemaVersion,
@@ -16,7 +24,7 @@ function canonicalPayload(attestation) {
       reviewerId: attestation.review?.reviewerId ?? null,
       verdict: attestation.review?.verdict ?? null,
     },
-    tests: attestation.tests ?? {},
+    tests: canonicalize(attestation.tests ?? {}),
     sarifStatus: attestation.sarifStatus ?? 'pass',
     timestamp: attestation.timestamp ?? null,
   });

@@ -52,6 +52,8 @@
     "scripts/lib/commands/fleet-roadmap.mjs",
     "scripts/ticket.test.mjs",
     "scripts/tests/commands.test.mjs",
+    "scripts/tests/commands-roadmap-loop.test.mjs",
+    "scripts/tests/commands-codex-routing.test.mjs",
     "scripts/tests/distribution-sync.test.mjs",
     "scripts/tests/fleet-worktrees.test.mjs",
     "scripts/tests/helpers.mjs",

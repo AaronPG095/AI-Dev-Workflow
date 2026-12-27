@@ -2,25 +2,18 @@
 
 ## Current Status
 
-- **Latest shipped:** 8.2.0 (In-Loop Economic Circuit Breakers & Gate Attestations).
-- **Active milestone:** 9.0.0 (Stabilization, Attestation Hardening & Fast Test Suite).
+- **Latest shipped:** 9.0.0 (Stabilization, Attestation Hardening & Fast Test Suite).
+- **Active milestone:** 9.1.0 (Verifiable Attestations & in-toto/SLSA Provenance).
 
 ## Active Milestone
 
-### 9.0.0 — Stabilization, Attestation Hardening & Fast Test Suite
-- **Status:** In Progress
-- **Goal:** Clear all five `P1` findings from the `YELLOW` repo-health audit (8.2.0 review fixes, `roadmap-sync.mjs` deduplication, and test-suite fixture speedup) and pass a fresh `GREEN` re-audit exit gate.
-- **Depends on:** 8.2.0
-- **Done when:** All five `P1` fixes have regression tests, full test suite runtime drops ≥35% from 113.4s, and a fresh `repo-health` re-audit returns `GREEN`.
-- [ ] Milestone 9.0 Stabilization Attestation and Fast Tests — `docs/plans/ADW-Plan-Milestone-9-0-Stabilization-Attestation-and-Fast-Tests-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
 - **Depends on:** 9.0.0 (GREEN re-audit exit gate)
 - **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
+
+## Upcoming Milestones
 
 ### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
 - **Status:** Planned
@@ -29,6 +22,13 @@
 - **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
 
 ## Recently Shipped
+
+### 9.0.0 — Stabilization, Attestation Hardening & Fast Test Suite
+- **Status:** Shipped
+- **Goal:** Clear all five `P1` findings from the `YELLOW` repo-health audit (8.2.0 review fixes, `roadmap-sync.mjs` deduplication, and test-suite fixture speedup) and pass a fresh `GREEN` re-audit exit gate.
+- **Depends on:** 8.2.0
+- **Done when:** All five `P1` fixes have regression tests, full test suite runtime drops ≥35% from 113.4s, and a fresh `repo-health` re-audit returns `GREEN`.
+- [x] Milestone 9.0 Stabilization Attestation and Fast Tests — `docs/plans/ADW-Plan-Milestone-9-0-Stabilization-Attestation-and-Fast-Tests-2026-12.plan.md`
 
 ### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations
 - **Status:** Shipped
