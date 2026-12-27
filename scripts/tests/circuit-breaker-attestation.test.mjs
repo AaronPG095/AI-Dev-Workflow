@@ -147,7 +147,8 @@ test('runRoadmapLoop skips dependent plans on failure and normalizes transient e
     selectQueue: () => ({ state: 'ready', nextPlan: plans[0], ready: [plans[0]] }),
     execute: async () => {
       attempt++;
-      return { ok: false, stage: 'run', error: new Error(`failed at /tmp/adw-loop-run${attempt}/worktree`) };
+      const runId = attempt === 1 ? 'a1b2c3d4' : 'e5f60718';
+      return { ok: false, stage: 'run', error: new Error(`failed at /repo/.worktrees/roadmap-foo-${runId}`) };
     },
   });
   assert.equal(attempt, 2);

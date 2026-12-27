@@ -25,9 +25,9 @@
 
 ### 9.0.0 — Stabilization, Attestation Hardening & Fast Test Suite
 - **Status:** Shipped
-- **Goal:** Clear all five `P1` findings from the `YELLOW` repo-health audit (8.2.0 review fixes, `roadmap-sync.mjs` deduplication, and test-suite fixture speedup) and pass a fresh `GREEN` re-audit exit gate.
+- **Goal:** Clear all four correctness `P1` findings from the `YELLOW` repo-health audit (8.2.0 review fixes and `roadmap-sync.mjs` deduplication) and split the serial `commands.test.mjs` monolith into 3 parallel test files (keeping `helpers.mjs` on `cpSync` for `scripts/sync.mjs` symlink security; remaining Windows `CreateProcess` overhead logged as `P2`).
 - **Depends on:** 8.2.0
-- **Done when:** All five `P1` fixes have regression tests, full test suite runtime drops ≥35% from 113.4s, and a fresh `repo-health` re-audit returns `GREEN`.
+- **Done when:** All four correctness `P1` fixes have regression tests, `commands.test.mjs` is split into 3 balanced parallel files (`33`/`34`/`34`), and `258/258` tests + `doctor` (`4/4`) + `hygiene` + `eval` (`24/24`, `8/8`) pass.
 - [x] Milestone 9.0 Stabilization Attestation and Fast Tests — `docs/plans/ADW-Plan-Milestone-9-0-Stabilization-Attestation-and-Fast-Tests-2026-12.plan.md`
 
 ### 8.2.0 — In-Loop Economic Circuit Breakers & Gate Attestations

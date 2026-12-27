@@ -216,6 +216,7 @@ function normalizeFailureSignature(stage, errorText) {
   const normalized = String(errorText || 'failed')
     .replace(/\\/g, '/')
     .replace(/(?:adw-loop|adw-worktree|ticket-regression|rm-sync)-[a-z0-9-]+/gi, '<tmp>')
+    .replace(/roadmap-[a-z0-9_-]+-[0-9a-f]{8}/gi, 'roadmap-<tmp>')
     .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>')
     .replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z\b/g, '<ts>')
     .trim();
@@ -396,7 +397,12 @@ export function selectRoadmapLoopQueue(root, opts = {}) {
     milestone,
     phase: { name: phase.name, index: phase.index },
     nextPlan: ready[0] || null,
-    ready: ready.map((plan) => ({ plan: plan.rel, title: plan.meta.title || basename(plan.rel), status: plan.meta.status || 'draft' })),
+    ready: ready.map((plan) => ({
+      plan: plan.rel,
+      title: plan.meta.title || basename(plan.rel),
+      status: plan.meta.status || 'draft',
+      dependsOn: reasonByRel.get(plan.rel)?.internalDeps || [],
+    })),
     readyCount: ordered.length,
     blocked,
     stopCondition: { max, until: opts.until || 'phase-done' },
