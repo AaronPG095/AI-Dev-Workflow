@@ -164,26 +164,24 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
   if (matchingIndexes.length && matchIndex < 0) return { ok: true, changed: false };
   if (matchIndex >= 0) {
     let changed = false;
+    let line = data.lines[matchIndex];
+    if (state === 'in-progress') {
+      if (!line.includes(IN_PROGRESS)) {
+        const dash = line.indexOf(' —');
+        line = dash >= 0
+          ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
+          : `${line}${IN_PROGRESS}`;
+      }
+    } else {
+      line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
+    }
+    if (line !== data.lines[matchIndex]) {
+      data.lines[matchIndex] = line;
+      changed = true;
+    }
     for (const index of matchingIndexes.filter((i) => i !== matchIndex).sort((a, b) => b - a)) {
       data.lines.splice(index, 1);
       changed = true;
-    }
-    for (const index of [matchIndex]) {
-      let line = data.lines[index];
-      if (state === 'in-progress') {
-        if (!line.includes(IN_PROGRESS)) {
-          const dash = line.indexOf(' —');
-          line = dash >= 0
-            ? `${line.slice(0, dash)}${IN_PROGRESS}${line.slice(dash)}`
-            : `${line}${IN_PROGRESS}`;
-        }
-      } else {
-        line = line.replace(/^\s*(-\s*)\[\s\]/, '$1[x]').replaceAll(IN_PROGRESS, '');
-      }
-      if (line !== data.lines[index]) {
-        data.lines[index] = line;
-        changed = true;
-      }
     }
     if (!changed) return { ok: true, changed: false };
     writeFileSync(data.fullPath, data.lines.join(data.eol));

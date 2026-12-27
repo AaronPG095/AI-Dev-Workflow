@@ -805,3 +805,24 @@ test('roadmap sync and promotion deduplicate plan paths across phases and shippe
   assert.match(shipped, /- \[x\] Historical duplicate done/);
 });
 
+test('syncRoadmapPlan updates retained row before removing earlier duplicates', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'rm-sync-index-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const rmPath = join(root, 'docs/ROADMAP.md');
+  writeFileSync(rmPath, [
+    '## Active Milestone',
+    '### 9.0.0 — Stabilization',
+    '- [x] Plan A duplicate — `docs/plans/A.plan.md`',
+    '- [ ] Plan A open — `docs/plans/A.plan.md`',
+    '- [ ] Plan B open — `docs/plans/B.plan.md`',
+    '## Backlog (Unassigned)',
+  ].join('\n'), 'utf8');
+
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/A.plan.md', 'Plan A', 'done'), { ok: true, changed: true });
+  const after = readFileSync(rmPath, 'utf8');
+  assert.equal((after.match(/docs\/plans\/A\.plan\.md/g) || []).length, 1);
+  assert.match(after, /- \[x\] Plan A open — `docs\/plans\/A\.plan\.md`/);
+  assert.match(after, /- \[ \] Plan B open — `docs\/plans\/B\.plan\.md`/);
+});
+
