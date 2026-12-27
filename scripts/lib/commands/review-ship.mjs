@@ -1,5 +1,9 @@
 import { findCheckboxes } from '../markdown-plan.mjs';
-import { buildGateAttestation } from '../gate-attestation.mjs';
+import {
+  buildGateAttestation,
+  buildInTotoStatement,
+  verifyGateAttestation,
+} from '../gate-attestation.mjs';
 
 /**
  * Detect whether changed files affect workflow-manifest.json distributed files
@@ -513,6 +517,29 @@ export function createReviewShip(deps, commands = {}) {
 
   async check() {
     const plan = onePlan();
+    if (opts.verifyAttestation) {
+      const file = opts.verifyAttestation;
+      let attestation;
+      try {
+        if (!existsSync(file)) throw new Error('file does not exist');
+        attestation = JSON.parse(readFileSync(file, 'utf8'));
+      } catch (error) {
+        const result = { ok: false, file, plan: plan.rel, errors: [`unable to read attestation JSON: ${error.message}`] };
+        console.log(JSON.stringify(result, null, 2));
+        fail(`attestation verification failed:\n- ${result.errors.join('\n- ')}`);
+      }
+      const result = verifyGateAttestation(attestation, {
+        planContent: readFileSync(plan.full, 'utf8'),
+        commitSha: git(['rev-parse', 'HEAD'], { allowFail: true }) || '',
+      });
+      const report = { ...result, file, plan: plan.rel };
+      console.log(JSON.stringify(report, null, 2));
+      if (!result.ok) fail(`attestation verification failed:\n- ${result.errors.join('\n- ')}`);
+      return;
+    }
+    if (opts.attest && !['adw', 'in-toto'].includes(opts.format || 'adw')) {
+      fail(`unsupported attestation format "${opts.format}" (expected adw or in-toto)`);
+    }
     if (!opts.noRoadmap && config.roadmap?.enforce !== false) {
       const lint = lintRoadmap({ root: repoRoot, config });
       for (const warning of lint.warnings) console.warn(`Roadmap warning: ${warning}`);
@@ -568,7 +595,7 @@ export function createReviewShip(deps, commands = {}) {
         testSummary: { invariantsTotal: inv.total, invariantsPassed: inv.passed },
         sarifStatus: inv.passed && hyg.clean ? 'pass' : 'fail',
       });
-      console.log(JSON.stringify(att, null, 2));
+      console.log(JSON.stringify((opts.format || 'adw') === 'in-toto' ? buildInTotoStatement(att) : att, null, 2));
       return;
     }
     console.log(`${plan.rel}: closed out.`);

@@ -2,27 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 9.0.0 (Stabilization, Attestation Hardening & Fast Test Suite).
-- **Active milestone:** 9.1.0 (Verifiable Attestations & in-toto/SLSA Provenance).
+- **Latest shipped:** 9.1.0 (Verifiable Attestations & in-toto/SLSA Provenance).
+- **Active milestone:** 9.2.0 (MCP Prompts Registry, Live State Resources & Command Modularity).
 
 ## Active Milestone
 
-### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
-- **Status:** In Progress
-- **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
-- **Depends on:** 9.0.0 (GREEN re-audit exit gate)
-- **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
-- [ ] Milestone 9.1 Verifiable Attestations and in-toto Provenance — `docs/plans/ADW-Plan-Milestone-9-1-Verifiable-Attestations-and-in-toto-Provenance-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Add MCP `prompts/list` + `prompts/get` from the 13-command registry, live `adw://state/roadmap` and `adw://state/active-plan` resources in `adw-mcp.mjs`, and split `workspace-ops.mjs` and `plan-ops.mjs` below 1,000 lines each.
 - **Depends on:** 9.1.0
 - **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
+- **Status:** Shipped
+- **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
+- **Depends on:** 9.0.0 (GREEN re-audit exit gate)
+- **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
+- [x] Milestone 9.1 Verifiable Attestations and in-toto Provenance — `docs/plans/ADW-Plan-Milestone-9-1-Verifiable-Attestations-and-in-toto-Provenance-2026-12.plan.md`
 
 ### 9.0.0 — Stabilization, Attestation Hardening & Fast Test Suite
 - **Status:** Shipped

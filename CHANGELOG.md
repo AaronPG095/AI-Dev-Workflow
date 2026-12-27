@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [9.1.0] - 2026-12-27
+
+### Added
+- **Verifiable Attestations & in-toto Provenance**: Added in-toto Statement v1 output and `check --verify-attestation <file>` validation against the current plan and HEAD commit.
+
 ## [9.0.0] - 2026-12-27
 
 ### Fixed

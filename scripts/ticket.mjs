@@ -320,6 +320,7 @@ const BOOLEAN_FLAGS = new Set([
   '--attest',
   '--once',
 ]);
+const VALUE_FLAGS = new Set(['--format', '--verify-attestation']);
 for (let i = 0; i < rest.length; i++) {
   const a = rest[i];
   const isFleetPr = command === 'fleet' && a === '--pr';
@@ -332,6 +333,9 @@ for (let i = 0; i < rest.length; i++) {
     const rawKey = a.slice(2);
     const camel = rawKey.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
     const val = rest[++i];
+    if (VALUE_FLAGS.has(a) && (!val || val.startsWith('--'))) {
+      fail(`${a} requires a value`);
+    }
     opts[rawKey] = val;
     opts[camel] = val;
   } else {
