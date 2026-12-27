@@ -117,7 +117,7 @@ test('command-registry exports COMMAND_GROUPS, SLASH_COMMANDS, and KNOWN_COMMAND
   assert.ok(KNOWN_COMMANDS.has('eval'));
   assert.ok(SLASH_COMMANDS.some((s) => s.name === 'adw-help'));
   assert.ok(Array.isArray(COMMAND_GROUPS.Lifecycle));
-  const allCmdSrc = ['plan-ops.mjs', 'review-ship.mjs', 'workspace-ops.mjs', 'fleet-roadmap.mjs']
+  const allCmdSrc = ['plan-ops.mjs', 'plan-lifecycle.mjs', 'review-ship.mjs', 'workspace-ops.mjs', 'workspace-advanced.mjs', 'fleet-roadmap.mjs']
     .map((f) => readFileSync(join(scripts, 'lib/commands', f), 'utf8'))
     .join('\n');
   const aliases = new Set(['loop', 'audit']);

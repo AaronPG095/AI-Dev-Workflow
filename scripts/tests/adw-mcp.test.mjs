@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -10,8 +12,17 @@ const repoRoot = join(here, '..', '..');
 const mcpScript = join(repoRoot, 'scripts', 'mcp', 'adw-mcp.mjs');
 
 test('adw-mcp exposes outputSchema, returns structuredContent, and emits progress notifications', async (t) => {
-  const child = spawn(process.execPath, [mcpScript], { stdio: ['pipe', 'pipe', 'pipe'] });
-  t.after(() => child.kill());
+  const fixtureDir = mkdtempSync(join(tmpdir(), 'adw-mcp-fixture-'));
+  mkdirSync(join(fixtureDir, 'docs', 'plans'), { recursive: true });
+  writeFileSync(join(fixtureDir, 'docs', 'ROADMAP.md'), '# Fixture Roadmap\n\n## Active Milestone\n\n### 9.2.0 — Fixture\n', 'utf8');
+  writeFileSync(join(fixtureDir, 'docs', 'plans', 'TST-Plan-Active.plan.md'), '---\ntitle: Active Fixture\nstatus: in-progress\n---\n# Active\n', 'utf8');
+  const child = spawn(process.execPath, [mcpScript], { cwd: fixtureDir, stdio: ['pipe', 'pipe', 'pipe'] });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  t.after(async () => {
+    child.kill();
+    await closed;
+    rmSync(fixtureDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+  });
 
   let stderr = '';
   let exitError = null;
@@ -37,6 +48,36 @@ test('adw-mcp exposes outputSchema, returns structuredContent, and emits progres
     }
     return messages.find((m) => m.id === id);
   };
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 11, method: 'initialize', params: {} })}\n`);
+  const initializeRes = await waitForId(11);
+  assert.deepEqual(initializeRes.result.capabilities.prompts, {});
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 12, method: 'prompts/list', params: {} })}\n`);
+  const promptsRes = await waitForId(12);
+  assert.equal(promptsRes.result.prompts.length, 13);
+  assert.ok(promptsRes.result.prompts.every((prompt) => prompt.arguments[0].name === 'arguments'));
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 13, method: 'prompts/get', params: { name: 'adw-help', arguments: { arguments: '--compact' } } })}\n`);
+  const promptGetRes = await waitForId(13);
+  assert.equal(promptGetRes.result.messages[0].role, 'user');
+  assert.equal(promptGetRes.result.messages[0].content.type, 'text');
+  assert.match(promptGetRes.result.messages[0].content.text, /# \/adw-help/);
+  assert.match(promptGetRes.result.messages[0].content.text, /Arguments: --compact/);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 14, method: 'prompts/get', params: { name: 'adw-unknown' } })}\n`);
+  const unknownPromptRes = await waitForId(14);
+  assert.equal(unknownPromptRes.error.code, -32602);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 15, method: 'resources/read', params: { uri: 'adw://state/roadmap' } })}\n`);
+  const roadmapRes = await waitForId(15);
+  assert.equal(roadmapRes.result.contents[0].uri, 'adw://state/roadmap');
+  assert.match(roadmapRes.result.contents[0].text, /9\.2\.0 — Fixture/);
+
+  child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 16, method: 'resources/read', params: { uri: 'adw://state/active-plan' } })}\n`);
+  const activePlanRes = await waitForId(16);
+  assert.equal(activePlanRes.result.contents[0].uri, 'adw://state/active-plan');
+  assert.match(activePlanRes.result.contents[0].text, /status: in-progress/);
 
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })}\n`);
   const listRes = await waitForId(1);

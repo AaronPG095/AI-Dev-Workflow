@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { SLASH_COMMANDS } from '../lib/command-registry.mjs';
 
 const workflowRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const protocolVersion = '2024-11-05';
@@ -66,6 +67,10 @@ const resources = [
   ['adw://templates/plan', 'Plan template', 'docs/plans/_template.plan.md'],
   ['adw://templates/roadmap', 'Roadmap template', 'docs/_ROADMAP.template.md'],
 ].map(([uri, name, path]) => ({ uri, name, mimeType: 'text/markdown', path }));
+resources.push(
+  { uri: 'adw://state/roadmap', name: 'Active roadmap', mimeType: 'text/markdown', state: 'roadmap' },
+  { uri: 'adw://state/active-plan', name: 'Active plan', mimeType: 'text/markdown', state: 'active-plan' },
+);
 
 function rpcError(id, code, message) {
   return { jsonrpc: '2.0', id: id ?? null, error: { code, message } };
@@ -209,6 +214,27 @@ async function callTool(params, meta) {
 function readResource(uri) {
   const resource = resources.find((entry) => entry.uri === uri);
   if (!resource) throw new TypeError(`Unknown resource: ${uri}`);
+  if (resource.state === 'roadmap') {
+    const path = join(process.cwd(), 'docs/ROADMAP.md');
+    const text = existsSync(path) ? readFileSync(path, 'utf8') : 'No roadmap found at docs/ROADMAP.md.';
+    return { contents: [{ uri, mimeType: resource.mimeType, text }] };
+  }
+  if (resource.state === 'active-plan') {
+    const plansDir = join(process.cwd(), 'docs/plans');
+    let text = 'No active plan found in docs/plans/.';
+    if (existsSync(plansDir)) {
+      const activePlan = readdirSync(plansDir)
+        .filter((name) => name.endsWith('.plan.md') && name !== '_template.plan.md')
+        .sort()
+        .find((name) => {
+          const content = readFileSync(join(plansDir, name), 'utf8');
+          const fm = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+          return Boolean(fm && /^status:\s*(?:in-progress|doing)\s*$/im.test(fm[1]));
+        });
+      if (activePlan) text = readFileSync(join(plansDir, activePlan), 'utf8');
+    }
+    return { contents: [{ uri, mimeType: resource.mimeType, text }] };
+  }
   const path = join(workflowRoot, resource.path);
   if (!existsSync(path)) throw new Error(`Resource file is missing: ${resource.path}`);
   return { contents: [{ uri, mimeType: resource.mimeType, text: readFileSync(path, 'utf8') }] };
@@ -235,11 +261,33 @@ async function handle(request) {
         return null;
       case 'initialize':
         if (!hasId) return null;
-        return { jsonrpc: '2.0', id, result: { protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: 'adw-mcp', version: '1.0.0' } } };
+        return { jsonrpc: '2.0', id, result: { protocolVersion, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: 'adw-mcp', version: '1.0.0' } } };
       case 'ping':
         return hasId ? { jsonrpc: '2.0', id, result: {} } : null;
       case 'tools/list':
         return hasId ? { jsonrpc: '2.0', id, result: { tools } } : null;
+      case 'prompts/list':
+        return hasId ? { jsonrpc: '2.0', id, result: { prompts: SLASH_COMMANDS.map((cmd) => ({
+          name: cmd.name,
+          description: cmd.description || cmd.summary,
+          arguments: [{ name: 'arguments', description: 'Optional command arguments', required: false }],
+        })) } } : null;
+      case 'prompts/get': {
+        if (!hasId) return null;
+        if (typeof params.name !== 'string') throw new TypeError('prompts/get requires a prompt name');
+        const cmd = SLASH_COMMANDS.find((entry) => entry.name === params.name);
+        if (!cmd) throw new TypeError(`Unknown prompt: ${params.name}`);
+        const skillName = cmd.skill || cmd.name;
+        if (typeof skillName !== 'string' || !/^[a-z0-9][a-z0-9-]*$/i.test(skillName)) {
+          throw new TypeError(`Prompt has an invalid skill name: ${params.name}`);
+        }
+        const path = join(workflowRoot, '.agents/skills', skillName, 'SKILL.md');
+        if (!existsSync(path)) throw new TypeError(`Prompt skill file is missing: ${skillName}`);
+        let text = readFileSync(path, 'utf8');
+        const args = params.arguments?.arguments;
+        if (args !== undefined && args !== null && String(args).length) text += `\n\nArguments: ${String(args)}`;
+        return { jsonrpc: '2.0', id, result: { description: cmd.description || cmd.summary, messages: [{ role: 'user', content: { type: 'text', text } }] } };
+      }
       case 'tools/call': {
         if (!hasId) return null;
         const result = ticketQueue.then(() => callTool(params, params._meta));
