@@ -12,6 +12,7 @@
 - **Goal:** Add MCP `prompts/list` + `prompts/get` from the 13-command registry, live `adw://state/roadmap` and `adw://state/active-plan` resources in `adw-mcp.mjs`, and split `workspace-ops.mjs` and `plan-ops.mjs` below 1,000 lines each.
 - **Depends on:** 9.1.0
 - **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
+- [ ] Milestone 9.2 MCP Prompts Resources and Command Modularity — `docs/plans/ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12.plan.md`
 
 ## Upcoming Milestones
 
