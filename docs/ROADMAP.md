@@ -3,7 +3,7 @@
 ## Current Status
 
 - **Latest shipped:** 9.2.0 (MCP Prompts Registry, Live State Resources & Command Modularity).
-- **Active milestone:** None currently active.
+- **Active milestone:** None — Maintenance Mode (v9.2.0; Era 10 frozen per ADR-006).
 
 ## Active Milestone
 
