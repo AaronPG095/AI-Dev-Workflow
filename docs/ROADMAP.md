@@ -2,27 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 10.0.0 (Universal Sync Completeness & Review Hygiene).
-- **Active milestone:** 10.1.0 (Anti-Gaming Fleet Telemetry & Diverged-Branch Detection).
+- **Latest shipped:** 10.1.0 (Anti-Gaming Fleet Telemetry & Diverged-Branch Detection).
+- **Active milestone:** 10.2.0 (Sub-1,000-Line Command Modules & Pinned Reusable Workflows).
 
 ## Active Milestone
 
-### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
-- **Status:** In Progress
-- **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
-- **Depends on:** 10.0.0
-- **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
-- [ ] Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate — `docs/plans/ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Add `--pin <ref>` to `sync.mjs --universal` for immutable reusable workflow pinning and split `review-ship.mjs` and `workspace-advanced.mjs` under 1,000 lines each.
 - **Depends on:** 10.1.0
 - **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
+- **Status:** Shipped
+- **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
+- **Depends on:** 10.0.0
+- **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
+- [x] Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate — `docs/plans/ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12.plan.md`
 
 ### 10.0.0 — Universal Sync Completeness & Review Hygiene
 - **Status:** Shipped

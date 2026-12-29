@@ -883,3 +883,49 @@ test('listFilesRel traverses directory junctions/symlinks without EISDIR', async
   const checkRes = f.run('check');
   assert.equal(checkRes.status, 0, checkRes.stderr);
 });
+
+test('fleet-snapshot reports aheadBehind, unmergedBranches, untaggedHead, and enforces --strict-wip', async (t) => {
+  const { buildFleetSnapshot } = await import('../fleet-snapshot.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'adw-snap-10-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const remote = join(root, 'remote.git');
+  const repo = join(root, 'repo-a');
+  mkdirSync(join(repo, 'docs', 'plans'), { recursive: true });
+  execFileSync('git', ['init', '--bare', remote], { stdio: 'ignore' });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.name', 'Test'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['config', 'user.email', 'test@example.invalid'], { cwd: repo, stdio: 'ignore' });
+  writeFileSync(join(repo, 'README.md'), 'init\n');
+  writeFileSync(join(repo, 'docs', 'plans', 'TST-Plan-A.plan.md'), '---\ntitle: Active\nstatus: in-progress\nbranch: main\n---\n- [ ] open\n');
+  execFileSync('git', ['add', '.'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-m', 'init'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['tag', 'v1.0.0'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['remote', 'add', 'origin', remote], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['push', '-u', 'origin', 'main'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['checkout', '-b', 'feat/unmerged'], { cwd: repo, stdio: 'ignore' });
+  writeFileSync(join(repo, 'feature.txt'), 'wip\n');
+  execFileSync('git', ['add', 'feature.txt'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-m', 'feat'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['checkout', 'main'], { cwd: repo, stdio: 'ignore' });
+  writeFileSync(join(repo, 'main.txt'), 'ahead\n');
+  execFileSync('git', ['add', 'main.txt'], { cwd: repo, stdio: 'ignore' });
+  execFileSync('git', ['commit', '-m', 'ahead'], { cwd: repo, stdio: 'ignore' });
+
+  const snap = buildFleetSnapshot({ rootDir: root });
+  assert.equal(snap.wipSummary.doingCount, 1);
+  assert.equal(snap.wipSummary.unmergedBranchRepos, 1);
+  assert.equal(snap.wipSummary.untaggedRepos, 1);
+  assert.equal(snap.wipSummary.divergedRepos, 0);
+  const r = snap.repos.find((x) => x.repo === 'repo-a');
+  assert.deepEqual(r.aheadBehind, { ahead: 1, behind: 0, diverged: false });
+  assert.deepEqual(r.unmergedBranches, ['feat/unmerged']);
+  assert.equal(r.untaggedHead, true);
+
+  const failRes = spawnSync(process.execPath, [join(scripts, 'fleet-snapshot.mjs'), '--root', root, '--strict-wip', '0'], { encoding: 'utf8' });
+  assert.equal(failRes.status, 1);
+  assert.match(failRes.stderr, /WIP limit exceeded/);
+  const passRes = spawnSync(process.execPath, [join(scripts, 'fleet-snapshot.mjs'), '--root', root, '--strict-wip', '1'], { encoding: 'utf8' });
+  assert.equal(passRes.status, 0);
+  const badRes = spawnSync(process.execPath, [join(scripts, 'fleet-snapshot.mjs'), '--root', root, '--strict-wip', 'nope'], { encoding: 'utf8' });
+  assert.equal(badRes.status, 1);
+});

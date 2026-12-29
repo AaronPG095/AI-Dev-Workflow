@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
 ticket: local://ADW:ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12
 agent: Gemini
+branch: feat/m10-1-anti-gaming-fleet-telemetry
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-29
 ---
 # Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `inspectRepoSnapshot()` reports `aheadBehind` (`{ ahead, behind, diverged }` or `null` when no upstream), `unmergedBranches` (local branches not merged into HEAD, excluding current branch), and `untaggedHead` (boolean).
-- [ ] AC2: `wipSummary` in `buildFleetSnapshot()` includes `divergedRepos`, `unmergedBranchRepos`, and `untaggedRepos`.
-- [ ] AC3: `fleet-snapshot.mjs --strict-wip <max>` validates non-negative integers, prints the JSON snapshot, and exits non-zero (`1`) when `wipSummary.doingCount > max`.
-- [ ] AC4: Unit and CLI tests cover AC1–AC3; `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) are updated with zero external deps.
+- [x] AC1: `inspectRepoSnapshot()` reports `aheadBehind` (`{ ahead, behind, diverged }` or `null` when no upstream), `unmergedBranches` (local branches not merged into HEAD, excluding current branch), and `untaggedHead` (boolean). verified: cmd:node --test scripts/tests/fleet-worktrees.test.mjs
+- [x] AC2: `wipSummary` in `buildFleetSnapshot()` includes `divergedRepos`, `unmergedBranchRepos`, and `untaggedRepos`. verified: cmd:node --test scripts/tests/fleet-worktrees.test.mjs
+- [x] AC3: `fleet-snapshot.mjs --strict-wip <max>` validates non-negative integers, prints the JSON snapshot, and exits non-zero (`1`) when `wipSummary.doingCount > max`. verified: cmd:node --test scripts/tests/fleet-worktrees.test.mjs
+- [x] AC4: Unit and CLI tests cover AC1–AC3; `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) are updated with zero external deps. verified: cmd:node --test scripts/tests/fleet-worktrees.test.mjs (15/15)
 
 ## Steps
 
-- [ ] Extend `inspectRepoSnapshot()`, `wipSummary`, and `--strict-wip` CLI parsing in `scripts/fleet-snapshot.mjs` (AC1, AC2, AC3)
-- [ ] Add unit and CLI tests in `scripts/tests/fleet-worktrees.test.mjs` and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) (AC4)
+- [x] Extend `inspectRepoSnapshot()`, `wipSummary`, and `--strict-wip` CLI parsing in `scripts/fleet-snapshot.mjs` (AC1, AC2, AC3)
+- [x] Add unit and CLI tests in `scripts/tests/fleet-worktrees.test.mjs` and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) (AC4)
 
 ## Risks
 

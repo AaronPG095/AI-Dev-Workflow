@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.1.0] - 2026-12-29
+
+### Added
+- **Anti-Gaming Fleet Telemetry & WIP Gate**: Extended `scripts/fleet-snapshot.mjs` with `aheadBehind` (diverged-branch detection), `unmergedBranches`, `untaggedHead`, matching `wipSummary` counters, and `--strict-wip <max>`.
+
 ## [10.0.0] - 2026-12-29
 
 ### Fixed
