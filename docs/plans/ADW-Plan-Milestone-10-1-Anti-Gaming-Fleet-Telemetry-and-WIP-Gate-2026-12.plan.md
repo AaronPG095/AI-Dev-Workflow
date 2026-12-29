@@ -1,0 +1,58 @@
+---
+title: Plan - feature: Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
+ticket: local://ADW:ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12
+agent: Gemini
+---
+# Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
+
+## Summary
+
+Close the `fleet-snapshot.mjs` blind spots flagged in `ADR-006` by reporting `aheadBehind` (including diverged `main` detection), `unmergedBranches`, and `untaggedHead` per repo, aggregating them in `wipSummary`, and adding a `--strict-wip <max>` hard WIP-cap exit gate.
+
+## Context
+
+- `scripts/fleet-snapshot.mjs:120-249` only tracked branch-associated `in-progress` plans (`doingCount`), allowing diverged `main`, unmerged branches, or untagged releases to stay invisible.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `inspectRepoSnapshot()` reports `aheadBehind` (`{ ahead, behind, diverged }` or `null` when no upstream), `unmergedBranches` (local branches not merged into HEAD, excluding current branch), and `untaggedHead` (boolean).
+- [ ] AC2: `wipSummary` in `buildFleetSnapshot()` includes `divergedRepos`, `unmergedBranchRepos`, and `untaggedRepos`.
+- [ ] AC3: `fleet-snapshot.mjs --strict-wip <max>` validates non-negative integers, prints the JSON snapshot, and exits non-zero (`1`) when `wipSummary.doingCount > max`.
+- [ ] AC4: Unit and CLI tests cover AC1–AC3; `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) are updated with zero external deps.
+
+## Steps
+
+- [ ] Extend `inspectRepoSnapshot()`, `wipSummary`, and `--strict-wip` CLI parsing in `scripts/fleet-snapshot.mjs` (AC1, AC2, AC3)
+- [ ] Add unit and CLI tests in `scripts/tests/fleet-worktrees.test.mjs` and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.1.0`) (AC4)
+
+## Risks
+
+- Repos without an upstream tracking branch must not fail snapshot collection. Mitigate by returning `aheadBehind: null` cleanly when `git rev-list --left-right --count @{u}...HEAD` returns empty.
+- Invalid `--strict-wip` values could silently disable the gate. Mitigate by validating strictly as a non-negative integer and exiting non-zero on invalid input.
+
+## Out of scope
+
+- Workflow `--pin <ref>` and command-module splits (deferred to 10.2.0).
+- `## Backlog (Unassigned)` items.
+
+## Notes
+
+- Approved by user: `"/adw-loop through all"`.
+- Execution mode: Antigravity native (independent read-only `research` subagent review).
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->

@@ -12,6 +12,7 @@
 - **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
 - **Depends on:** 10.0.0
 - **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
+- [ ] Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate — `docs/plans/ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12.plan.md`
 
 ## Upcoming Milestones
 
