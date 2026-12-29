@@ -370,7 +370,7 @@ node scripts/ticket.mjs route --task <name> [--privacy local|non_sensitive] [--l
 node scripts/ticket.mjs review [<plan>] --codex
 node scripts/ticket.mjs eval [--lint] [--tasks] [--pilot <file> [--report <out>]] [--policy <file>] [--replay <file>] [--skill <name>] [--strict] [--json]   # validates frontmatter, links, CLI refs, thin 1-line wrappers (except `adw-help`), hardcoded Codex model IDs, `.agents/skills` ↔ `.claude/skills` mirror parity, matched pilot benchmarks (with optional Markdown report), adaptive policy candidates, and offline trajectory replays
 node scripts/ticket.mjs refresh [--pull] [--json]   # `refresh` tool repos & chat context
-node scripts/fleet-snapshot.mjs [--root <dir>] [--known-only] [--pretty] [--out <file>]   # zero-token Portfolio Compass fleet snapshot (`/adw-compass`)
+node scripts/fleet-snapshot.mjs [--root <dir>] [--known-only] [--pretty] [--out <file>] [--strict-wip <max>]   # zero-token Portfolio Compass fleet snapshot (`/adw-compass`)
 node scripts/ticket.mjs help [--json]
 # --verify-jit checks backticked repo file paths and annotates each match; --json returns each match's jit status and missingRefs
 

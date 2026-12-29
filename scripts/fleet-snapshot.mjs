@@ -142,6 +142,22 @@ export function inspectRepoSnapshot(dir, { inKnownRepos = false, gitTimeoutMs = 
   const lastCommitDate = runGit(dir, ['log', '-1', '--format=%cI'], gitTimeoutMs) || null;
   const lastCommitSubject = runGit(dir, ['log', '-1', '--format=%s'], gitTimeoutMs) || null;
   const latestTag = runGit(dir, ['describe', '--tags', '--abbrev=0'], gitTimeoutMs) || null;
+  const aheadBehindRaw = runGit(dir, ['rev-list', '--left-right', '--count', '@{u}...HEAD'], gitTimeoutMs);
+  let aheadBehind = null;
+  if (aheadBehindRaw) {
+    const [behindStr, aheadStr] = aheadBehindRaw.split(/\s+/);
+    const behind = Number(behindStr);
+    const ahead = Number(aheadStr);
+    if (Number.isInteger(behind) && Number.isInteger(ahead)) {
+      aheadBehind = { ahead, behind, diverged: ahead > 0 && behind > 0 };
+    }
+  }
+  const unmergedRaw = runGit(dir, ['branch', '--no-merged', 'HEAD', '--format=%(refname:short)'], gitTimeoutMs);
+  const unmergedBranches = unmergedRaw
+    ? unmergedRaw.split(/\r?\n/).map((b) => b.trim()).filter((b) => b && b !== branch)
+    : [];
+  const commitsSinceTagRaw = latestTag ? runGit(dir, ['rev-list', '--count', `${latestTag}..HEAD`], gitTimeoutMs) : '';
+  const untaggedHead = !latestTag || (commitsSinceTagRaw !== '' && Number(commitsSinceTagRaw) > 0);
 
   return {
     repo: name,
@@ -158,6 +174,9 @@ export function inspectRepoSnapshot(dir, { inKnownRepos = false, gitTimeoutMs = 
     lastCommitDate,
     lastCommitSubject,
     latestTag,
+    aheadBehind,
+    unmergedBranches,
+    untaggedHead,
   };
 }
 
@@ -216,6 +235,9 @@ export function buildFleetSnapshot({ workflowRoot, rootDir, knownOnly = false } 
       doingCount: repos.filter((r) => /^Doing\b/i.test(r.state)).length,
       openPlanRepos: repos.filter((r) => r.openItems > 0).length,
       dirtyRepos: repos.filter((r) => !r.clean).length,
+      divergedRepos: repos.filter((r) => r.aheadBehind?.diverged).length,
+      unmergedBranchRepos: repos.filter((r) => r.unmergedBranches.length > 0).length,
+      untaggedRepos: repos.filter((r) => r.untaggedHead).length,
     },
     repos,
     portfolioAdrs,
@@ -223,20 +245,33 @@ export function buildFleetSnapshot({ workflowRoot, rootDir, knownOnly = false } 
 }
 
 function parseArgs(argv) {
-  const opts = { knownOnly: false, pretty: false, rootDir: undefined, out: undefined };
+  const opts = { knownOnly: false, pretty: false, rootDir: undefined, out: undefined, strictWip: null };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--known-only') opts.knownOnly = true;
     else if (arg === '--pretty') opts.pretty = true;
     else if (arg === '--root' && argv[i + 1]) opts.rootDir = argv[++i];
     else if (arg === '--out' && argv[i + 1]) opts.out = argv[++i];
+    else if (arg === '--strict-wip') {
+      const raw = argv[++i];
+      if (raw === undefined || !/^\d+$/.test(raw)) {
+        throw new Error('--strict-wip requires a non-negative integer');
+      }
+      opts.strictWip = Number(raw);
+    }
   }
   return opts;
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
-  const opts = parseArgs(process.argv.slice(2));
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    process.stderr.write(`fleet-snapshot: ${error.message}\n`);
+    process.exit(1);
+  }
   const snapshot = buildFleetSnapshot({ rootDir: opts.rootDir, knownOnly: opts.knownOnly });
   const json = opts.pretty ? JSON.stringify(snapshot, null, 2) : JSON.stringify(snapshot);
   if (opts.out) {
@@ -245,5 +280,9 @@ if (isMain) {
     writeFileSync(outPath, `${json}\n`, 'utf8');
   } else {
     process.stdout.write(`${json}\n`);
+  }
+  if (opts.strictWip !== null && snapshot.wipSummary.doingCount > opts.strictWip) {
+    process.stderr.write(`fleet-snapshot: WIP limit exceeded (doingCount=${snapshot.wipSummary.doingCount} > ${opts.strictWip})\n`);
+    process.exitCode = 1;
   }
 }
