@@ -1257,3 +1257,31 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
   assert.equal(adwDoc.status, 0, adwDoc.stderr || adwDoc.stdout);
   assert.match(adwDoc.stdout, /universal/);
 });
+
+test('universal sync migrates ticket-done.yml, removes obsolete scripts, and flags stale callers', async (t) => {
+  const { findStaleTicketCliCallers } = await import('../sync.mjs');
+  const rootDir = join(scripts, '..');
+  const dir = mkdtempSync(join(tmpdir(), 'adw-univ-10-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, '.github', 'workflows'), { recursive: true });
+  mkdirSync(join(dir, 'scripts', 'hooks'), { recursive: true });
+  writeFileSync(join(dir, 'scripts', 'ticket.config.json'), JSON.stringify({ prefix: 'TST', protectedBranches: ['main'], tracker: 'local' }));
+  writeFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'name: Old\nsteps:\n  - run: node scripts/ticket.mjs ci-done\n');
+  writeFileSync(join(dir, 'scripts', 'hooks', 'adw-hook.mjs'), '// node scripts/ticket.mjs\n');
+  writeFileSync(join(dir, 'scripts', 'install.ps1'), 'node scripts/ticket.mjs hook install\n');
+  writeFileSync(join(dir, 'scripts', 'install.sh'), 'node scripts/ticket.mjs hook install\n');
+  writeFileSync(join(dir, 'scripts', 'custom-caller.ps1'), 'node scripts/ticket.mjs status\n');
+
+  assert.ok(findStaleTicketCliCallers(dir).includes('scripts/custom-caller.ps1'));
+  const checkRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--check'], { encoding: 'utf8' });
+  assert.equal(checkRes.status, 1);
+  assert.match(checkRes.stdout, /\[STALE-CALLER\] .*scripts\/custom-caller\.ps1/);
+
+  const applyRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal'], { encoding: 'utf8' });
+  assert.equal(applyRes.status, 0, applyRes.stderr || applyRes.stdout);
+  assert.match(readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8'), /reusable-ticket-done\.yml@main/);
+  assert.ok(!existsSync(join(dir, 'scripts', 'hooks', 'adw-hook.mjs')));
+  assert.ok(!existsSync(join(dir, 'scripts', 'install.ps1')));
+  assert.ok(!existsSync(join(dir, 'scripts', 'install.sh')));
+  assert.deepEqual(findStaleTicketCliCallers(dir), ['scripts/custom-caller.ps1']);
+});

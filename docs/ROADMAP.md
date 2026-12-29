@@ -2,25 +2,18 @@
 
 ## Current Status
 
-- **Latest shipped:** 9.2.0 (MCP Prompts Registry, Live State Resources & Command Modularity).
-- **Active milestone:** 10.0.0 (Universal Sync Completeness & Review Hygiene).
+- **Latest shipped:** 10.0.0 (Universal Sync Completeness & Review Hygiene).
+- **Active milestone:** 10.1.0 (Anti-Gaming Fleet Telemetry & Diverged-Branch Detection).
 
 ## Active Milestone
 
-### 10.0.0 — Universal Sync Completeness & Review Hygiene
-- **Status:** In Progress
-- **Goal:** Eliminate the two real downstream blockers hit across the fleet: auto-migrate `ticket-done.yml` / retire obsolete vendored scripts in `sync.mjs --universal`, and stop `review` auto-lesson capture from creating untracked `docs/lessons.md` files.
-- **Depends on:** 9.2.0
-- **Done when:** `sync.mjs --universal` migrates `ticket-done.yml`, removes `adw-hook.mjs`/`install.{ps1,sh}`, detects stale `ticket.mjs` callers on `--check`, and `autoCaptureBlockerResolutionLesson` skips creating untracked `docs/lessons.md` unless opted in.
-- [ ] Milestone 10.0 Universal Sync Completeness and Review Hygiene — `docs/plans/ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
 - **Depends on:** 10.0.0
 - **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
+
+## Upcoming Milestones
 
 ### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
 - **Status:** Planned
@@ -29,6 +22,13 @@
 - **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
 
 ## Recently Shipped
+
+### 10.0.0 — Universal Sync Completeness & Review Hygiene
+- **Status:** Shipped
+- **Goal:** Eliminate the two real downstream blockers hit across the fleet: auto-migrate `ticket-done.yml` / retire obsolete vendored scripts in `sync.mjs --universal`, and stop `review` auto-lesson capture from creating untracked `docs/lessons.md` files.
+- **Depends on:** 9.2.0
+- **Done when:** `sync.mjs --universal` migrates `ticket-done.yml`, removes `adw-hook.mjs`/`install.{ps1,sh}`, detects stale `ticket.mjs` callers on `--check`, and `autoCaptureBlockerResolutionLesson` skips creating untracked `docs/lessons.md` unless opted in.
+- [x] Milestone 10.0 Universal Sync Completeness and Review Hygiene — `docs/plans/ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12.plan.md`
 
 ### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
 - **Status:** Shipped

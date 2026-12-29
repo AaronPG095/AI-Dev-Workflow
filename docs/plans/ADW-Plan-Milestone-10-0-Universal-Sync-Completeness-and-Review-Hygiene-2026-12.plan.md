@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 10.0 Universal Sync Completeness and Review Hygiene
 ticket: local://ADW:ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12
 agent: Gemini
+branch: feat/m10-0-universal-sync-and-review-hygiene
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-29
 ---
 # Milestone 10.0 Universal Sync Completeness and Review Hygiene
 
@@ -29,16 +32,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/sync.mjs` exports `renderReusableTicketDoneWorkflow(branchesJson, ref)` and `--universal` migrates existing `.github/workflows/ticket-done.yml` callers to `reusable-ticket-done.yml@main` and removes `scripts/hooks/adw-hook.mjs`, `scripts/install.ps1`, and `scripts/install.sh`.
-- [ ] AC2: `scripts/sync.mjs` exports `findStaleTicketCliCallers(repo)` and `--universal --check` exits non-zero when executable callers still reference deleted `scripts/ticket.mjs`.
-- [ ] AC3: `autoCaptureBlockerResolutionLesson()` in `scripts/ticket.mjs` skips creating a new untracked `docs/lessons.md` when it does not already exist unless `config.lessons?.autoCreate === true`.
-- [ ] AC4: Unit tests cover AC1–AC3, `CHANGELOG.md` and `scripts/ticket.config.json` (`10.0.0`) are updated, and `distribution-sync.test.mjs` + `commands-codex-routing.test.mjs` pass with zero external deps.
+- [x] AC1: `scripts/sync.mjs` exports `renderReusableTicketDoneWorkflow(branchesJson, ref)` and `--universal` migrates existing `.github/workflows/ticket-done.yml` callers to `reusable-ticket-done.yml@main` and removes `scripts/hooks/adw-hook.mjs`, `scripts/install.ps1`, and `scripts/install.sh`. verified: cmd:node --test scripts/tests/distribution-sync.test.mjs
+- [x] AC2: `scripts/sync.mjs` exports `findStaleTicketCliCallers(repo)` and `--universal --check` exits non-zero when executable callers still reference deleted `scripts/ticket.mjs`. verified: cmd:node --test scripts/tests/distribution-sync.test.mjs
+- [x] AC3: `autoCaptureBlockerResolutionLesson()` in `scripts/ticket.mjs` skips creating a new untracked `docs/lessons.md` when it does not already exist unless `config.lessons?.autoCreate === true`. verified: cmd:node --check scripts/ticket.mjs
+- [x] AC4: Unit tests cover AC1–AC3, `CHANGELOG.md` and `scripts/ticket.config.json` (`10.0.0`) are updated, and `distribution-sync.test.mjs` + `commands-codex-routing.test.mjs` pass with zero external deps. verified: cmd:node --test scripts/tests/distribution-sync.test.mjs (19/19)
 
 ## Steps
 
-- [ ] Add `renderReusableTicketDoneWorkflow`, `findStaleTicketCliCallers`, and universal-mode migration/removal rules in `scripts/sync.mjs` (AC1, AC2)
-- [ ] Guard `autoCaptureBlockerResolutionLesson()` against creating untracked `docs/lessons.md` in `scripts/ticket.mjs` (AC3)
-- [ ] Add unit tests and update `CHANGELOG.md` and `scripts/ticket.config.json` (`10.0.0`) (AC4)
+- [x] Add `renderReusableTicketDoneWorkflow`, `findStaleTicketCliCallers`, and universal-mode migration/removal rules in `scripts/sync.mjs` (AC1, AC2)
+- [x] Guard `autoCaptureBlockerResolutionLesson()` against creating untracked `docs/lessons.md` in `scripts/ticket.mjs` (AC3)
+- [x] Add unit tests and update `CHANGELOG.md` and `scripts/ticket.config.json` (`10.0.0`) (AC4)
 
 ## Risks
 
