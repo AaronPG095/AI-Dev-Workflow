@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [10.2.0] - 2026-12-29
 
 ### Added
-- **Pinned Reusable Workflows & Sub-1,000-Line Command Modules**: Added validated `--pin <ref>` to `scripts/sync.mjs --universal` to pin both `reusable-plan-check.yml` and `reusable-ticket-done.yml`, and extracted `ship-ops.mjs` (`515` lines) and `workspace-eval.mjs` (`354` lines) so every file under `scripts/lib/commands/*.mjs` is under 1,000 lines.
+- **Pinned Reusable Workflows & Sub-1,000-Line Command Modules**: Added validated `--pin <ref>` to `scripts/sync.mjs --universal` to pin both `reusable-plan-check.yml` and `reusable-ticket-done.yml`, and extracted `ship-ops.mjs` (`499` lines) and `workspace-eval.mjs` (`353` lines) so every file under `scripts/lib/commands/*.mjs` is under 1,000 lines.
 
 ## [10.1.0] - 2026-12-29
 
