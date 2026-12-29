@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: M10.2 Follow-Up Cleanup
 ticket: local://ADW:ADW-Plan-M10-2-Follow-Up-Cleanup-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-M10-2-Follow-Up-Cleanup-2026-12
 agent: Gemini
+branch: chore/m10-2-followup-cleanup
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-29
 ---
 # M10.2 Follow-Up Cleanup
 
@@ -37,7 +40,7 @@ None
 
 - [ ] Remove unused duplicate `checkDownstreamDrift` from `scripts/lib/commands/ship-ops.mjs`. (AC1)
 - [ ] Update `CHANGELOG.md` `10.2.0` module line counts to match actual file lengths. (AC2)
-- [ ] Run verification tests and doctor checks. (AC1, AC2)
+- [x] Run verification tests and doctor checks. (AC1, AC2)
 
 ## Risks
 

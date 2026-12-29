@@ -4,21 +4,6 @@ import {
   buildInTotoStatement,
   verifyGateAttestation,
 } from '../gate-attestation.mjs';
-
-/**
- * Detect whether changed files affect workflow-manifest.json distributed files
- * and return a post-merge downstream sync reminder.
- */
-export function checkDownstreamDrift({ changedFiles = [], manifestFiles = [] } = {}) {
-  const norm = (p) => String(p || '').replace(/\\/g, '/');
-  const manifestSet = new Set(manifestFiles.map(norm));
-  const matchedFiles = changedFiles.map(norm).filter((f) => manifestSet.has(f) || f.endsWith('scripts/workflow-manifest.json'));
-  return {
-    syncNeeded: matchedFiles.length > 0,
-    matchedFiles,
-    command: 'node scripts/sync.mjs --remote',
-  };
-}
 import {
   syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases,
   compactRoadmap, lintRoadmap, promoteCompletedMilestone,
