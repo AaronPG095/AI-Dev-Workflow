@@ -6,6 +6,7 @@
 - **Active milestone:** None currently active.
 
 ## Active Milestone
+- [x] M10.2 Follow-Up Cleanup — `docs/plans/ADW-Plan-M10-2-Follow-Up-Cleanup-2026-12.plan.md`
 
 - None currently active.
 
