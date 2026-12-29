@@ -14,6 +14,12 @@ agent: Gemini
 branch: chore/m10-2-followup-cleanup
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-29
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: dfc5b597-2022-41eb-a91d-c28f669f141e
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 0c86c17de3b6322a1bd6df05361c47d7d3472f35c6ef9bb9523295aaf2d0e326
 ---
 # M10.2 Follow-Up Cleanup
 
@@ -57,3 +63,4 @@ No behavior changes, no changes to `review-ship.mjs`, no changes to `workspace-e
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-29 10:13 UTC, Gemini (review: pass): Removed the unused duplicate checkDownstreamDrift export from ship-ops.mjs (preserving the active export in review-ship.mjs) and corrected CHANGELOG.md [10.2.0] line counts to 499 and 353 with no unintended edits or regressions. [reviewer: dfc5b597-2022-41eb-a91d-c28f669f141e]
