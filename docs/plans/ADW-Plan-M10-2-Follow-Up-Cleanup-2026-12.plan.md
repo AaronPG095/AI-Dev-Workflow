@@ -33,13 +33,13 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: Remove unused duplicate `export function checkDownstreamDrift` from `scripts/lib/commands/ship-ops.mjs` while keeping the active export in `scripts/lib/commands/review-ship.mjs` intact and passing tests.
-- [ ] AC2: Update `CHANGELOG.md` `[10.2.0]` entry with the exact line counts for `ship-ops.mjs` and `workspace-eval.mjs`.
+- [x] AC1: Remove unused duplicate `export function checkDownstreamDrift` from `scripts/lib/commands/ship-ops.mjs` while keeping the active export in `scripts/lib/commands/review-ship.mjs` intact and passing tests. verified: commands.test.mjs and commands-codex-routing.test.mjs 67/67 passed; active export in review-ship.mjs intact
+- [x] AC2: Update `CHANGELOG.md` `[10.2.0]` entry with the exact line counts for `ship-ops.mjs` and `workspace-eval.mjs`. verified: Get-Content confirmed ship-ops.mjs=499 and workspace-eval.mjs=353, matching CHANGELOG.md
 
 ## Steps
 
-- [ ] Remove unused duplicate `checkDownstreamDrift` from `scripts/lib/commands/ship-ops.mjs`. (AC1)
-- [ ] Update `CHANGELOG.md` `10.2.0` module line counts to match actual file lengths. (AC2)
+- [x] Remove unused duplicate `checkDownstreamDrift` from `scripts/lib/commands/ship-ops.mjs`. (AC1)
+- [x] Update `CHANGELOG.md` `10.2.0` module line counts to match actual file lengths. (AC2)
 - [x] Run verification tests and doctor checks. (AC1, AC2)
 
 ## Risks
