@@ -40,7 +40,7 @@ None
 - [x] Update Section 3 of `.agents/skills/era-architect/SKILL.md` and mirror byte-identically to `.claude/skills/era-architect/SKILL.md`. (AC1)
 - [x] Add regression assertions in `scripts/tests/commands-codex-routing.test.mjs` for the numbered `1`–`7` decision block. (AC2)
 - [x] Run test suite, `eval --strict`, `eval --tasks`, and sync check. (AC1, AC2)
-- [ ] Run `node scripts/install-global.mjs` and verify with `--check`. (AC3)
+- [x] Run `node scripts/install-global.mjs` and verify with `--check`. (AC3)
 
 ## Risks
 
