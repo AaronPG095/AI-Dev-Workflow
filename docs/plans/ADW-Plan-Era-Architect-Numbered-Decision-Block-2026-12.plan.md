@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era Architect Numbered Decision Block
 ticket: local://ADW:ADW-Plan-Era-Architect-Numbered-Decision-Block-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 6658aea4-e66d-4d8d-ba4c-84df8b17f9fe
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 4143e37831cba07a3b5a6e15f52f3f7c9bb1603c69b56a393376aa575cf8a17f
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/200
 ---
 # Era Architect Numbered Decision Block
 
