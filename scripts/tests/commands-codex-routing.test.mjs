@@ -1351,6 +1351,12 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
   assert.match(eraSkill, /≤7 days/);
   assert.match(eraSkill, /^- \*\*`RED`.*skip external feature research/im);
   assert.match(eraSkill, /^- \*\*`YELLOW`.*GREEN.*re-audit exit gate/im);
+  for (let i = 1; i <= 7; i += 1) {
+    assert.ok(eraSkill.includes(`| **${i}** |`), `era-architect missing decision option ${i}`);
+  }
+  for (const term of ['/adw-loop', 'Antigravity native', '(Codex)', '/grill-me-list', '/adw-compass', 'Reply with a number']) {
+    assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
+  }
 
   const improveSkill = readFileSync(join(root, '.agents/skills/recursive-improve/SKILL.md'), 'utf8');
   assert.match(improveSkill, /Stabilize-First Priority Rule/i);

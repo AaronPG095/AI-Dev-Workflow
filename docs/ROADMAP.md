@@ -6,6 +6,7 @@
 - **Active milestone:** None currently active.
 
 ## Active Milestone
+- [x] Era Architect Numbered Decision Block — `docs/plans/ADW-Plan-Era-Architect-Numbered-Decision-Block-2026-12.plan.md`
 - [x] M10.2 Follow-Up Cleanup — `docs/plans/ADW-Plan-M10-2-Follow-Up-Cleanup-2026-12.plan.md`
 
 - None currently active.

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era Architect Numbered Decision Block
 ticket: local://ADW:ADW-Plan-Era-Architect-Numbered-Decision-Block-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Era-Architect-Numbered-Decision-Block-2026-12
 agent: Gemini
+branch: feat/era-architect-numbered-decision-block
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-29
 ---
 # Era Architect Numbered Decision Block
 
@@ -28,15 +31,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` are byte-identical, under 70 lines, preserve all existing health-gate assertions, and define numbered options `1`–`7` with native and Codex `/adw-loop` choices plus a single-number reply shortcut.
-- [ ] AC2: `scripts/tests/commands-codex-routing.test.mjs` asserts the numbered `1`–`7` decision block and native/Codex `/adw-loop` options in `era-architect`, and all tests and skill/task evals pass.
-- [ ] AC3: Global skill copies are synced via `node scripts/install-global.mjs` and `node scripts/install-global.mjs --check` passes.
+- [x] AC1: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` are byte-identical, under 70 lines, preserve all existing health-gate assertions, and define numbered options `1`–`7` with native and Codex `/adw-loop` choices plus a single-number reply shortcut. verified: 43 lines, byte-identical across .agents and .claude, all existing + 1-7 assertions pass
+- [x] AC2: `scripts/tests/commands-codex-routing.test.mjs` asserts the numbered `1`–`7` decision block and native/Codex `/adw-loop` options in `era-architect`, and all tests and skill/task evals pass. verified: commands-codex-routing.test.mjs 34/34 passed; eval --strict 24/24 passed; eval --tasks 8/8 passed; bundle up to date
+- [x] AC3: Global skill copies are synced via `node scripts/install-global.mjs` and `node scripts/install-global.mjs --check` passes. verified: install-global.mjs copied updated era-architect and install-global.mjs --check returned [OK] for all entries
 
 ## Steps
 
-- [ ] Update Section 3 of `.agents/skills/era-architect/SKILL.md` and mirror byte-identically to `.claude/skills/era-architect/SKILL.md`. (AC1)
-- [ ] Add regression assertions in `scripts/tests/commands-codex-routing.test.mjs` for the numbered `1`–`7` decision block. (AC2)
-- [ ] Run test suite, `eval --strict`, `eval --tasks`, and sync check. (AC1, AC2)
+- [x] Update Section 3 of `.agents/skills/era-architect/SKILL.md` and mirror byte-identically to `.claude/skills/era-architect/SKILL.md`. (AC1)
+- [x] Add regression assertions in `scripts/tests/commands-codex-routing.test.mjs` for the numbered `1`–`7` decision block. (AC2)
+- [x] Run test suite, `eval --strict`, `eval --tasks`, and sync check. (AC1, AC2)
 - [ ] Run `node scripts/install-global.mjs` and verify with `--check`. (AC3)
 
 ## Risks

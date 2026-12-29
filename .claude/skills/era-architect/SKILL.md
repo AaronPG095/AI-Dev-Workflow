@@ -23,13 +23,20 @@ Design a multi-milestone, **health-gated** Next-Era Architecture grounded in liv
   - **Era 3 (Scale & Autonomy):** Fleet-wide orchestration, smart routing, and observability.
 
 ## 3. Visual Decision Card
-State the **`repo-health` Verdict (`RED` / `YELLOW` / `GREEN`)** and key `P0`/`P1` counts prominently at the top, then present:
-- **Option A (Recommended):**
-  - When **`RED`**: Seed and execute the Stabilization Era only (no expansion eras).
-  - When **`YELLOW`**: Seed Stabilization Era 1 with an explicit `GREEN` re-audit gate before Era 2+.
-  - When **`GREEN`**: Seed the full next-era roadmap in `docs/ROADMAP.md` and ship Era 1 Phase 1 immediately.
-- **Option B:** Write a standalone `docs/architecture/ADW-Blueprint-Next-Era.md` first.
-- **Option C:** Stress-test the architecture via `grill-me`.
+State the **`repo-health` Verdict (`RED` / `YELLOW` / `GREEN`)** and key `P0`/`P1` counts prominently at the top, then present this numbered decision block (health-gated; always leaving `## Backlog (Unassigned)` untouched):
+
+| # | Action | Behavior |
+| --- | --- | --- |
+| **1** | **Seed & `/adw-loop` all (Antigravity native)** *(Recommended when `GREEN`/`YELLOW`)* | Seed proposed milestones into `docs/ROADMAP.md` and run `/adw-loop` through all of them in Antigravity native mode. |
+| **2** | **Seed & `/adw-loop` all (Codex)** *(Recommended when Codex quota is healthy)* | Same as `1`, delegating implementation via `/adw-loop` with Codex. |
+| **3** | **Seed `docs/ROADMAP.md` only** | Write the proposed milestones into `docs/ROADMAP.md` without starting execution yet. |
+| **4** | **Seed & execute Milestone 1 only** | Seed all proposed milestones, then implement and ship only the first milestone/phase and stop. |
+| **5** | **Stress-test via `/grill-me-list` (or `/grill-me`)** | Run a one-pass batch questionnaire on scope, ordering, and tradeoffs before seeding. |
+| **6** | **Write standalone blueprint first** | Write `docs/architecture/ADW-Blueprint-Next-Era.md` without editing `docs/ROADMAP.md`. |
+| **7** | **Housekeeping / `/adw-compass` first** | Clear dirty repos, stale PRs/worktrees, or run a portfolio WIP audit before seeding a new era. |
+
+- **Health-gate enforcement on `1`–`4`:** When **`RED`**, scope strictly to the Stabilization Era only (no expansion eras). When **`YELLOW`**, seed Stabilization Era 1 with an explicit `GREEN` re-audit exit gate before Era 2+.
+- **Reply shortcut:** End with *"Reply with a number (`1`–`7`) or add a modifier (e.g. `2 — skip M3`, `4 with codex`)."*
 
 ## Roadmap contract
 
