@@ -43,6 +43,7 @@ const opts = {
   bootstrap: false,
   universal: false,
   initPrefix: '',
+  pin: 'main',
   remote: false,
   upstream: 'AaronPG095/AI-Dev-Workflow',
   branch: 'main',
@@ -62,6 +63,13 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--upstream' || a === '-Upstream') opts.upstream = args[++i] || opts.upstream;
   else if (a === '--branch' || a === '-Branch') opts.branch = args[++i] || opts.branch;
   else if (a === '--init-prefix' || a === '-InitPrefix') opts.initPrefix = args[++i] || '';
+  else if (a === '--pin') {
+    const ref = args[++i];
+    if (!ref || ref.startsWith('-') || ref.includes('..') || !/^[A-Za-z0-9._/-]+$/.test(ref)) {
+      throw new Error('--pin requires a valid git tag, branch, or commit SHA');
+    }
+    opts.pin = ref;
+  }
   else opts.repos.push(a);
 }
 
@@ -191,7 +199,7 @@ export function renderDevProcessSection({ prefix, noNewFilesUnder = ['src'], max
   ].join('\n');
 }
 
-export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]') {
+export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]', ref = 'main') {
   return [
     'name: Plan check',
     '',
@@ -202,7 +210,7 @@ export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]') {
     '',
     'jobs:',
     '  plan-check:',
-    '    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-plan-check.yml@main',
+    `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-plan-check.yml@${ref}`,
     '',
   ].join('\n');
 }
@@ -394,11 +402,11 @@ async function sync() {
       compare('scripts/ticket.config.json', JSON.stringify(cfg, null, 2));
       const planCheck = '.github/workflows/plan-check.yml';
       if (!opts.bootstrap || !lstatSync(join(repo, planCheck), { throwIfNoEntry: false })) {
-        compare(planCheck, renderReusablePlanCheckWorkflow(branches));
+        compare(planCheck, renderReusablePlanCheckWorkflow(branches, opts.pin));
       }
       const ticketDone = '.github/workflows/ticket-done.yml';
       if (lstatSync(join(repo, ticketDone), { throwIfNoEntry: false })?.isFile()) {
-        compare(ticketDone, renderReusableTicketDoneWorkflow(branches));
+        compare(ticketDone, renderReusableTicketDoneWorkflow(branches, opts.pin));
       }
       for (const path of manifest.prefix) {
         if (path.startsWith('.agents/skills/') || path.startsWith('.claude/skills/')) continue;

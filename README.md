@@ -538,7 +538,7 @@ node scripts/sync.mjs --ensure-bridges
 node scripts/install-global.mjs [--check|--uninstall] [--skip-npm]
 # ADW_SKIP_NPM=1 also skips global npm link/unlink checks (useful in isolated tests).
 # Links core skills plus all `/adw-*` slash wrappers and skips unmanaged directories instead of deleting them.
-node scripts/sync.mjs --all-known --universal
+node scripts/sync.mjs --all-known --universal [--pin <tag|sha>]
 
 # Bootstrap a brand-new repository with starter config
 .\scripts\sync-repos.ps1 C:\path\to\my-repo -InitPrefix MYP

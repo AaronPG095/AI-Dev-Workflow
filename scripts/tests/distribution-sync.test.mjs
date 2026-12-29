@@ -1072,7 +1072,7 @@ test('I1: characterization of scripts/lib/* ESM modules, command surface parity,
   t.after(() => rmSync(symbolRoot, { recursive: true, force: true }));
   cpSync(join(scripts, 'lib'), join(symbolRoot, 'scripts/lib'), { recursive: true });
   const libMap = symLib.collectRepoSymbolMap(symbolRoot, { filter: 'scripts/lib/', maxFiles: 100 });
-  assert.equal(libMap.shownFiles, 48);
+  assert.equal(libMap.shownFiles, 50);
 
   // 5. workflow-manifest.json and sync.mjs --check --bundle-only .
   const manifest = JSON.parse(readFileSync(join(scripts, 'workflow-manifest.json'), 'utf8'));
@@ -1284,4 +1284,11 @@ test('universal sync migrates ticket-done.yml, removes obsolete scripts, and fla
   assert.ok(!existsSync(join(dir, 'scripts', 'install.ps1')));
   assert.ok(!existsSync(join(dir, 'scripts', 'install.sh')));
   assert.deepEqual(findStaleTicketCliCallers(dir), ['scripts/custom-caller.ps1']);
+
+  const pinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', 'v10.0.0'], { encoding: 'utf8' });
+  assert.equal(pinRes.status, 0, pinRes.stderr || pinRes.stdout);
+  assert.match(readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8'), /reusable-plan-check\.yml@v10\.0\.0/);
+  assert.match(readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8'), /reusable-ticket-done\.yml@v10\.0\.0/);
+  const badPinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', '../bad'], { encoding: 'utf8' });
+  assert.notEqual(badPinRes.status, 0);
 });

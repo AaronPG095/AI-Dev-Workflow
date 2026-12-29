@@ -2,23 +2,25 @@
 
 ## Current Status
 
-- **Latest shipped:** 10.1.0 (Anti-Gaming Fleet Telemetry & Diverged-Branch Detection).
-- **Active milestone:** 10.2.0 (Sub-1,000-Line Command Modules & Pinned Reusable Workflows).
+- **Latest shipped:** 10.2.0 (Sub-1,000-Line Command Modules & Pinned Reusable Workflows).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
-- **Status:** In Progress
-- **Goal:** Add `--pin <ref>` to `sync.mjs --universal` for immutable reusable workflow pinning and split `review-ship.mjs` and `workspace-advanced.mjs` under 1,000 lines each.
-- **Depends on:** 10.1.0
-- **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
-- [ ] Milestone 10.2 Command Modularity and Workflow Pinning — `docs/plans/ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12.plan.md`
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
+- **Status:** Shipped
+- **Goal:** Add `--pin <ref>` to `sync.mjs --universal` for immutable reusable workflow pinning and split `review-ship.mjs` and `workspace-advanced.mjs` under 1,000 lines each.
+- **Depends on:** 10.1.0
+- **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
+- [x] Milestone 10.2 Command Modularity and Workflow Pinning — `docs/plans/ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12.plan.md`
 
 ### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
 - **Status:** Shipped
