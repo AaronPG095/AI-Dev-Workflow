@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 10.2 Command Modularity and Workflow Pinning
 ticket: local://ADW:ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 8e5add82-a220-40af-b546-59b540a7a213
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: b09b4b280fa538c0bebde0c5fec88afb91c92449047358dc63a57e3f1354097d
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/198
 ---
 # Milestone 10.2 Command Modularity and Workflow Pinning
 
