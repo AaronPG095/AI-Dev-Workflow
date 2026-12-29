@@ -1,0 +1,59 @@
+---
+title: Plan - feature: Milestone 10.2 Command Modularity and Workflow Pinning
+ticket: local://ADW:ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12
+agent: Gemini
+---
+# Milestone 10.2 Command Modularity and Workflow Pinning
+
+## Summary
+
+Add immutable reusable-workflow pinning (`--pin <ref>`) to `scripts/sync.mjs --universal` so downstream callers pin to release tags or commit SHAs instead of floating `@main`, and split the last two >1,000-line command modules (`review-ship.mjs` and `workspace-advanced.mjs`) into focused submodules under 1,000 lines each.
+
+## Context
+
+- `scripts/sync.mjs` renders `reusable-plan-check.yml@main` and `reusable-ticket-done.yml@main` with floating `@main`.
+- `scripts/lib/commands/review-ship.mjs` (`1,102` lines) and `scripts/lib/commands/workspace-advanced.mjs` (`1,100` lines) are the only two remaining command modules over 1,000 lines.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/sync.mjs` accepts `--pin <ref>` (validating `/^[A-Za-z0-9._/-]+$/` without `..` or leading `-`, exiting non-zero on invalid/missing value) and pins both `plan-check.yml` and `ticket-done.yml` to `@<ref>` in `--universal` mode.
+- [ ] AC2: `scripts/lib/commands/ship-ops.mjs` is extracted from `review-ship.mjs` (`ship`, `pr`, `done`, `merge`) and `scripts/lib/commands/workspace-eval.mjs` is extracted from `workspace-advanced.mjs` (`doctor`, `verify`, `hygiene`), leaving every file under `scripts/lib/commands/*.mjs` strictly under 1,000 lines with zero circular imports.
+- [ ] AC3: Both new submodules are registered in `scripts/workflow-manifest.json`, added to `allCmdSrc` in `scripts/tests/commands-codex-routing.test.mjs`, and `shownFiles` in `scripts/tests/distribution-sync.test.mjs` is updated (`48 → 50`).
+- [ ] AC4: Tests cover `--pin <ref>` (valid & invalid), `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.2.0`) are updated, and `distribution-sync.test.mjs` + `commands-codex-routing.test.mjs` pass with zero external deps.
+
+## Steps
+
+- [ ] Add validated `--pin <ref>` option to `scripts/sync.mjs` and pin both reusable workflow renderers (AC1)
+- [ ] Extract `ship-ops.mjs` and `workspace-eval.mjs` and register in manifest + tests (AC2, AC3)
+- [ ] Add `--pin` test and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.2.0`) (AC4)
+
+## Risks
+
+- Splitting command modules could miss a destructured dependency or break `command-registry` source checks. Mitigate by passing the same `deps` object, importing the submodule directly in the parent factory, updating `allCmdSrc`, and running `distribution-sync.test.mjs` + `commands-codex-routing.test.mjs`.
+
+## Out of scope
+
+- Further decomposition of `scripts/ticket.mjs` or test files.
+- `## Backlog (Unassigned)` items.
+
+## Notes
+
+- Approved by user: `"/adw-loop through all"`.
+- Execution mode: Antigravity native (independent read-only `research` subagent review).
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
