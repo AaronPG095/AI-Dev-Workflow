@@ -1,7 +1,7 @@
 ---
 title: Plan - feature: Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
 ticket: local://ADW:ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: f61494fa-2b4d-44a3-85f9-763b21c47cd2
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 07b11e842772457276896214c92c257f59553219db4822a4e2ea4db4d03dc58e
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/197
 ---
 # Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate
 
