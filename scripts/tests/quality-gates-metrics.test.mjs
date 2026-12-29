@@ -950,6 +950,25 @@ test('G1: hunk/most-recent escaped-defect precision, deduplicated auto-lessons o
   ], [], { omitPlan: true });
   assert.equal(blockRes.status, 0, blockRes.stderr);
 
+  const passDefaultRes = f.run('review', [
+    bugPlanRel,
+    '--agent',
+    'Codex',
+    '--verdict',
+    'pass',
+    '--summary',
+    'Added negative boundary check and unit test',
+  ], [], { omitPlan: true });
+  assert.equal(passDefaultRes.status, 0, passDefaultRes.stderr);
+
+  const lessonsPath = join(f.root, 'docs/lessons.md');
+  assert.equal(existsSync(lessonsPath), false, 'docs/lessons.md must not be auto-created by default');
+
+  const cfgPath = join(f.root, 'scripts/ticket.config.json');
+  const cfgObj = JSON.parse(readFileSync(cfgPath, 'utf8'));
+  cfgObj.lessons = { ...(cfgObj.lessons || {}), autoCreate: true };
+  writeFileSync(cfgPath, JSON.stringify(cfgObj, null, 2));
+
   const passRes = f.run('review', [
     bugPlanRel,
     '--agent',
@@ -961,8 +980,7 @@ test('G1: hunk/most-recent escaped-defect precision, deduplicated auto-lessons o
   ], [], { omitPlan: true });
   assert.equal(passRes.status, 0, passRes.stderr);
 
-  const lessonsPath = join(f.root, 'docs/lessons.md');
-  assert.ok(existsSync(lessonsPath), 'docs/lessons.md should be auto-created on block->pass');
+  assert.ok(existsSync(lessonsPath), 'docs/lessons.md should be auto-created when lessons.autoCreate is true');
   const afterReviewLessons = readFileSync(lessonsPath, 'utf8');
   assert.match(afterReviewLessons, /review-blocker · docs\/plans\/FO-Plan-Bug1\.plan\.md \| Resolved review blocker \(Missing negative boundary check\): Added negative boundary check and unit test/);
 

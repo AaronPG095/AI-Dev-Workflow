@@ -570,12 +570,15 @@ async function sync() {
       }
     }
   }
-  if (!updates.length && !removals.length) console.log('Workflow bundle is up to date.');
   const staleCallers = [];
   if (opts.universal && opts.check && !opts.bundleOnly) {
     const removedSet = new Set(removals.map((r) => `${resolve(r.repo)}::${r.rel}`));
     for (const rawRepo of opts.repos) {
       const repo = resolve(rawRepo);
+      const isSelfRepo = process.platform === 'win32'
+        ? repo.toLowerCase() === workflowRoot.toLowerCase()
+        : repo === workflowRoot;
+      if (isSelfRepo) continue;
       for (const hit of findStaleTicketCliCallers(repo)) {
         if (!removedSet.has(`${repo}::${hit}`)) {
           staleCallers.push({ repoName: basename(repo), path: hit });
@@ -586,6 +589,7 @@ async function sync() {
       console.log('[STALE-CALLER] ' + sc.repoName + ': ' + sc.path);
     }
   }
+  if (!updates.length && !removals.length && !staleCallers.length) console.log('Workflow bundle is up to date.');
   if (opts.check && (updates.length || removals.length || staleCallers.length)) {
     console.log('Detected ' + (updates.length + removals.length + staleCallers.length) + ' drifted/missing/vendored/stale managed files.');
     process.exitCode = 1;
