@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [10.0.0] - 2026-12-29
+
+### Fixed
+- **Universal Sync Completeness & Review Hygiene**: `sync.mjs --universal` now migrates `.github/workflows/ticket-done.yml` to `reusable-ticket-done.yml@main`, retires obsolete vendored `scripts/hooks/adw-hook.mjs` and `scripts/install.{ps1,sh}`, detects remaining stale `scripts/ticket.mjs` callers via `findStaleTicketCliCallers()` on `--check`, and `autoCaptureBlockerResolutionLesson()` skips creating untracked `docs/lessons.md` files unless `config.lessons.autoCreate === true`.
+
 ## [9.2.0] - 2026-12-27
 
 ### Added

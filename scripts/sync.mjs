@@ -207,6 +207,63 @@ export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]') {
   ].join('\n');
 }
 
+export function renderReusableTicketDoneWorkflow(branchesJson = '["main"]', ref = 'main') {
+  return [
+    'name: Close ticket on merge',
+    '',
+    'on:',
+    '  pull_request_target:',
+    `    branches: ${branchesJson}`,
+    '    types: [closed]',
+    '  workflow_dispatch:',
+    '    inputs:',
+    '      pr:',
+    '        description: Number of the merged pull request',
+    '        required: true',
+    '        type: string',
+    '',
+    'permissions:',
+    '  contents: read',
+    '  pull-requests: read',
+    '',
+    'jobs:',
+    '  close-ticket:',
+    '    if: >-',
+    "      (github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))",
+    '      || github.event.pull_request.merged == true',
+    `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-ticket-done.yml@${ref}`,
+    '    with:',
+    "      pr-number: ${{ format('{0}', inputs.pr || github.event.pull_request.number) }}",
+    '    secrets:',
+    '      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Scan executable workflow and script files for remaining references to deleted `scripts/ticket.mjs`.
+ */
+export function findStaleTicketCliCallers(repo) {
+  const hits = [];
+  const walk = (dir, relBase, exts) => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      const rel = `${relBase}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'tests') continue;
+        walk(full, rel, exts);
+      } else if (entry.isFile() && exts.some((ext) => entry.name.endsWith(ext))) {
+        const text = readFileSync(full, 'utf8');
+        if (/scripts[\\/]+ticket\.mjs\b/.test(text)) hits.push(rel);
+      }
+    }
+  };
+  walk(join(repo, '.github', 'workflows'), '.github/workflows', ['.yml', '.yaml']);
+  walk(join(repo, 'scripts'), 'scripts', ['.mjs', '.js', '.ps1', '.sh']);
+  return hits;
+}
+
 export function patchAgentsMd(existingText, repoName, sectionConfig) {
   const newSection = renderDevProcessSection(sectionConfig);
   if (!existingText || !existingText.trim()) {
@@ -339,6 +396,10 @@ async function sync() {
       if (!opts.bootstrap || !lstatSync(join(repo, planCheck), { throwIfNoEntry: false })) {
         compare(planCheck, renderReusablePlanCheckWorkflow(branches));
       }
+      const ticketDone = '.github/workflows/ticket-done.yml';
+      if (lstatSync(join(repo, ticketDone), { throwIfNoEntry: false })?.isFile()) {
+        compare(ticketDone, renderReusableTicketDoneWorkflow(branches));
+      }
       for (const path of manifest.prefix) {
         if (path.startsWith('.agents/skills/') || path.startsWith('.claude/skills/')) continue;
         compare(path, files.get(path).replace(/\b[\w-]+-Plan-/g, () => prefix + '-Plan-'));
@@ -370,6 +431,9 @@ async function sync() {
         'scripts/ticket.test.mjs',
         ...vendoredTests,
         'scripts/adw-hook.mjs',
+        'scripts/hooks/adw-hook.mjs',
+        'scripts/install.ps1',
+        'scripts/install.sh',
         'scripts/workflow-manifest.json',
         'scripts/lib',
         '.agents/skills/dev-workflow',
@@ -506,9 +570,28 @@ async function sync() {
       }
     }
   }
-  if (!updates.length && !removals.length) console.log('Workflow bundle is up to date.');
-  if (opts.check && (updates.length || removals.length)) {
-    console.log('Detected ' + (updates.length + removals.length) + ' drifted/missing/vendored managed files.');
+  const staleCallers = [];
+  if (opts.universal && opts.check && !opts.bundleOnly) {
+    const removedSet = new Set(removals.map((r) => `${resolve(r.repo)}::${r.rel}`));
+    for (const rawRepo of opts.repos) {
+      const repo = resolve(rawRepo);
+      const isSelfRepo = process.platform === 'win32'
+        ? repo.toLowerCase() === workflowRoot.toLowerCase()
+        : repo === workflowRoot;
+      if (isSelfRepo) continue;
+      for (const hit of findStaleTicketCliCallers(repo)) {
+        if (!removedSet.has(`${repo}::${hit}`)) {
+          staleCallers.push({ repoName: basename(repo), path: hit });
+        }
+      }
+    }
+    for (const sc of staleCallers) {
+      console.log('[STALE-CALLER] ' + sc.repoName + ': ' + sc.path);
+    }
+  }
+  if (!updates.length && !removals.length && !staleCallers.length) console.log('Workflow bundle is up to date.');
+  if (opts.check && (updates.length || removals.length || staleCallers.length)) {
+    console.log('Detected ' + (updates.length + removals.length + staleCallers.length) + ' drifted/missing/vendored/stale managed files.');
     process.exitCode = 1;
   }
 }

@@ -1678,6 +1678,7 @@ function firstSentence(rawText) {
 
 function autoCaptureBlockerResolutionLesson(plan, summary, dir = repoRoot) {
   if (opts.dryRun || config.lessons?.autoCapture === false) return null;
+  if (!existsSync(join(dir, 'docs', 'lessons.md')) && config.lessons?.autoCreate !== true) return null;
   const logSection = section(plan.body, 'Progress log') || '';
   if (!/\(review:\s*block\b/i.test(logSection)) return null;
   const blockerLines = logSection
