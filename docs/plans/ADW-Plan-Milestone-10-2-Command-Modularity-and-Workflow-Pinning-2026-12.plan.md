@@ -39,9 +39,9 @@ None
 
 ## Steps
 
-- [ ] Add validated `--pin <ref>` option to `scripts/sync.mjs` and pin both reusable workflow renderers (AC1)
+- [x] Add validated `--pin <ref>` option to `scripts/sync.mjs` and pin both reusable workflow renderers (AC1)
 - [x] Extract `ship-ops.mjs` and `workspace-eval.mjs` and register in manifest + tests (AC2, AC3)
-- [ ] Add `--pin` test and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.2.0`) (AC4)
+- [x] Add `--pin` test and update `README.md`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`10.2.0`) (AC4)
 
 ## Risks
 
