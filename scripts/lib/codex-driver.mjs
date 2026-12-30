@@ -134,7 +134,7 @@ export async function runSinglePlanDriver({
   let headSha;
   for (let cycle = 0; cycle <= maxRepairs; cycle += 1) {
     const tests = await runTests({ root, plan });
-    if (!tests.ok) {
+    if (tests?.ok !== true) {
       if (repairCycles < maxRepairs && runFix) {
         repairCycles += 1;
         await runFix({ root, plan, stage: 'tests', detail: tests.summary });
@@ -181,17 +181,18 @@ export async function runSinglePlanDriver({
     return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci?.status || 'fail', repairCycles });
   }
   const ciSha = typeof ci.headSha === 'string' ? ci.headSha.trim() : '';
-  if (allowMerge !== true || !runMerge) return receipt({ status: 'ready_to_merge', pr: pr.url, ci: 'pass', repairCycles });
   if (!headSha || !prSha || !ciSha || prSha !== headSha || ciSha !== headSha) {
     return receipt({ status: 'needs_decision', stage: 'merge', reason: 'stale_head', pr: pr.url, repairCycles });
   }
+  if (allowMerge !== true || !runMerge) return receipt({ status: 'ready_to_merge', pr: pr.url, ci: 'pass', repairCycles });
 
   const merge = await runMerge({ root, plan, pr: pr.url, headSha });
-  if (!merge || merge.ok === false || (merge.ok !== true && !merge.mergeCommit)) {
+  const mergeCommit = typeof merge?.mergeCommit === 'string' ? merge.mergeCommit.trim() : '';
+  if (!merge || (merge.ok !== undefined && merge.ok !== true) || (merge.ok !== true && !mergeCommit)) {
     return receipt({ status: 'needs_decision', stage: 'merge', reason: 'merge_failed', pr: pr.url, repairCycles });
   }
   return receipt({
-    status: 'merged', pr: pr.url, ci: 'pass', mergeCommit: merge?.mergeCommit || null,
+    status: 'merged', pr: pr.url, ci: 'pass', mergeCommit: mergeCommit || null,
     ticket: 'done', repairCycles,
   });
 }

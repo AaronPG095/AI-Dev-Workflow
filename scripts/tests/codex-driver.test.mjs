@@ -112,14 +112,22 @@ test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
     root, plan, allowMerge: true, runBuild: async () => {}, runTests: passingTests,
     runReview: passingReview, runPr: async () => ({ url: 'https://example.test/pr/6', headSha: 'abc123' }),
   };
+  const badTests = await runSinglePlanDriver({
+    ...setup, maxRepairs: 0, runTests: async () => ({ ok: 'false', passed: 0, failed: 1, summary: 'bad' }),
+  });
+  assert.equal(parsed(badTests).stage, 'tests');
   const badCi = await runSinglePlanDriver({
     ...setup, watchCi: async () => ({ ok: 'false', headSha: 'abc123' }),
     runMerge: async () => assert.fail('merge must not run'),
   });
   assert.equal(parsed(badCi).reason, 'ci_failed');
+  const staleNoAuth = await runSinglePlanDriver({
+    ...setup, allowMerge: false, watchCi: async () => ({ ok: true, headSha: 'different' }),
+  });
+  assert.equal(parsed(staleNoAuth).reason, 'stale_head');
   const badMerge = await runSinglePlanDriver({
     ...setup, watchCi: async () => ({ ok: true, headSha: 'abc123' }),
-    runMerge: async () => undefined,
+    runMerge: async () => ({ ok: 'false', mergeCommit: {} }),
   });
   assert.equal(parsed(badMerge).reason, 'merge_failed');
 });
