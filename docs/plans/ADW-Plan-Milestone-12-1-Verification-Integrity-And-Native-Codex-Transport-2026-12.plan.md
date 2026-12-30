@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 12.1 Verification Integrity And Native Codex Transport
 ticket: local://ADW:ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 01a2c787-230b-7c80-b49a-83120eb21fd5
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 144d9ff44a785228ffb099db016c5adfdeb20cc475248251489c85077043f9ab
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/206
 ---
 # Milestone 12.1 Verification Integrity And Native Codex Transport
 
