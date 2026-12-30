@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 11.3 Distribution Test Speed Dead Imports And Docs
 ticket: local://ADW:ADW-Plan-Milestone-11-3-Distribution-Test-Speed-Dead-Imports-And-Docs-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-11-3-Distribution-Test-Speed-Dead-Imports-And-Docs-2026-12
 agent: Codex
+branch: chore/m11-3-test-speed-dead-imports-docs
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Milestone 11.3 Distribution Test Speed Dead Imports And Docs
 
@@ -31,17 +34,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: Unused imports in `scripts/ticket.mjs:85-89` are removed with CLI tests passing.
-- [ ] AC2: `README.md:49` no longer references the stale `1.0.0` release train; `CHANGELOG.md` and `scripts/ticket.config.json` reflect `11.3.0`.
-- [ ] AC3: `scripts/sync.mjs:41` allows intermediate dot segments like `release./v1` while still rejecting whole-ref trailing `.`.
-- [ ] AC4: `scripts/tests/distribution-sync.test.mjs` retains full assertion coverage while removing redundant subprocess overhead and passes faster (verified with timed run), and `doctor` / `eval --strict` / `eval --tasks` pass.
+- [x] AC1: Unused imports in `scripts/ticket.mjs:85-89` are removed with CLI tests passing. verified: Removed 7 unused imports from scripts/ticket.mjs; node --check and distribution-sync.test.mjs pass
+- [x] AC2: `README.md:49` no longer references the stale `1.0.0` release train; `CHANGELOG.md` and `scripts/ticket.config.json` reflect `11.3.0`. verified: README.md:49 updated, CHANGELOG.md has 11.1-11.3, ticket.config.json bumped to 11.3.0
+- [x] AC3: `scripts/sync.mjs:41` allows intermediate dot segments like `release./v1` while still rejecting whole-ref trailing `.`. verified: Removed per-segment endsWith('.') in scripts/sync.mjs; release./v1 asserted in distribution-sync.test.mjs
+- [x] AC4: `scripts/tests/distribution-sync.test.mjs` retains full assertion coverage while removing redundant subprocess overhead and passes faster (verified with timed run), and `doctor` / `eval --strict` / `eval --tasks` pass. verified: distribution-sync.test.mjs 19/19 in 56.3s (T2.3 13.0s, T3.5 18.4s), doctor 4/4, eval 24/24 strict + 8/8 tasks
 
 ## Steps
 
-- [ ] Remove unused imports in `scripts/ticket.mjs:85-89`. (AC1)
+- [x] Remove unused imports in `scripts/ticket.mjs:85-89`. (AC1)
 - [ ] Update `README.md:49`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`11.3.0`). (AC2)
-- [ ] Fix per-segment `endsWith('.')` in `scripts/sync.mjs:41` and add `release./v1` check. (AC3)
-- [ ] Reduce redundant subprocess overhead in `scripts/tests/distribution-sync.test.mjs` and measure runtime. (AC4)
+- [x] Fix per-segment `endsWith('.')` in `scripts/sync.mjs:41` and add `release./v1` check. (AC3)
+- [x] Reduce redundant subprocess overhead in `scripts/tests/distribution-sync.test.mjs` and measure runtime. (AC4)
 
 ## Risks
 

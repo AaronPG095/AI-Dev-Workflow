@@ -82,11 +82,8 @@ import { init as initCommand } from './lib/commands/init.mjs';
 import { takeover } from './lib/commands/takeover.mjs';
 import { stats as statsCommand, printRepoStatsReport, codexSessionStats } from './lib/commands/stats.mjs';
 import { release as releaseCommand } from './lib/commands/release.mjs';
-import { syncRoadmapPlan, checkRoadmapPlanSynced, parseActiveMilestonePhases } from './lib/roadmap-sync.mjs';
-import { evaluateSkills, formatEvalReport } from './lib/eval-harness.mjs';
 import { isPlaceholderReviewerId } from './lib/codex-review.mjs';
 import { resolveCodexProfile } from './lib/codex-routing.mjs';
-import { selectRoadmapLoopQueue, runRoadmapLoop } from './lib/roadmap-loop.mjs';
 import {
   parseDependsOn,
   collectRepoSymbolMap as collectRepoSymbolMapBase,

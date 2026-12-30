@@ -37,7 +37,7 @@ export function isValidPinRef(ref) {
     return false;
   }
   return ref.split('/').every((segment) =>
-    !segment.startsWith('.') && !segment.endsWith('.') && !segment.endsWith('.lock'));
+    !segment.startsWith('.') && !segment.endsWith('.lock'));
 }
 
 const args = process.argv.slice(2);

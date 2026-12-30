@@ -46,7 +46,7 @@ The eleven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/sk
 
 ## Universal Mode and `adw-mcp`
 
-**Universal Mode** installs the `adw` CLI once per machine; `scripts/sync.mjs --universal` configures repositories to use it. The thin **`adw-mcp`** stdio server exposes six workflow tools and live `adw://` resources. Both are part of the active `1.0.0` release train; see `docs/ROADMAP.md` and the setup sections below.
+**Universal Mode** installs the `adw` CLI once per machine; `scripts/sync.mjs --universal` configures repositories to use it. The thin **`adw-mcp`** stdio server exposes six workflow tools and live `adw://` resources. Both are shipped capabilities; see `docs/ROADMAP.md` and the setup sections below.
 
 ---
 

@@ -420,6 +420,7 @@ test('T1.4: template v5 scaffolding, prime open-question count, start --strict, 
 });
 
 test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, and stop enforcement', (t) => {
+  // Hook invocations stay in fresh processes to verify the CLI boundary and per-process environment behavior.
   const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\nstatus: draft\n', [], {
     tracker: 'local',
     requireReview: false,
@@ -770,6 +771,7 @@ test('T2.3: hook --agent-hooks lifecycle and adw-hook.mjs pre-tool, post-tool, a
 });
 
 test('T3.5: verify --pre-push, prePushVerify hook/doctor, merge local Notion closeout, and sync ci.ticketDoneWorkflow', async (t) => {
+  // These subprocesses exercise distinct verification, git-hook, merge, and sync entry points.
   // 1. verify --pre-push and hook install / doctor surfacing
   const f = fixture(t, '', [], {
     verify: {
@@ -1300,6 +1302,7 @@ test('universal sync migrates ticket-done.yml, removes obsolete scripts, and fla
     assert.match(readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8'), new RegExp(`workflow-ref: '${ref}'`));
     assert.match(readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8'), new RegExp(`workflow-ref: '${ref}'`));
   }
+  assert.equal(isValidPinRef('release./v1'), true);
   assert.equal(isValidPinRef(null), false);
   assert.equal(isValidPinRef(true), false);
   for (const ref of ['../bad', 'release//bad', '/leading', 'trailing/', 'foo.lock', '.hidden', 'a/.hidden', 'a/b.lock']) {
