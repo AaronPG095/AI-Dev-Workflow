@@ -1,0 +1,56 @@
+---
+title: Plan - Feature: Emit Workflow Ref On Pin
+ticket: local://ADW:ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12
+agent: Gemini
+---
+# Emit Workflow Ref On Pin
+
+## Summary
+
+Emit `with: { workflow-ref: <ref> }` automatically from `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` in `scripts/sync.mjs` so `--pin <ref>` pins both the reusable workflow definition and the checked-out `adw-cli` ref (fixing the pinning gap caught by Codex during the v10.2.0 fleet rollout).
+
+## Context
+
+- `scripts/sync.mjs:202-248` passes `@${ref}` in `uses:`, while `.github/workflows/reusable-plan-check.yml` and `.github/workflows/reusable-ticket-done.yml` default `inputs.workflow-ref` to `main`.
+- Without `workflow-ref: <ref>` in the caller's `with:` block, `--pin v10.2.0` still checks out `adw-cli` from `main`.
+- Existing `--pin` test lives in `scripts/tests/distribution-sync.test.mjs:1280-1300`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `renderReusablePlanCheckWorkflow(branches, ref)` emits `with:\n      workflow-ref: ${ref}` when `ref` is not `main` (and both renderers always pass `workflow-ref: ${ref}` when pinned).
+- [ ] AC2: `scripts/tests/distribution-sync.test.mjs` verifies both rendered workflows include `workflow-ref: <ref>` under `with:` when `--pin <ref>` is passed, and all tests pass.
+
+## Steps
+
+- [ ] Update `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` in `scripts/sync.mjs` to emit `workflow-ref: ${ref}`. (AC1)
+- [ ] Extend `--pin` test assertions in `scripts/tests/distribution-sync.test.mjs`. (AC2)
+- [ ] Run `distribution-sync.test.mjs` and `sync.mjs . --check --bundle-only`. (AC1, AC2)
+
+## Risks
+
+Malformed YAML indentation in generated workflow callers; mitigated by asserting exact emitted lines and verifying with `distribution-sync.test.mjs`.
+
+## Out of scope
+
+No changes to reusable workflow files themselves or downstream repos (already patched to `workflow-ref: v10.2.0` in the v10.2.0 rollout).
+
+## Notes
+
+> User approval (2026-12-30): "Complete follow-ups. Then /adw-era"
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
