@@ -2,26 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 11.1.0 (Roadmap Verification & Status Integrity).
-- **Active milestone:** 11.2.0 (Pinned Workflow Rendering & Validation Hardening).
+- **Latest shipped:** 11.2.0 (Pinned Workflow Rendering & Validation Hardening).
+- **Active milestone:** 11.3.0 (Distribution-Test Speed, Dead-Import Cleanup & Docs).
 
 ## Active Milestone
 
-### 11.2.0 — Pinned Workflow Rendering & Validation Hardening
-- **Status:** In Progress
-- **Goal:** Quote emitted `workflow-ref` YAML scalars and tighten `--pin` Git ref validation with scalar and malformed-ref edge-case tests.
-- **Depends on:** 11.1.0
-- **Done when:** Both renderers quote `workflow-ref`, `--pin` rejects invalid Git refs (`//`, leading/trailing `/`, `.lock`), and `distribution-sync.test.mjs` passes.
-
-## Upcoming Milestones
-
 ### 11.3.0 — Distribution-Test Speed, Dead-Import Cleanup & Docs
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Reduce runtime of the two slowest `distribution-sync.test.mjs` tests, remove unused imports in `ticket.mjs`, and update `README.md:49` release wording.
 - **Depends on:** 11.2.0
 - **Done when:** Test runtime is measurably reduced, dead imports are removed, `README.md` matches `10.2.0+`, and a fresh `repo-health` re-audit returns `GREEN`.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 11.2.0 — Pinned Workflow Rendering & Validation Hardening
+- **Status:** Shipped
+- **Goal:** Quote emitted `workflow-ref` YAML scalars and tighten `--pin` Git ref validation with scalar and malformed-ref edge-case tests.
+- **Depends on:** 11.1.0
+- **Done when:** Both renderers quote `workflow-ref`, `--pin` rejects invalid Git refs (`//`, leading/trailing `/`, `.lock`), and `distribution-sync.test.mjs` passes.
+- [x] Milestone 11.2 Pinned Workflow Rendering And Validation Hardening — `docs/plans/ADW-Plan-Milestone-11-2-Pinned-Workflow-Rendering-And-Validation-Hardening-2026-12.plan.md`
 
 ### 11.1.0 — Roadmap Verification & Status Integrity
 - **Status:** Shipped

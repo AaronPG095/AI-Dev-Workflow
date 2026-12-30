@@ -30,6 +30,16 @@ for (const cfgName of ['ticket.config.local.json', 'ticket.config.json']) {
 
 const MANIFEST = 'scripts/workflow-manifest.json';
 
+export function isValidPinRef(ref) {
+  if (!ref || typeof ref !== 'string' || !/^[A-Za-z0-9._/-]+$/.test(ref) ||
+      ref.startsWith('-') || ref.startsWith('/') || ref.endsWith('/') ||
+      ref.startsWith('.') || ref.endsWith('.') || ref.includes('..') || ref.includes('//')) {
+    return false;
+  }
+  return ref.split('/').every((segment) =>
+    !segment.startsWith('.') && !segment.endsWith('.') && !segment.endsWith('.lock'));
+}
+
 const args = process.argv.slice(2);
 const opts = {
   repos: [],
@@ -65,7 +75,7 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--init-prefix' || a === '-InitPrefix') opts.initPrefix = args[++i] || '';
   else if (a === '--pin') {
     const ref = args[++i];
-    if (!ref || ref.startsWith('-') || ref.includes('..') || !/^[A-Za-z0-9._/-]+$/.test(ref)) {
+    if (!isValidPinRef(ref)) {
       throw new Error('--pin requires a valid git tag, branch, or commit SHA');
     }
     opts.pin = ref;
@@ -211,7 +221,7 @@ export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]', ref =
     'jobs:',
     '  plan-check:',
     `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-plan-check.yml@${ref}`,
-    ...(ref !== 'main' ? ['    with:', `      workflow-ref: ${ref}`] : []),
+    ...(ref !== 'main' ? ['    with:', `      workflow-ref: '${ref}'`] : []),
     '',
   ].join('\n');
 }
@@ -242,7 +252,7 @@ export function renderReusableTicketDoneWorkflow(branchesJson = '["main"]', ref 
     '      || github.event.pull_request.merged == true',
     `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-ticket-done.yml@${ref}`,
     '    with:',
-    ...(ref !== 'main' ? [`      workflow-ref: ${ref}`] : []),
+    ...(ref !== 'main' ? [`      workflow-ref: '${ref}'`] : []),
     "      pr-number: ${{ format('{0}', inputs.pr || github.event.pull_request.number) }}",
     '    secrets:',
     '      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}',
