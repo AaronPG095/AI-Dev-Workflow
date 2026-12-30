@@ -467,6 +467,69 @@ test('roadmap matching respects path boundaries and insertion stays inside the l
   ));
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, true);
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'feature').ok, true);
+  writeFileSync(roadmapPath, [
+    '## Active Milestone',
+    '### 1.0.0',
+    '- [x] Example — docs/plans/Example.plan.md',
+    '## Backlog',
+    '',
+  ].join('\n'));
+  assert.equal(checkRoadmapPlanSynced(root, 'plans/Example.plan.md', 'Feature').ok, true);
+});
+
+test('syncRoadmapPlan removes done standalone entries in maintenance mode', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-maintenance-done-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  writeFileSync(roadmapPath, [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** None currently active.',
+    '## Active Milestone',
+    '- None currently active.',
+    '- [x] Example — `docs/plans/Example.plan.md`',
+    '## Upcoming Milestones',
+    '- None currently scheduled.',
+    '## Recently Shipped',
+    '### 1.0.0 — Base',
+    '- **Status:** Shipped',
+    '## Backlog (Unassigned)',
+  ].join('\n'), 'utf8');
+
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/Example.plan.md', 'Example', 'done'), { ok: true, changed: true });
+  const after = readFileSync(roadmapPath, 'utf8');
+  assert.match(after, /## Active Milestone\n- None currently active\./);
+  assert.doesNotMatch(after.match(/## Active Milestone[\s\S]*?(?=^##\s|$)/m)?.[0] || '', /docs\/plans\/Example\.plan\.md/);
+  const recentlyShipped = after.match(/## Recently Shipped\n([\s\S]*?)(?=^##\s|$)/m)?.[1] || '';
+  assert.equal((recentlyShipped.match(/- \[x\].*`docs\/plans\/Example\.plan\.md`/g) || []).length, 1);
+  assert.equal(lintRoadmap({ root, strict: true }).ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Feature').ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Process').ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Refactor').ok, true);
+});
+
+test('roadmap shipped verification requires an exact path inside Recently Shipped', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-shipped-match-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const planPath = 'docs/plans/Example.plan.md';
+  const roadmapText = (section, item) => [
+    '## Active Milestone',
+    '### 1.0.0',
+    section,
+    item,
+    '## Backlog (Unassigned)',
+  ].join('\n');
+  assert.equal(checkRoadmapPlanSynced(root, planPath, 'Feature', {
+    roadmapText: roadmapText('## Recently Shipped', '- [x] Example — `docs/plans/Example.plan.md.bak`'),
+  }).ok, false);
+  assert.equal(checkRoadmapPlanSynced(root, planPath, 'Feature', {
+    roadmapText: roadmapText('## Standing Principles', '- [x] Example — `docs/plans/Example.plan.md`'),
+  }).ok, false);
+  assert.equal(checkRoadmapPlanSynced(root, planPath, 'Feature', {
+    roadmapText: roadmapText('## Recently Shipped', '- [x] Example — `docs/plans/Example.plan.md`'),
+  }).ok, true);
 });
 
 test('roadmap plan checks ignore shipped milestone entries and status prints phase counts', (t) => {
@@ -653,6 +716,23 @@ test('roadmap lint accepts canonical v2 and maintenance state', (t) => {
   assert.equal(lintRoadmap({ root, roadmapText: valid.replace('### 1.1.0 — Active', '- None currently active.').replace('- **Goal:** Goal\n- **Done when:** Done\n', '').replace('- [ ] Plan — `docs/plans/Next.plan.md`\n', '') }).ok, true);
 });
 
+test('roadmap lint rejects checklist items alongside the maintenance marker in strict mode', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-maintenance-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const roadmapText = [
+    '## Current Status',
+    '## Active Milestone',
+    '- None currently active.',
+    '- [ ] Stray — `docs/plans/Stray.plan.md`',
+    '## Upcoming Milestones',
+    '## Recently Shipped',
+    '## Backlog (Unassigned)',
+  ].join('\n');
+  const result = lintRoadmap({ root, roadmapText, strict: true });
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.includes('Active Milestone cannot contain checklist items alongside - None currently active.'));
+});
+
 test('roadmap lint hard errors competing roots, duplicate IDs, and invalid status', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-lint-hard-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -661,6 +741,20 @@ test('roadmap lint hard errors competing roots, duplicate IDs, and invalid statu
   assert.ok(lintRoadmap({ root, roadmapText: valid.replace('In Progress', 'Active') }).errors.some((e) => /Invalid or missing status/.test(e)));
   writeFileSync(join(root, 'ROADMAP.md'), 'competing', 'utf8');
   assert.ok(lintRoadmap({ root, roadmapText: valid }).errors.some((e) => /Competing root/.test(e)));
+});
+
+test('roadmap status distinguishes an inactive milestone from a missing section', (t) => {
+  const f = fixture(t, '', [], { tracker: 'local', requireReview: false });
+  const roadmapPath = join(f.root, 'docs/ROADMAP.md');
+  writeFileSync(roadmapPath, '## Current Status\n## Active Milestone\n- None currently active.\n## Upcoming Milestones\n');
+  const inactive = f.run('roadmap', ['status'], [], { omitPlan: true });
+  assert.equal(inactive.status, 0, inactive.stderr);
+  assert.match(inactive.stdout, /Roadmap: no active milestone\./);
+
+  writeFileSync(roadmapPath, '## Current Status\n## Upcoming Milestones\n');
+  const missing = f.run('roadmap', ['status'], [], { omitPlan: true });
+  assert.equal(missing.status, 0, missing.stderr);
+  assert.match(missing.stdout, /Roadmap: no ## Active Milestone section\./);
 });
 
 test('roadmap lint warns by default and errors in strict mode for structure, plan links, and line budget', (t) => {
