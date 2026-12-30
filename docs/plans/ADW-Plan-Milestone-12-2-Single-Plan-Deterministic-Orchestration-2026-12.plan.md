@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 12.2 Single Plan Deterministic Orchestration
 ticket: local://ADW:ADW-Plan-Milestone-12-2-Single-Plan-Deterministic-Orchestration-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-12-2-Single-Plan-Deterministic-Orchestration-2026-12
 agent: Codex
+branch: feat/m12-2-single-plan-codex-driver
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Milestone 12.2 Single Plan Deterministic Orchestration
 
@@ -30,17 +33,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `buildCodexExecArgs()` produces clean argv arrays supporting `read-only`/`workspace-write`, `-m`, `model_reasoning_effort`, `-o`, and `--output-schema` without shell interpolation.
-- [ ] AC2: `formatDriverReceipt()` returns compact JSON strictly ≤2,048 UTF-8 bytes even with oversized warnings/findings.
-- [ ] AC3: `runSinglePlanDriver()` enforces build → host tests → independent review (requiring non-empty `sessionId` and valid verdict), bounded repair (`maxRepairs = 2`), `needs_decision` pause on `warn` unless `acceptWarn: true`, explicit `allowMerge: true`, exact `headSha` match before merge, and green CI.
-- [ ] AC4: Both new files are registered in `scripts/workflow-manifest.json`, `shownFiles` is updated (`50 → 51`), `README.md` documents the module, and `codex-driver.test.mjs` + `distribution-sync.test.mjs` pass.
+- [x] AC1: `buildCodexExecArgs()` produces clean argv arrays supporting `read-only`/`workspace-write`, `-m`, `model_reasoning_effort`, `-o`, and `--output-schema` without shell interpolation. verified: buildCodexExecArgs supports read-only/workspace-write, -m, reasoning, -o, --output-schema; tested in codex-driver.test.mjs
+- [x] AC2: `formatDriverReceipt()` returns compact JSON strictly ≤2,048 UTF-8 bytes even with oversized warnings/findings. verified: formatDriverReceipt strictly <= 2048 UTF-8 bytes even with oversized warnings
+- [x] AC3: `runSinglePlanDriver()` enforces build → host tests → independent review (requiring non-empty `sessionId` and valid verdict), bounded repair (`maxRepairs = 2`), `needs_decision` pause on `warn` unless `acceptWarn: true`, explicit `allowMerge: true`, exact `headSha` match before merge, and green CI. verified: runSinglePlanDriver enforces review provenance, bounded repair (max 2), warn pause, allowMerge, headSha, and green CI
+- [x] AC4: Both new files are registered in `scripts/workflow-manifest.json`, `shownFiles` is updated (`50 → 51`), `README.md` documents the module, and `codex-driver.test.mjs` + `distribution-sync.test.mjs` pass. verified: Both files registered in workflow-manifest.json, shownFiles=51, README documented, 31/31 tests passed, bundle up to date
 
 ## Steps
 
-- [ ] Implement `scripts/lib/codex-driver.mjs` with `buildCodexExecArgs`, `formatDriverReceipt`, and `runSinglePlanDriver`. (AC1, AC2, AC3)
-- [ ] Add unit and fault-injection tests in `scripts/tests/codex-driver.test.mjs`. (AC1, AC2, AC3, AC4)
-- [ ] Register both files in `scripts/workflow-manifest.json`, update `shownFiles` in `scripts/tests/distribution-sync.test.mjs`, and document in `README.md`. (AC4)
-- [ ] Run `codex-driver.test.mjs`, `distribution-sync.test.mjs`, and `sync.mjs . --check --bundle-only`. (AC4)
+- [x] Implement `scripts/lib/codex-driver.mjs` with `buildCodexExecArgs`, `formatDriverReceipt`, and `runSinglePlanDriver`. (AC1, AC2, AC3)
+- [x] Add unit and fault-injection tests in `scripts/tests/codex-driver.test.mjs`. (AC1, AC2, AC3, AC4)
+- [x] Register both files in `scripts/workflow-manifest.json`, update `shownFiles` in `scripts/tests/distribution-sync.test.mjs`, and document in `README.md`. (AC4)
+- [x] Run `codex-driver.test.mjs`, `distribution-sync.test.mjs`, and `sync.mjs . --check --bundle-only`. (AC4)
 
 ## Risks
 

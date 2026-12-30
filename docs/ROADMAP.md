@@ -2,26 +2,29 @@
 
 ## Current Status
 
-- **Latest shipped:** 12.1.0 (Verification Integrity & Native Codex Transport).
-- **Active milestone:** 12.2.0 (Single-Plan Deterministic Orchestration).
+- **Latest shipped:** 12.2.0 (Single-Plan Deterministic Orchestration).
+- **Active milestone:** 12.3.0 (Matched Pilot & Rollout Decision).
 
 ## Active Milestone
 
-### 12.2.0 — Single-Plan Deterministic Orchestration
-- **Status:** In Progress
-- **Goal:** Provide an opt-in single-plan driver running build (`gpt-6-luna`), host tests, independent review (`gpt-6.3-astra`), bounded repair (max 2), exact-head CI, and PR/merge while returning a compact ≤2 KB JSON receipt.
-- **Depends on:** 12.1.0
-- **Done when:** Routine pass completes in one invocation with ≤2 KB receipt, fault-injection tests block stale heads/unauthorized merges, and existing tests pass.
-
-## Upcoming Milestones
-
 ### 12.3.0 — Matched Pilot & Rollout Decision
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Run and document the matched 8-scenario comparison (manual vs compact adapter vs deterministic driver) with explicit promotion and kill thresholds.
 - **Depends on:** 12.2.0
 - **Done when:** Pilot harness and report record reproducible turn/payload/quality metrics and a clear go/no-go recommendation.
 
+## Upcoming Milestones
+
+- None currently scheduled.
+
 ## Recently Shipped
+
+### 12.2.0 — Single-Plan Deterministic Orchestration
+- **Status:** Shipped
+- **Goal:** Provide an opt-in single-plan driver running build (`gpt-6-luna`), host tests, independent review (`gpt-6.3-astra`), bounded repair (max 2), exact-head CI, and PR/merge while returning a compact ≤2 KB JSON receipt.
+- **Depends on:** 12.1.0
+- **Done when:** Routine pass completes in one invocation with ≤2 KB receipt, fault-injection tests block stale heads/unauthorized merges, and existing tests pass.
+- [x] Milestone 12.2 Single Plan Deterministic Orchestration — `docs/plans/ADW-Plan-Milestone-12-2-Single-Plan-Deterministic-Orchestration-2026-12.plan.md`
 
 ### 12.1.0 — Verification Integrity & Native Codex Transport
 - **Status:** Shipped
