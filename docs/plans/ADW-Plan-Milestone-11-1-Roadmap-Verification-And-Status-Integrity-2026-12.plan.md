@@ -14,6 +14,12 @@ agent: Codex
 branch: fix/m11-1-roadmap-verification-integrity
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
+reviewedBy: Codex
+reviewVerdict: warn
+reviewSession: 01a2c73d-7654-7b41-a1cf-9f622b23abce
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 4cf463fcfd8e5c1ebbc915ed082a3996564c67d94443b79778ced276343a3cfa
 ---
 # Milestone 11.1 Roadmap Verification And Status Integrity
 
@@ -60,3 +66,4 @@ Existing tests that place synthetic checked entries outside `## Active Milestone
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-30 13:57 UTC, Codex (review: warn): Both previously reported edge cases are fixed, with one non-blocking heading-whitespace inconsistency remaining in shipped-plan verification. [reviewer: 01a2c73d-7654-7b41-a1cf-9f622b23abce]
