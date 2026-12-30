@@ -59,6 +59,7 @@
     "scripts/tests/commands-roadmap-loop.test.mjs",
     "scripts/tests/commands-codex-routing.test.mjs",
     "scripts/tests/distribution-sync.test.mjs",
+    "scripts/tests/distribution-hooks.test.mjs",
     "scripts/tests/fleet-worktrees.test.mjs",
     "scripts/tests/helpers.mjs",
     "scripts/tests/context-integration.test.mjs",
@@ -153,8 +154,17 @@
     "tracker": "local",
     "timeZone": "Europe/Berlin",
     "plansDir": "docs/plans",
-    "protectedBranches": ["main"],
-    "captureSources": ["Claude", "Codex", "Gemini", "ChatGPT", "Notion AI", "Other"],
+    "protectedBranches": [
+      "main"
+    ],
+    "captureSources": [
+      "Claude",
+      "Codex",
+      "Gemini",
+      "ChatGPT",
+      "Notion AI",
+      "Other"
+    ],
     "verify": {
       "test": "npm test",
       "full": "npm test"
@@ -162,7 +172,12 @@
     "verifyCommand": "npm test",
     "hygiene": {
       "maxFileSizeKB": 1024,
-      "disallowedPatterns": [".tmp", "test-results", "coverage", ".worktrees"]
+      "disallowedPatterns": [
+        ".tmp",
+        "test-results",
+        "coverage",
+        ".worktrees"
+      ]
     },
     "agentic": {
       "maxRetries": 3,
@@ -189,7 +204,11 @@
           },
           "offload": {
             "privacy": "local",
-            "tasks": ["commit_msg", "log_trim", "classify"]
+            "tasks": [
+              "commit_msg",
+              "log_trim",
+              "classify"
+            ]
           }
         }
       }
@@ -197,7 +216,12 @@
     "requireReview": true,
     "allowSelfReview": false,
     "invariants": {
-      "mirrorDirs": [[".agents/skills", ".claude/skills"]],
+      "mirrorDirs": [
+        [
+          ".agents/skills",
+          ".claude/skills"
+        ]
+      ],
       "noSecretsPatterns": [
         "\\bntn_[A-Za-z0-9]{10,}",
         "\\bsecret_[A-Za-z0-9]{10,}",

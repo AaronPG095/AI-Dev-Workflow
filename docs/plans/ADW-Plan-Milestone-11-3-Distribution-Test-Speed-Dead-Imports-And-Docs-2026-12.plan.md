@@ -42,7 +42,7 @@ None
 ## Steps
 
 - [x] Remove unused imports in `scripts/ticket.mjs:85-89`. (AC1)
-- [ ] Update `README.md:49`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`11.3.0`). (AC2)
+- [x] Update `README.md:49`, `CHANGELOG.md`, and `scripts/ticket.config.json` (`11.3.0`). (AC2)
 - [x] Fix per-segment `endsWith('.')` in `scripts/sync.mjs:41` and add `release./v1` check. (AC3)
 - [x] Reduce redundant subprocess overhead in `scripts/tests/distribution-sync.test.mjs` and measure runtime. (AC4)
 
