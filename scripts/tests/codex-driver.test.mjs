@@ -130,6 +130,23 @@ test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
     runMerge: async () => ({ ok: 'false', mergeCommit: {} }),
   });
   assert.equal(parsed(badMerge).reason, 'merge_failed');
+  const nullTests = await runSinglePlanDriver({ ...setup, maxRepairs: 0, runTests: async () => null });
+  assert.equal(parsed(nullTests).stage, 'tests');
+  const badCiStatus = await runSinglePlanDriver({
+    ...setup, watchCi: async () => ({ ok: true, status: 'failure', headSha: 'abc123' }),
+  });
+  assert.equal(parsed(badCiStatus).reason, 'ci_failed');
+  const selfReview = await runSinglePlanDriver({
+    ...setup,
+    runBuild: async () => ({ sessionId: 'same-id' }),
+    runReview: async () => ({ sessionId: 'same-id', verdict: 'pass', headSha: 'abc123' }),
+  });
+  assert.equal(parsed(selfReview).reason, 'invalid_review_output');
+  const unconfirmedTicket = await runSinglePlanDriver({
+    ...setup, watchCi: async () => ({ ok: true, status: 'pass', headSha: 'abc123' }),
+    runMerge: async () => ({ ok: true, mergeCommit: 'm1' }),
+  });
+  assert.equal(parsed(unconfirmedTicket).ticket, 'unknown');
 });
 
 test('missing review sessionId and invalid verdict fail closed', async (t) => {
