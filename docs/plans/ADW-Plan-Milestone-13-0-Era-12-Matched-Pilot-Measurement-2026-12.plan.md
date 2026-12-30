@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 13.0 Era 12 Matched Pilot Measurement
 ticket: local://ADW:ADW-Plan-Milestone-13-0-Era-12-Matched-Pilot-Measurement-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewSession: 01a2c8c1-1893-7c30-b0dd-b11e358a3a30
 reviewProvenance: codex-exec
 reviewModel: gpt-6.3-astra
 reviewFingerprint: 049e10f0ea5952a73fb806c07158ee4fb7dab81ffa8aeaabba1f05762a77b3c8
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/210
 ---
 # Milestone 13.0 Era 12 Matched Pilot Measurement
 
