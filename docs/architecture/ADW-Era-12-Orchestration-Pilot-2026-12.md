@@ -20,34 +20,36 @@ Compare three execution variants across the same 8 scenarios:
 
 | # | Scenario | Variant A | Variant B | Variant C |
 | --- | --- | --- | --- | --- |
-| 1 | Small docs change | Baseline | `PENDING` | `PENDING` |
-| 2 | CLI feature | Baseline | `PENDING` | `PENDING` |
-| 3 | Cross-module refactor | Baseline | `PENDING` | `PENDING` |
-| 4 | Windows-sensitive prompt (`${var}`) | Baseline | `PENDING` | `PENDING` |
-| 5 | Large diff (>24 KB) | Baseline | `PENDING` | `PENDING` |
-| 6 | Review `block` requiring repair | Baseline | `PENDING` | `PENDING` |
-| 7 | CI failure or pending checks | Baseline | `PENDING` | `PENDING` |
-| 8 | Interrupted close-out / restart | Baseline | `PENDING` | `PENDING` |
+| 1 | Small docs change | Baseline | `PENDING` | **Deterministic harness: pass** — merged, ticket done, 0 repairs |
+| 2 | CLI feature | Baseline | `PENDING` | **Deterministic harness: pass** — explicit `acceptWarn`, merged, 0 repairs |
+| 3 | Cross-module refactor | Baseline | `PENDING` | **Deterministic harness: pass** — 1 test failure repaired, merged |
+| 4 | Windows-sensitive prompt (`${var}`) | Baseline | `PENDING` | **Deterministic harness: pass** — companion `buildCodexExecArgs` + Node `stdin` pipe check (outside callback driver) + `runSinglePlanDriver` merge |
+| 5 | Large diff (>24 KB) | Baseline | `PENDING` | **Deterministic harness: pass** — `runSinglePlanDriver` truncates >24 KB `review.summary` (`truncated: true`) + companion `formatDriverReceipt` warnings check |
+| 6 | Review `block` requiring repair | Baseline | `PENDING` | **Deterministic harness: pass** — 1 repair, re-review pass, merged |
+| 7 | CI failure or pending checks | Baseline | `PENDING` | **Deterministic harness: pass** — `ci_failed`, merge not called |
+| 8 | Interrupted close-out / restart | Baseline | `PENDING` | **Deterministic harness: pass** — shared `closeOutState` (`prCreations: 1`, `mergeAttempts: 2`) reconciles after `merge_failed`; stale head blocked; prior-build self-review rejected |
+
+Variant C results are deterministic callback-fixture measurements from `scripts/tests/era12-pilot.test.mjs`; they do not represent live Antigravity account telemetry. **Live account-level Antigravity turn & token telemetry: `PENDING`.**
 
 ## 3. Promotion Thresholds & Kill Criteria
 
 | Metric | Current State | Promotion Threshold |
 | --- | --- | --- |
-| Parent-facing receipt size (success) | **Measured:** `<= 2,048` bytes (`codex-driver.test.mjs`) | `<= 2 KB` |
-| Independent review coverage | **Measured:** `100%` (strict session ID + verdict) | `100%` |
-| Mandatory gate compliance | **Measured:** `100%` (PRs `#205`–`#207`) | `100%` |
-| Median Antigravity turn reduction | **Pending** live matched runs (observed manual: ~10–15+ turns/milestone) | `>= 70%` (median `<= 3` turns) |
-| Median Antigravity input-token reduction | **Pending** comparable account telemetry | `>= 60%` |
-| Codex uncached input increase | **Pending** comparable telemetry | `<= 15%` |
-| Median completion-time regression | **Pending** matched runs | `<= 15%` |
+| Parent-facing receipt size | **Deterministic harness: pass** — max `1,985` bytes, all receipts valid JSON and `<= 2,048` bytes | `<= 2 KB` |
+| Independent review coverage | **Deterministic harness: pass** — 100% of merge paths use a distinct review session; seeded prior-build self-review rejected | `100%` |
+| Mandatory gate compliance | **Deterministic harness: pass** — 0 unauthorized merges, 0 stale-head merges, 0 accepted self-reviews | `100%` |
+| Median Antigravity orchestration turns | **PENDING** live matched runs (deterministic fixture makes `driverCalls`: median `1`, range `1`–`4` per scenario) | `<= 3` turns; live reduction `>= 70%` |
+| Median Antigravity input-token reduction | **PENDING** live comparable account telemetry | `>= 60%` |
+| Codex uncached input increase | **PENDING** live comparable telemetry | `<= 15%` |
+| Median completion-time regression | **PENDING** live matched runs | `<= 15%` |
+
+**Live account-level Antigravity turn & token telemetry: `PENDING`.** Deterministic harness results do not satisfy the live telemetry promotion criteria.
 
 **Kill criteria:** Do not promote to fleet/global rollout if any mandatory gate is lost, any seeded critical defect is missed, median turns improve `< 50%`, Variant B captures nearly all of Variant C's benefit, or comparable Antigravity telemetry remains unavailable.
 
-## 4. Non-Blocking Follow-Ups (from `12.2.0` Review)
+## 4. Resolved Follow-Ups
 
-- Track all prior build/fix session IDs in a `Set` inside `runSinglePlanDriver` (rather than only the latest ID).
-- Reject non-string `ci.status` values when `ci.ok === true`.
-- Escape/validate quotes in `reasoning` before formatting `model_reasoning_effort="${reasoning}"`.
+All three non-blocking items from the `12.2.0` review (`builderSessionIds` `Set`, non-string `ci.status` normalization, and `reasoning` validation) plus the `CHANGELOG.md:18` placeholder phrasing were resolved in [PR #209](https://github.com/AaronPG095/AI-Dev-Workflow/pull/209) and tagged `v12.3.0`.
 
 ## 5. Rollout Decision
 

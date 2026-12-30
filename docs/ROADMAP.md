@@ -2,7 +2,7 @@
 
 ## Current Status
 
-- **Latest shipped:** 12.3.0 (Matched Pilot & Rollout Decision).
+- **Latest shipped:** 13.0.0 (Era 12 Matched Pilot Measurement).
 - **Active milestone:** None currently active.
 
 ## Active Milestone
@@ -14,6 +14,13 @@
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 13.0.0 — Era 12 Matched Pilot Measurement
+- **Status:** Shipped
+- **Goal:** Exercise `scripts/lib/codex-driver.mjs` across all 8 matched scenarios from `ADW-Era-12-Orchestration-Pilot-2026-12.md` with zero new CLI surface area and record deterministic harness metrics vs. pending live account telemetry.
+- **Depends on:** 12.3.0
+- **Done when:** `scripts/tests/era12-pilot.test.mjs` passes all 8 scenarios (receipts `<= 2,048B`, 100% gate compliance), is registered in `scripts/workflow-manifest.json`, and the pilot report records the measured outcomes.
+- [x] Milestone 13.0 Era 12 Matched Pilot Measurement — `docs/plans/ADW-Plan-Milestone-13-0-Era-12-Matched-Pilot-Measurement-2026-12.plan.md`
 - [x] Era 12 Follow-Up Cleanup — `docs/plans/ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12.plan.md`
 
 ### 12.3.0 — Matched Pilot & Rollout Decision
