@@ -12,6 +12,9 @@ export function buildCodexExecArgs({
     throw new TypeError(`Invalid Codex sandbox mode: ${mode}`);
   }
 
+  if (reasoning !== undefined && reasoning !== '' && (typeof reasoning !== 'string' || !/^[A-Za-z0-9_-]+$/.test(reasoning))) {
+    throw new TypeError(`Invalid Codex reasoning effort: ${reasoning}`);
+  }
   return [
     'exec',
     '-s', mode,
@@ -129,7 +132,10 @@ export async function runSinglePlanDriver({
   }
 
   const buildRes = await runBuild({ root, plan, builder });
-  let builderSessionId = typeof buildRes?.sessionId === 'string' ? buildRes.sessionId.trim() : '';
+  const builderSessionIds = new Set();
+  if (typeof buildRes?.sessionId === 'string' && buildRes.sessionId.trim()) {
+    builderSessionIds.add(buildRes.sessionId.trim());
+  }
 
   let repairCycles = 0;
   let headSha;
@@ -139,7 +145,7 @@ export async function runSinglePlanDriver({
       if (repairCycles < maxRepairs && runFix) {
         repairCycles += 1;
         const fixRes = await runFix({ root, plan, stage: 'tests', detail: tests?.summary });
-        if (typeof fixRes?.sessionId === 'string' && fixRes.sessionId.trim()) builderSessionId = fixRes.sessionId.trim();
+        if (typeof fixRes?.sessionId === 'string' && fixRes.sessionId.trim()) builderSessionIds.add(fixRes.sessionId.trim());
         continue;
       }
       return receipt({
@@ -150,7 +156,7 @@ export async function runSinglePlanDriver({
 
     const review = await runReview({ root, plan, reviewer });
     const sessionId = typeof review?.sessionId === 'string' ? review.sessionId.trim() : '';
-    if (!sessionId || (builderSessionId && sessionId === builderSessionId) || !['pass', 'warn', 'block'].includes(review.verdict)) {
+    if (!sessionId || builderSessionIds.has(sessionId) || !['pass', 'warn', 'block'].includes(review.verdict)) {
       return receipt({ status: 'needs_decision', stage: 'review', reason: 'invalid_review_output', repairCycles });
     }
     headSha = typeof review.headSha === 'string' ? review.headSha.trim() : '';
@@ -159,7 +165,7 @@ export async function runSinglePlanDriver({
       if (repairCycles < maxRepairs && runFix) {
         repairCycles += 1;
         const fixRes = await runFix({ root, plan, stage: 'review', detail: review.summary });
-        if (typeof fixRes?.sessionId === 'string' && fixRes.sessionId.trim()) builderSessionId = fixRes.sessionId.trim();
+        if (typeof fixRes?.sessionId === 'string' && fixRes.sessionId.trim()) builderSessionIds.add(fixRes.sessionId.trim());
         continue;
       }
       return receipt({ status: 'needs_decision', stage: 'review', reason: 'review_blocked', summary: review.summary, repairCycles });
@@ -180,8 +186,9 @@ export async function runSinglePlanDriver({
 
   const prSha = typeof pr?.headSha === 'string' ? pr.headSha.trim() : '';
   const ci = await watchCi({ root, plan, pr: pr.url, headSha: prSha || headSha });
+  const ciStatusInvalidType = ci?.status !== undefined && typeof ci.status !== 'string';
   const ciStatus = typeof ci?.status === 'string' ? ci.status.trim().toLowerCase() : '';
-  const ciStatusBad = ciStatus && !['pass', 'passed', 'success'].includes(ciStatus);
+  const ciStatusBad = ciStatusInvalidType || (ciStatus && !['pass', 'passed', 'success'].includes(ciStatus));
   if (ci?.ok !== true || ciStatusBad) {
     return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci?.status || 'fail', repairCycles });
   }

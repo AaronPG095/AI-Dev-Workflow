@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era 12 Follow-Up Cleanup
 ticket: local://ADW:ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12
 agent: Gemini
+branch: fix/era-12-followup-cleanup
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Era 12 Follow-Up Cleanup
 
@@ -31,16 +34,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `runSinglePlanDriver()` tracks all prior build/fix session IDs in a `Set` and blocks self-review against any prior ID.
-- [ ] AC2: `runSinglePlanDriver()` rejects non-string `ci.status` values (when `ci.status !== undefined`) as `ci_failed`.
-- [ ] AC3: `buildCodexExecArgs()` validates `reasoning` matches `/^[A-Za-z0-9_-]+$/` (throws `TypeError` otherwise) to prevent malformed TOML.
-- [ ] AC4: `CHANGELOG.md:18` clarifies literal placeholder phrasing, and regression tests in `scripts/tests/codex-driver.test.mjs` pass.
+- [x] AC1: `runSinglePlanDriver()` tracks all prior build/fix session IDs in a `Set` and blocks self-review against any prior ID. verified: builderSessionIds Set blocks self-review against any prior build or fix session ID; tested in codex-driver.test.mjs
+- [x] AC2: `runSinglePlanDriver()` rejects non-string `ci.status` values (when `ci.status !== undefined`) as `ci_failed`. verified: Non-string ci.status fails closed with ci_failed; tested in codex-driver.test.mjs
+- [x] AC3: `buildCodexExecArgs()` validates `reasoning` matches `/^[A-Za-z0-9_-]+$/` (throws `TypeError` otherwise) to prevent malformed TOML. verified: buildCodexExecArgs validates reasoning against /^[A-Za-z0-9_-]+$/; tested with quote/newline injection
+- [x] AC4: `CHANGELOG.md:18` clarifies literal placeholder phrasing, and regression tests in `scripts/tests/codex-driver.test.mjs` pass. verified: CHANGELOG.md:18 clarified and codex-driver.test.mjs 15/15 passed
 
 ## Steps
 
-- [ ] Update `scripts/lib/codex-driver.mjs` for AC1, AC2, and AC3. (AC1, AC2, AC3)
-- [ ] Clarify `CHANGELOG.md:18` and add regression tests in `scripts/tests/codex-driver.test.mjs`. (AC4)
-- [ ] Run `codex-driver.test.mjs` and `roadmap lint --strict`. (AC4)
+- [x] Update `scripts/lib/codex-driver.mjs` for AC1, AC2, and AC3. (AC1, AC2, AC3)
+- [x] Clarify `CHANGELOG.md:18` and add regression tests in `scripts/tests/codex-driver.test.mjs`. (AC4)
+- [x] Run `codex-driver.test.mjs` and `roadmap lint --strict`. (AC4)
 
 ## Risks
 

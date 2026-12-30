@@ -147,6 +147,20 @@ test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
     runMerge: async () => ({ ok: true, mergeCommit: 'm1' }),
   });
   assert.equal(parsed(unconfirmedTicket).ticket, 'unknown');
+  assert.throws(() => buildCodexExecArgs({ reasoning: 'high"\nmalicious' }), TypeError);
+  const nonStringCiStatus = await runSinglePlanDriver({
+    ...setup, watchCi: async () => ({ ok: true, status: false, headSha: 'abc123' }),
+  });
+  assert.equal(parsed(nonStringCiStatus).reason, 'ci_failed');
+  let fixCalls = 0;
+  const priorBuildSelfReview = await runSinglePlanDriver({
+    ...setup,
+    runBuild: async () => ({ sessionId: 'build-1' }),
+    runTests: async () => (fixCalls === 0 ? { ok: false, summary: 'fail' } : { ok: true }),
+    runFix: async () => { fixCalls += 1; return { sessionId: 'fix-2' }; },
+    runReview: async () => ({ sessionId: 'build-1', verdict: 'pass', headSha: 'abc123' }),
+  });
+  assert.equal(parsed(priorBuildSelfReview).reason, 'invalid_review_output');
 });
 
 test('missing review sessionId and invalid verdict fail closed', async (t) => {

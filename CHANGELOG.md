@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file.
 ## [12.1.0] - 2026-12-30
 
 ### Fixed
-- **Verification Integrity & Fail-Closed Guardrails**: Made `pack --test` exit non-zero on failing verification, tightened `parseCodexReviewOutput()` to require exact horizontal-whitespace `VERDICT:` lines (rejecting `pass|warn|block` and multiline verdicts), defaulted `executeRoadmapPlan()` guardrails to `false` with `resolveGuardrails` verifying frontmatter `reviewedBy` + `reviewVerdict` and live `gh pr checks`/`ticket.mjs check`, and qualified `repo-health` `GREEN` eligibility with `PASS` or `N/A` CI state.
+- **Verification Integrity & Fail-Closed Guardrails**: Made `pack --test` exit non-zero on failing verification, tightened `parseCodexReviewOutput()` to require exact horizontal-whitespace `VERDICT:` lines (rejecting the literal placeholder `pass|warn|block` and multiline verdicts), defaulted `executeRoadmapPlan()` guardrails to `false` with `resolveGuardrails` verifying frontmatter `reviewedBy` + `reviewVerdict` and live `gh pr checks`/`ticket.mjs check`, and qualified `repo-health` `GREEN` eligibility with `PASS` or `N/A` CI state.
 
 ## [12.0.0] - 2026-12-30
 
