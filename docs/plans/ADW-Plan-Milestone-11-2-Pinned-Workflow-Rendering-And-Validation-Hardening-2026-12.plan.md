@@ -14,6 +14,12 @@ agent: Codex
 branch: fix/m11-2-pinned-workflow-validation
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
+reviewedBy: Codex
+reviewVerdict: warn
+reviewSession: 01a2c743-4cc5-74a0-a81d-7b197485408f
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: b6e4f1d1013b8cfe3a49372974f5fd4ab9c8c3c6bda5557496a844af1044f2e0
 ---
 # Milestone 11.2 Pinned Workflow Rendering And Validation Hardening
 
@@ -58,3 +64,4 @@ Single-quoted YAML strings in GitHub Actions could break if `'` were allowed, wh
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-30 14:04 UTC, Codex (review: warn): AC1-AC4 are satisfied, with a non-blocking compatibility regression rejecting valid Git refs containing intermediate path components ending in a dot (e.g. release./v1). [reviewer: 01a2c743-4cc5-74a0-a81d-7b197485408f]
