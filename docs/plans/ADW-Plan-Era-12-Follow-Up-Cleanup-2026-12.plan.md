@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: f30cdcdf25dc92a5538e816d0f3d13129a60120d
+reviewRevision: 6b22951223aab464cf006c59dc1b66570188d5dd
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -73,3 +73,4 @@ No fleet rollout, no changes to `docs/ROADMAP.md` backlog, no new features.
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-30 18:21 UTC, Codex (review: block): AC3 remains incomplete because an explicitly supplied empty reasoning string bypasses validation. The remaining changes satisfy their stated intent. (model: gpt-6.3-astra)
+- 2026-12-30 18:24 UTC, Codex (review: block): AC2 remains incomplete because non-serializable CI status values can throw instead of returning `ci_failed`. The remaining changes satisfy their stated intent. (model: gpt-6.3-astra)
