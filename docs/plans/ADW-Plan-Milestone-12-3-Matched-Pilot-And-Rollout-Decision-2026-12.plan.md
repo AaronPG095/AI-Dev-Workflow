@@ -14,6 +14,12 @@ agent: Gemini
 branch: docs/m12-3-pilot-rollout-decision
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
+reviewedBy: Gemini
+reviewVerdict: pass
+reviewSession: a8b42f0f-340c-441b-8644-02a1b14e5d94
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 205c380d5cc310b7ba2d017705986c83a0b0f73277f4460219d990fdf31378ac
 ---
 # Milestone 12.3 Matched Pilot And Rollout Decision
 
@@ -58,3 +64,4 @@ No fleet rollout, no global `codex-driver.mjs` wiring, no changes to `## Backlog
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-30 15:48 UTC, Gemini (review: pass): Milestone 12.3.0 passes AC1-AC3 with the 8-scenario pilot report, HOLD FLEET ROLLOUT decision, 12.0.0-12.3.0 changelog/config updates, and clean roadmap promotion. [reviewer: a8b42f0f-340c-441b-8644-02a1b14e5d94]
