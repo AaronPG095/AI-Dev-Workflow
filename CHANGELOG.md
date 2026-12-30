@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [11.3.0] - 2026-12-30
+
+### Fixed
+- **Distribution Checks & Cleanup**: Accept valid intermediate-dot Git ref segments, remove unused CLI imports, and refresh release metadata and documentation.
+
+## [11.2.0] - 2026-12-30
+
+### Fixed
+- **Pinned Workflow Validation**: Quote rendered workflow refs and harden `--pin` Git ref validation.
+
+## [11.1.0] - 2026-12-30
+
+### Fixed
+- **Roadmap Integrity**: Correct roadmap plan matching, status reporting, checklist validation, and close-out cleanup.
+
 ## [10.2.0] - 2026-12-29
 
 ### Added

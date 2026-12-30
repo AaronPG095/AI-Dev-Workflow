@@ -2,22 +2,25 @@
 
 ## Current Status
 
-- **Latest shipped:** 11.2.0 (Pinned Workflow Rendering & Validation Hardening).
-- **Active milestone:** 11.3.0 (Distribution-Test Speed, Dead-Import Cleanup & Docs).
+- **Latest shipped:** 11.3.0 (Distribution-Test Speed, Dead-Import Cleanup & Docs).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 11.3.0 — Distribution-Test Speed, Dead-Import Cleanup & Docs
-- **Status:** In Progress
-- **Goal:** Reduce runtime of the two slowest `distribution-sync.test.mjs` tests, remove unused imports in `ticket.mjs`, and update `README.md:49` release wording.
-- **Depends on:** 11.2.0
-- **Done when:** Test runtime is measurably reduced, dead imports are removed, `README.md` matches `10.2.0+`, and a fresh `repo-health` re-audit returns `GREEN`.
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 11.3.0 — Distribution-Test Speed, Dead-Import Cleanup & Docs
+- **Status:** Shipped
+- **Goal:** Reduce runtime of the two slowest `distribution-sync.test.mjs` tests, remove unused imports in `ticket.mjs`, and update `README.md:49` release wording.
+- **Depends on:** 11.2.0
+- **Done when:** Test runtime is measurably reduced, dead imports are removed, `README.md` matches `10.2.0+`, and a fresh `repo-health` re-audit returns `GREEN`.
+- [x] Milestone 11.3 Distribution Test Speed Dead Imports And Docs — `docs/plans/ADW-Plan-Milestone-11-3-Distribution-Test-Speed-Dead-Imports-And-Docs-2026-12.plan.md`
 
 ### 11.2.0 — Pinned Workflow Rendering & Validation Hardening
 - **Status:** Shipped
