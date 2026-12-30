@@ -46,7 +46,7 @@ When `--adversarial` is passed (or escalated on `RED` / before a major `/adw-era
 | :--- | :--- | :--- |
 | **`RED`** | Any `P0` finding (failing tests/build, broken or unwired documented capability, data-loss/security bug, or silent failure on a core path) | Hard-stop: stabilize first; skip external feature research |
 | **`YELLOW`** | Zero `P0`, ≥1 `P1` finding (meaningful performance bottleneck, unhandled edge-case bug, flaky/missing tests on critical paths, or severe doc/code drift) | Era 1 is strictly stabilization & optimization; Era 2+ locked behind a `GREEN` re-audit gate |
-| **`GREEN`** | Zero `P0` and zero `P1` (`P2` minor polish/hygiene allowed and logged, never blocks) | Existing capabilities verified healthy; expansion permitted |
+| **`GREEN`** | Zero `P0` and zero `P1` (`P2` minor polish/hygiene allowed and logged, never blocks) | Existing capabilities verified healthy; expansion eligible when CI matrix is `PASS` or `N/A` |
 
 Present:
 1. **Verdict header:** `RED` / `YELLOW` / `GREEN`, `HEAD` SHA, date, **scope** (`full-repo` or `<path|topic>`), working-tree state (`clean` / `dirty`), and empirical command summary (pass/fail + slowest timings).

@@ -724,12 +724,34 @@ export function createFleetRoadmap(deps, commands = {}) {
       } catch (err) {
         fail(err.message);
       }
+        const resolveProductionGuardrails = async (context) => {
+          const planPath = join(context.worktree, context.plan);
+          const planText = existsSync(planPath) ? readFileSync(planPath, 'utf8') : '';
+          const fm = planText.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] || '';
+          const hasReviewer = /^reviewedBy:[ \t]*\S+/m.test(fm);
+          const hasValidVerdict = /^reviewVerdict:[ \t]*(pass|warn)[ \t]*$/im.test(fm);
+          const hasIndependentReview = hasReviewer && hasValidVerdict;
+          let hasGreenCi = false;
+          const prMatch = fm.match(/^pr:[ \t]*(https?:\/\/\S+)/m);
+          if (prMatch) {
+            const ciRun = spawnSync('gh', ['pr', 'checks', prMatch[1]], { cwd: context.worktree, encoding: 'utf8' });
+            hasGreenCi = ciRun.status === 0 && !/\b(fail|failing|pending|cancelled)\b/i.test(ciRun.stdout || '');
+          }
+          const checkRun = spawnSync(process.execPath, [join(context.worktree, 'scripts/ticket.mjs'), 'check', context.plan], { cwd: context.worktree, encoding: 'utf8' });
+          return {
+            mergeArgs: [],
+            hasIndependentReview,
+            hasGreenCi,
+            stopHookPassed: checkRun.status === 0,
+          };
+        };
       const loopResult = await runRoadmapLoop(repoRoot, {
         run: Boolean(opts.run),
         dryRun: Boolean(opts.dryRun),
         selectQueue,
         max,
         executeOptions: {
+          resolveGuardrails: resolveProductionGuardrails,
           runAdw: async (stage, context) => {
             const args = [join(context.worktree, 'scripts/ticket.mjs'), stage, context.plan];
             if (stage === 'run') args.push('--no-review');

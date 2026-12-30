@@ -177,6 +177,7 @@ export function createReviewShip(deps, commands = {}) {
       filteredDiff,
     ];
     console.log(lines.join('\n'));
+    if (opts.test && !testPassed) process.exitCode = 1;
   },
 
   async review() {

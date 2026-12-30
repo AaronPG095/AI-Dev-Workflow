@@ -147,14 +147,13 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
     created = true;
     for (const stage of ['start', 'run', 'review', 'check', 'ratchet', 'pr', 'merge']) {
       if (stage === 'merge') {
-        const guard = verifyLoopGuardrails(
-          opts.guardrails || {
-            mergeArgs: opts.mergeArgs || [],
-            hasIndependentReview: true,
-            hasGreenCi: true,
-            stopHookPassed: true,
-          }
-        );
+        const guardrails = opts.guardrails || (opts.resolveGuardrails ? await opts.resolveGuardrails(context) : null) || {
+          mergeArgs: opts.mergeArgs || [],
+          hasIndependentReview: false,
+          hasGreenCi: false,
+          stopHookPassed: false,
+        };
+        const guard = verifyLoopGuardrails(guardrails);
         if (!guard.ok) {
           failed = { ok: false, stage: 'guardrails', error: new Error(guard.violations.join('; ')), plan };
           break;

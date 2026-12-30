@@ -2,24 +2,18 @@
 
 ## Current Status
 
-- **Latest shipped:** 12.0.0 (Era Architect Strategic Challenge & Live CI Matrix Gate).
-- **Active milestone:** 12.1.0 (Verification Integrity & Native Codex Transport).
+- **Latest shipped:** 12.1.0 (Verification Integrity & Native Codex Transport).
+- **Active milestone:** 12.2.0 (Single-Plan Deterministic Orchestration).
 
 ## Active Milestone
 
-### 12.1.0 — Verification Integrity & Native Codex Transport
-- **Status:** In Progress
-- **Goal:** Fix the 4 P0 defects from the `gpt-6.3-astra` high-reasoning audit (`pack --test` exit code, placeholder verdict parsing, hardcoded `roadmap-loop.mjs` guardrails, contradictory reviewer instructions) plus structured native `codex exec` dispatch and identity-based `tick`.
-- **Depends on:** 12.0.0
-- **Done when:** All 4 P0s have regression tests failing on old behavior and passing on new, `codex-review` rejects placeholders, and affected tests pass.
-
-## Upcoming Milestones
-
 ### 12.2.0 — Single-Plan Deterministic Orchestration
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Provide an opt-in single-plan driver running build (`gpt-6-luna`), host tests, independent review (`gpt-6.3-astra`), bounded repair (max 2), exact-head CI, and PR/merge while returning a compact ≤2 KB JSON receipt.
 - **Depends on:** 12.1.0
 - **Done when:** Routine pass completes in one invocation with ≤2 KB receipt, fault-injection tests block stale heads/unauthorized merges, and existing tests pass.
+
+## Upcoming Milestones
 
 ### 12.3.0 — Matched Pilot & Rollout Decision
 - **Status:** Planned
@@ -28,6 +22,13 @@
 - **Done when:** Pilot harness and report record reproducible turn/payload/quality metrics and a clear go/no-go recommendation.
 
 ## Recently Shipped
+
+### 12.1.0 — Verification Integrity & Native Codex Transport
+- **Status:** Shipped
+- **Goal:** Fix the 4 P0 defects from the `gpt-6.3-astra` high-reasoning audit (`pack --test` exit code, placeholder verdict parsing, hardcoded `roadmap-loop.mjs` guardrails, contradictory reviewer instructions) plus structured native `codex exec` dispatch and identity-based `tick`.
+- **Depends on:** 12.0.0
+- **Done when:** All 4 P0s have regression tests failing on old behavior and passing on new, `codex-review` rejects placeholders, and affected tests pass.
+- [x] Milestone 12.1 Verification Integrity And Native Codex Transport — `docs/plans/ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12.plan.md`
 
 ### 12.0.0 — Era Architect Strategic Challenge & Live CI Matrix Gate
 - **Status:** Shipped
