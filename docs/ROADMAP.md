@@ -3,18 +3,30 @@
 ## Current Status
 
 - **Latest shipped:** 10.2.0 (Sub-1,000-Line Command Modules & Pinned Reusable Workflows).
-- **Active milestone:** None currently active.
+- **Active milestone:** 11.1.0 — Roadmap Verification & Status Integrity.
 
 ## Active Milestone
-- [x] Emit Workflow Ref On Pin — `docs/plans/ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12.plan.md`
-- [x] Era Architect Numbered Decision Block — `docs/plans/ADW-Plan-Era-Architect-Numbered-Decision-Block-2026-12.plan.md`
-- [x] M10.2 Follow-Up Cleanup — `docs/plans/ADW-Plan-M10-2-Follow-Up-Cleanup-2026-12.plan.md`
 
-- None currently active.
+### 11.1.0 — Roadmap Verification & Status Integrity
+- **Status:** In Progress
+- **Goal:** Fix exact-path/section roadmap verification, standalone close-out cleanup, and `roadmap status`/`lint` consistency.
+- **Depends on:** 10.2.0
+- **Done when:** `checkRoadmapPlanSynced()` rejects substring/wrong-section matches, `roadmap status` distinguishes inactive from missing sections, `lintRoadmap()` flags contradictory checklist lines, and tests pass.
+- [ ] Milestone 11.1 Roadmap Verification And Status Integrity — `docs/plans/ADW-Plan-Milestone-11-1-Roadmap-Verification-And-Status-Integrity-2026-12.plan.md`
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 11.2.0 — Pinned Workflow Rendering & Validation Hardening
+- **Status:** Planned
+- **Goal:** Quote emitted `workflow-ref` YAML scalars and tighten `--pin` Git ref validation with scalar and malformed-ref edge-case tests.
+- **Depends on:** 11.1.0
+- **Done when:** Both renderers quote `workflow-ref`, `--pin` rejects invalid Git refs (`//`, leading/trailing `/`, `.lock`), and `distribution-sync.test.mjs` passes.
+
+### 11.3.0 — Distribution-Test Speed, Dead-Import Cleanup & Docs
+- **Status:** Planned
+- **Goal:** Reduce runtime of the two slowest `distribution-sync.test.mjs` tests, remove unused imports in `ticket.mjs`, and update `README.md:49` release wording.
+- **Depends on:** 11.2.0
+- **Done when:** Test runtime is measurably reduced, dead imports are removed, `README.md` matches `10.2.0+`, and a fresh `repo-health` re-audit returns `GREEN`.
 
 ## Recently Shipped
 
