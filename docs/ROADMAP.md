@@ -3,15 +3,36 @@
 ## Current Status
 
 - **Latest shipped:** 11.3.0 (Distribution-Test Speed, Dead-Import Cleanup & Docs).
-- **Active milestone:** None currently active.
+- **Active milestone:** 12.0.0 — Era Architect Strategic Challenge & Live CI Matrix Gate.
 
 ## Active Milestone
 
-- None currently active.
+### 12.0.0 — Era Architect Strategic Challenge & Live CI Matrix Gate
+- **Status:** In Progress
+- **Goal:** Add a health-scoped 3-step `Strategic Challenge` protocol, remove expansion bias from `era-architect`'s `GREEN` branch, add explicit live CI matrix classification to `repo-health` (refreshed even on cached audits), broaden decision option `7` to Maintain/defer/housekeeping, and document `--challenge-only` in `command-registry.mjs`.
+- **Depends on:** 11.3.0
+- **Done when:** Mirrored `era-architect`, `repo-health`, and `adw-era` skills, `README.md`, contract tests, evals, and global sync all pass.
+- [ ] Era Architect Strategic Challenge — `docs/plans/ADW-Plan-Era-Architect-Strategic-Challenge-2026-12.plan.md`
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 12.1.0 — Verification Integrity & Native Codex Transport
+- **Status:** Planned
+- **Goal:** Fix the 4 P0 defects from the `gpt-6.3-astra` high-reasoning audit (`pack --test` exit code, placeholder verdict parsing, hardcoded `roadmap-loop.mjs` guardrails, contradictory reviewer instructions) plus structured native `codex exec` dispatch and identity-based `tick`.
+- **Depends on:** 12.0.0
+- **Done when:** All 4 P0s have regression tests failing on old behavior and passing on new, `codex-review` rejects placeholders, and affected tests pass.
+
+### 12.2.0 — Single-Plan Deterministic Orchestration
+- **Status:** Planned
+- **Goal:** Provide an opt-in single-plan driver running build (`gpt-6-luna`), host tests, independent review (`gpt-6.3-astra`), bounded repair (max 2), exact-head CI, and PR/merge while returning a compact ≤2 KB JSON receipt.
+- **Depends on:** 12.1.0
+- **Done when:** Routine pass completes in one invocation with ≤2 KB receipt, fault-injection tests block stale heads/unauthorized merges, and existing tests pass.
+
+### 12.3.0 — Matched Pilot & Rollout Decision
+- **Status:** Planned
+- **Goal:** Run and document the matched 8-scenario comparison (manual vs compact adapter vs deterministic driver) with explicit promotion and kill thresholds.
+- **Depends on:** 12.2.0
+- **Done when:** Pilot harness and report record reproducible turn/payload/quality metrics and a clear go/no-go recommendation.
 
 ## Recently Shipped
 
