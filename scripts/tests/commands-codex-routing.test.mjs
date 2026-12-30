@@ -159,6 +159,7 @@ test('codex-review helpers parse output, reject placeholders, and locate local s
   assert.equal(parsed.summary, 'Looks clean.');
   assert.equal(parseCodexReviewOutput('VERDICT: pass|warn|block\nSUMMARY: x').verdict, null);
   assert.equal(parseCodexReviewOutput('VERDICT: pass (maybe)\nSUMMARY: x').verdict, null);
+  assert.equal(parseCodexReviewOutput('VERDICT:\npass\nSUMMARY: x').verdict, null);
   assert.equal(parseCodexReviewOutput('VERDICT: warn\nSUMMARY: x').verdict, 'warn');
 
   assert.equal(isPlaceholderReviewerId('codex-sol'), true);
