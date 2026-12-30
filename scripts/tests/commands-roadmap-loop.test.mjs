@@ -158,6 +158,7 @@ test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () 
   const calls = [];
   const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
     worktreePath,
+    guardrails: { hasIndependentReview: true, hasGreenCi: true, stopHookPassed: true },
     execCmd: async (...args) => calls.push(['git', ...args]),
     runAdw: async (stage) => calls.push(['adw', stage]),
   });
@@ -170,6 +171,21 @@ test('executeRoadmapPlan runs ordered stages and cleans its worktree', async () 
     ['worktree', 'remove', '--force', '--', worktreePath],
   ]);
   rmSync(root, { recursive: true, force: true });
+});
+
+test('executeRoadmapPlan fails closed at guardrails when evidence is omitted', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-guardrails-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath: join(root, '.worktrees', 'test'),
+    execCmd: async (...args) => calls.push(['git', ...args]),
+    runAdw: async (stage) => calls.push(['adw', stage]),
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.stage, 'guardrails');
+  assert.match(result.error.message, /Missing independent review/);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'pr']);
 });
 
 test('executeRoadmapPlan stops on failure, does not call merge, and cleans worktree', async () => {

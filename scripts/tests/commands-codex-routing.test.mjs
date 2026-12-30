@@ -157,6 +157,9 @@ test('codex-review helpers parse output, reject placeholders, and locate local s
   assert.equal(parsed.sessionId, '01a25164-149f-483d-9acb-5a5ebb86b2ea');
   assert.equal(parsed.verdict, 'pass');
   assert.equal(parsed.summary, 'Looks clean.');
+  assert.equal(parseCodexReviewOutput('VERDICT: pass|warn|block\nSUMMARY: x').verdict, null);
+  assert.equal(parseCodexReviewOutput('VERDICT: pass (maybe)\nSUMMARY: x').verdict, null);
+  assert.equal(parseCodexReviewOutput('VERDICT: warn\nSUMMARY: x').verdict, 'warn');
 
   assert.equal(isPlaceholderReviewerId('codex-sol'), true);
   assert.equal(isPlaceholderReviewerId('self'), true);
@@ -172,6 +175,22 @@ test('codex-review helpers parse output, reject placeholders, and locate local s
   assert.equal(findLocalCodexSession('2026', codexHome).found, false);
   assert.equal(findLocalCodexSession('rollout', codexHome).found, false);
   assert.equal(findLocalCodexSession('missing-session-id', codexHome).found, false);
+});
+
+test('pack --test exits non-zero when the configured verify command fails', (t) => {
+  const f = fixture(t, 'ticket: local://FO:FO-Plan-Test\n', [], {
+    tracker: 'local',
+    verify: { test: 'node -e "process.exit(1)"' },
+  });
+  f.git('init', '-b', 'main');
+  f.git('config', 'user.name', 'Test');
+  f.git('config', 'user.email', 'test@example.invalid');
+  f.git('add', '.');
+  f.git('commit', '-m', 'init');
+
+  const result = f.run('pack', ['--test']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout, /Result: FAIL/);
 });
 
 test('review CLI rejects placeholder --reviewer-id and CODEX_THREAD_ID self-review', (t) => {

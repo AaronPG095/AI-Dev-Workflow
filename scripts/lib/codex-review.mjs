@@ -88,7 +88,7 @@ export function parseCodexReviewOutput(output, { sessionSource = output } = {}) 
   const sessionMatch = String(sessionSource || text).match(/session id:\s*([0-9a-f-]{8,})/i);
   const sessionId = sessionMatch ? sessionMatch[1].trim() : null;
 
-  const verdictMatches = [...text.matchAll(/^VERDICT:\s*(pass|warn|block)\b/gim)];
+  const verdictMatches = [...text.matchAll(/^VERDICT:\s*(pass|warn|block)\s*$/gim)];
   const lastVerdict = verdictMatches.length > 0 ? verdictMatches[verdictMatches.length - 1] : null;
   const verdict = lastVerdict ? lastVerdict[1].toLowerCase() : null;
 

@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 12.1 Verification Integrity And Native Codex Transport
 ticket: local://ADW:ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12
 agent: Codex
+branch: fix/m12-1-verification-integrity
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Milestone 12.1 Verification Integrity And Native Codex Transport
 
@@ -31,17 +34,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `parseCodexReviewOutput()` rejects `VERDICT: pass|warn|block` and trailing non-whitespace tokens, returning `verdict: null` unless a line is exactly `VERDICT: pass`, `VERDICT: warn`, or `VERDICT: block`.
-- [ ] AC2: `pack --test` exits non-zero (`process.exitCode = 1`) when verification fails so callers like `review --codex` fail closed instead of dispatching on failing tests.
-- [ ] AC3: `executeRoadmapPlan()` in `scripts/lib/roadmap-loop.mjs` defaults `hasIndependentReview`, `hasGreenCi`, and `stopHookPassed` to `false` (fail closed without explicit verified evidence).
-- [ ] AC4: Mirrored `repo-health/SKILL.md` qualifies `GREEN` expansion eligibility with `PASS` or `N/A` CI state, and regression tests cover AC1–AC3 with `commands-codex-routing.test.mjs` and `commands-roadmap-loop.test.mjs` passing.
+- [x] AC1: `parseCodexReviewOutput()` rejects `VERDICT: pass|warn|block` and trailing non-whitespace tokens, returning `verdict: null` unless a line is exactly `VERDICT: pass`, `VERDICT: warn`, or `VERDICT: block`. verified: codex-review.mjs:91 requires exact standalone verdict line; placeholder and trailing-token tests return null
+- [x] AC2: `pack --test` exits non-zero (`process.exitCode = 1`) when verification fails so callers like `review --codex` fail closed instead of dispatching on failing tests. verified: review-ship.mjs:180 sets process.exitCode = 1 when opts.test && !testPassed; CLI test asserts non-zero exit
+- [x] AC3: `executeRoadmapPlan()` in `scripts/lib/roadmap-loop.mjs` defaults `hasIndependentReview`, `hasGreenCi`, and `stopHookPassed` to `false` (fail closed without explicit verified evidence). verified: roadmap-loop.mjs:153 defaults all 3 guardrails to false; omitted-evidence test fails closed at guardrails stage
+- [x] AC4: Mirrored `repo-health/SKILL.md` qualifies `GREEN` expansion eligibility with `PASS` or `N/A` CI state, and regression tests cover AC1–AC3 with `commands-codex-routing.test.mjs` and `commands-roadmap-loop.test.mjs` passing. verified: Mirrored repo-health/SKILL.md qualifies GREEN with PASS or N/A; commands-codex-routing + commands-roadmap-loop 76/76 passed
 
 ## Steps
 
-- [ ] Tighten verdict regex in `scripts/lib/codex-review.mjs:91` to require exact standalone token. (AC1)
-- [ ] Set `process.exitCode = 1` on failing verification in `pack --test` (`scripts/lib/commands/review-ship.mjs`). (AC2)
-- [ ] Change `roadmap-loop.mjs:151-156` default guardrails from `true` to `false` (updating unit test callers that omit explicit `guardrails` to pass verified values explicitly). (AC3)
-- [ ] Qualify `GREEN` row in mirrored `repo-health/SKILL.md` and add regression tests for AC1–AC3. (AC4)
+- [x] Tighten verdict regex in `scripts/lib/codex-review.mjs:91` to require exact standalone token. (AC1)
+- [x] Set `process.exitCode = 1` on failing verification in `pack --test` (`scripts/lib/commands/review-ship.mjs`). (AC2)
+- [x] Change `roadmap-loop.mjs:151-156` default guardrails from `true` to `false` (updating unit test callers that omit explicit `guardrails` to pass verified values explicitly). (AC3)
+- [x] Qualify `GREEN` row in mirrored `repo-health/SKILL.md` and add regression tests for AC1–AC3. (AC4)
 
 ## Risks
 

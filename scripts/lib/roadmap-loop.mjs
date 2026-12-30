@@ -150,9 +150,9 @@ export async function executeRoadmapPlan(root, planItem, opts = {}) {
         const guard = verifyLoopGuardrails(
           opts.guardrails || {
             mergeArgs: opts.mergeArgs || [],
-            hasIndependentReview: true,
-            hasGreenCi: true,
-            stopHookPassed: true,
+            hasIndependentReview: false,
+            hasGreenCi: false,
+            stopHookPassed: false,
           }
         );
         if (!guard.ok) {
