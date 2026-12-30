@@ -160,26 +160,28 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
     .slice(data.active.heading + 1, data.active.end)
     .some((line) => /^###\s+/.test(line));
   if (state === 'done' && !hasActiveMilestoneHeading && matchingIndexes.length) {
-    for (const index of matchingIndexes.sort((a, b) => b - a)) data.lines.splice(index, 1);
     const shippedHeading = data.lines.findIndex((line) => /^##\s+Recently Shipped\s*$/.test(line));
     if (shippedHeading >= 0) {
+      for (const index of matchingIndexes.sort((a, b) => b - a)) data.lines.splice(index, 1);
+      const refreshedHeading = data.lines.findIndex((line) => /^##\s+Recently Shipped\s*$/.test(line));
       let shippedEnd = data.lines.length;
-      for (let i = shippedHeading + 1; i < data.lines.length; i++) {
+      for (let i = refreshedHeading + 1; i < data.lines.length; i++) {
         if (/^##\s+/.test(data.lines[i])) {
           shippedEnd = i;
           break;
         }
       }
-      const alreadyShipped = data.lines.slice(shippedHeading + 1, shippedEnd).some((line) => {
+      const alreadyShipped = data.lines.slice(refreshedHeading + 1, shippedEnd).some((line) => {
         const item = phaseItem(line);
-        return Boolean(item?.checked && item.planPath === canonicalPlan);
+        return Boolean(item?.checked && !item.inProgress && item.planPath === canonicalPlan);
       });
       if (!alreadyShipped) {
-        data.lines.splice(shippedHeading + 1, 0, `- [x] ${title} — \`${planPath}\``);
+        data.lines.splice(refreshedHeading + 1, 0, `- [x] ${title} — \`${planPath}\``);
       }
+      writeFileSync(data.fullPath, data.lines.join(data.eol));
+      return { ok: true, changed: true };
     }
-    writeFileSync(data.fullPath, data.lines.join(data.eol));
-    return { ok: true, changed: true };
+    return { ok: true, changed: false };
   }
   const matchIndex = matchingIndexes.find((i) => {
     const item = phaseItem(data.lines[i]);
