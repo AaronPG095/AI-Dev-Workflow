@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era Architect Strategic Challenge
 ticket: local://ADW:ADW-Plan-Era-Architect-Strategic-Challenge-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Era-Architect-Strategic-Challenge-2026-12
 agent: Codex
+branch: feat/m12-0-era-architect-strategic-challenge
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Era Architect Strategic Challenge
 
@@ -29,17 +32,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/repo-health/SKILL.md` and `.claude/skills/repo-health/SKILL.md` are byte-identical and define explicit CI matrix classification (`PASS`, `FAIL` supported-platform `P0`/`RED`, `FAIL` infra/flaky `P1`, `UNKNOWN` withhold expansion, `N/A`).
-- [ ] AC2: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` are byte-identical, single-file (~65–85 lines), remove expansion-bias phrasing (`5–10+ phases`, mandatory external patterns, prescribed `Era 3`), require refreshing live CI even on cached audits, add the health-scoped 3-step `Strategic Challenge` protocol and 4 rules, and broaden decision option `7` to Maintain/defer/housekeeping without static `Recommended` labels on `1`/`2`.
-- [ ] AC3: `scripts/lib/command-registry.mjs` (`adw-era`) and generated `.agents/skills/adw-era/SKILL.md` / `.claude/skills/adw-era/SKILL.md` document `--challenge-only` (diagnostic only: no execution card, seeding, or writes), and `README.md` is updated.
-- [ ] AC4: Contract tests in `scripts/tests/commands-codex-routing.test.mjs` verify the new `repo-health`, `era-architect`, and `adw-era` requirements; `eval --strict`, `eval --tasks`, `roadmap lint --strict`, `sync.mjs . --check --bundle-only`, and `install-global.mjs --check` pass.
+- [x] AC1: `.agents/skills/repo-health/SKILL.md` and `.claude/skills/repo-health/SKILL.md` are byte-identical and define explicit CI matrix classification (`PASS`, `FAIL` supported-platform `P0`/`RED`, `FAIL` infra/flaky `P1`, `UNKNOWN` withhold expansion, `N/A`). verified: Mirrored repo-health/SKILL.md defines PASS/FAIL(P0/P1)/UNKNOWN/N/A CI matrix table; contract test passes
+- [x] AC2: `.agents/skills/era-architect/SKILL.md` and `.claude/skills/era-architect/SKILL.md` are byte-identical, single-file (~65–85 lines), remove expansion-bias phrasing (`5–10+ phases`, mandatory external patterns, prescribed `Era 3`), require refreshing live CI even on cached audits, add the health-scoped 3-step `Strategic Challenge` protocol and 4 rules, and broaden decision option `7` to Maintain/defer/housekeeping without static `Recommended` labels on `1`/`2`. verified: Mirrored era-architect/SKILL.md is 52 lines, removes expansion bias, adds live CI refresh + Strategic Challenge + option 7 Maintain/defer
+- [x] AC3: `scripts/lib/command-registry.mjs` (`adw-era`) and generated `.agents/skills/adw-era/SKILL.md` / `.claude/skills/adw-era/SKILL.md` document `--challenge-only` (diagnostic only: no execution card, seeding, or writes), and `README.md` is updated. verified: command-registry.mjs, regenerated adw-era wrappers, and README.md updated for --challenge-only
+- [x] AC4: Contract tests in `scripts/tests/commands-codex-routing.test.mjs` verify the new `repo-health`, `era-architect`, and `adw-era` requirements; `eval --strict`, `eval --tasks`, `roadmap lint --strict`, `sync.mjs . --check --bundle-only`, and `install-global.mjs --check` pass. verified: commands-codex-routing.test.mjs passed, eval --strict 24/24, eval --tasks 8/8, bundle up to date, install-global --check [OK]
 
 ## Steps
 
-- [ ] Update mirrored `repo-health/SKILL.md` with explicit CI matrix classification. (AC1)
-- [ ] Update mirrored `era-architect/SKILL.md` with Strategic Challenge, revised `GREEN` branch, CI refresh rule, and updated `1`–`7` card. (AC2)
-- [ ] Update `scripts/lib/command-registry.mjs`, regenerate `adw-era` skill wrappers, and update `README.md`. (AC3)
-- [ ] Extend `scripts/tests/commands-codex-routing.test.mjs`, verify tests/evals/lint/sync, and run `install-global.mjs`. (AC4)
+- [x] Update mirrored `repo-health/SKILL.md` with explicit CI matrix classification. (AC1)
+- [x] Update mirrored `era-architect/SKILL.md` with Strategic Challenge, revised `GREEN` branch, CI refresh rule, and updated `1`–`7` card. (AC2)
+- [x] Update `scripts/lib/command-registry.mjs`, regenerate `adw-era` skill wrappers, and update `README.md`. (AC3)
+- [x] Extend `scripts/tests/commands-codex-routing.test.mjs`, verify tests/evals/lint/sync, and run `install-global.mjs`. (AC4)
 
 ## Risks
 

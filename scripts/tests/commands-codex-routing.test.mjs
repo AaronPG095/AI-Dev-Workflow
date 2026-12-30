@@ -1340,29 +1340,46 @@ test('repo-health and adw-health are registered, mirrored, and wired into era-ar
   }
 
   const healthSkill = readFileSync(join(root, '.agents/skills/repo-health/SKILL.md'), 'utf8');
-  for (const term of ['RED', 'YELLOW', 'GREEN', 'No-New-Surface-Area', '--adversarial', '--save', 'Scope: full-repo', 'Working Tree:']) {
+  for (const term of ['RED', 'YELLOW', 'GREEN', 'No-New-Surface-Area', '--adversarial', '--save', 'Scope: full-repo', 'Working Tree:', 'PASS', 'FAIL', 'UNKNOWN', 'N/A', 'supported-platform', 'infra/flaky', 'cancelled runs', 'optional experimental platforms']) {
     assert.ok(healthSkill.includes(term), `repo-health missing ${term}`);
   }
+  assert.match(healthSkill, /matrix/i, 'repo-health missing CI matrix classification');
 
   const eraSkill = readFileSync(join(root, '.agents/skills/era-architect/SKILL.md'), 'utf8');
-  for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop', 'Scope: full-repo', 'Working Tree: clean', 'clean']) {
+  for (const term of ['repo-health', 'RED', 'YELLOW', 'GREEN', 'Hard-stop', 'Scope: full-repo', 'Working Tree: clean', 'clean', 'Strategic Challenge', 'paradigm shift', 'diminishing returns', 'expand vs contract', 'feature sprawl', 'real constraint', 'primary outcome metric', '3 ranked bottlenecks', 'proxy', 'Invert the architecture', 'strongest counterargument', 'keep/deepen/freeze/delete', 'smallest decisive experiment', 'success threshold', 'kill criterion', 'complexity budget', 'never implies expansion', 'Live CI overrides stale local', 'simpler alternative', 'zero new phases', '--challenge-only', 'no execution card', 'roadmap seeding', 'file writes', 'Maintain / defer / housekeeping']) {
     assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
   }
   assert.match(eraSkill, /≤7 days/);
   assert.match(eraSkill, /^- \*\*`RED`.*skip external feature research/im);
   assert.match(eraSkill, /^- \*\*`YELLOW`.*GREEN.*re-audit exit gate/im);
+  assert.doesNotMatch(eraSkill, /5[–-]10\+ phases|Scale & Autonomy/);
   for (let i = 1; i <= 7; i += 1) {
     assert.ok(eraSkill.includes(`| **${i}** |`), `era-architect missing decision option ${i}`);
   }
   for (const term of ['/adw-loop', 'Antigravity native', '(Codex)', '/grill-me-list', '/adw-compass', 'Reply with a number']) {
     assert.ok(eraSkill.includes(term), `era-architect missing ${term}`);
   }
+  assert.match(eraSkill, /\| \*\*7\*\* \| \*\*Maintain \/ defer \/ housekeeping\*\*/);
+  assert.doesNotMatch(eraSkill, /\*\(Recommended/);
+  assert.match(eraSkill, /external research only where it could materially change/i);
 
   const improveSkill = readFileSync(join(root, '.agents/skills/recursive-improve/SKILL.md'), 'utf8');
   assert.match(improveSkill, /Stabilize-First Priority Rule/i);
   assert.match(improveSkill, /repo-health/);
   assert.match(improveSkill, /auto-selected in `loop` mode/i);
   assert.match(improveSkill, /`P0`\/`P1`/);
+});
+
+test('adw-era documents challenge-only as diagnostic-only in generated mirrored wrappers', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'slash-era-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  generateSlashSkills({ rootDir: root });
+  const agentSkill = readFileSync(join(root, '.agents/skills/adw-era/SKILL.md'), 'utf8');
+  const claudeSkill = readFileSync(join(root, '.claude/skills/adw-era/SKILL.md'), 'utf8');
+  assert.equal(agentSkill, claudeSkill);
+  for (const needle of ['--challenge-only', 'diagnostic only', 'no execution card', 'roadmap seeding', 'file writes']) {
+    assert.ok(agentSkill.includes(needle), `adw-era missing ${needle}`);
+  }
 });
 
 test('generateSlashSkills produces enriched mirrored adw-loop playbook', (t) => {

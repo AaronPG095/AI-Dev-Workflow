@@ -19,7 +19,15 @@ Run a disciplined, **read-only** audit of **existing** repository capabilities t
 Run the repository's real checks before reading code in depth:
 1. Read project config (`scripts/ticket.config.json`, `package.json`, `pyproject.toml`, `*.csproj`, etc.) and record `HEAD` SHA (`git rev-parse --short HEAD`) and date.
 2. Run configured verification commands (`verify.test`, `verify.full`, lint, typecheck, build) and `adw doctor` / `adw hygiene` when ADW-managed. Capture exit codes, failing outputs, and noticeably slow commands/tests.
-3. Inspect open bug reports or failing CI checks (`gh issue list --label bug`, `gh run list --limit 5`) if available.
+3. Inspect open bug reports and live CI status (`gh issue list --label bug`, `gh run list --limit 5`) for the relevant branch/commit, distinguishing supported-platform matrix failures from cancelled runs or optional experimental platforms:
+
+| CI Matrix State | Health Classification | Effect on Expansion |
+| :--- | :--- | :--- |
+| **`PASS`** | Apply normal local severity rules | Eligible if local verdict is `GREEN` |
+| **`FAIL`** (supported-platform test/build) | `P0` / `RED` | Blocks expansion |
+| **`FAIL`** (infra/flaky verification) | Typically `P1` / `YELLOW` | Blocks expansion pending resolution |
+| **`UNKNOWN`** (offline, unauthenticated, inaccessible, pending, or missing run) | Preserve local findings; note incomplete verification | Withhold expansion approval when CI is expected |
+| **`N/A`** (genuinely no applicable CI) | Apply normal local rules | Eligible if local verdict is `GREEN` |
 
 ## 2. Targeted 5-Axis Read-Only Sweep
 Prefer `context-gatekeeper` (`repo_map` → `symbol_outline` → `read_symbol`) on large repos. Inspect across five axes (scoped to `<path|topic>` if provided, expanded under `--deep`):
