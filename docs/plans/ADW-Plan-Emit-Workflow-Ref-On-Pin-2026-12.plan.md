@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Emit Workflow Ref On Pin
 ticket: local://ADW:ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 01a2c721-6e14-7ee2-a3f5-d9c6b3ae4053
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 747ed26ebb8744d634beb0b6e51b9dabccf2ff1c32f58e0b5fe9d6946e009cf0
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/201
 ---
 # Emit Workflow Ref On Pin
 
