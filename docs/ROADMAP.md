@@ -2,25 +2,18 @@
 
 ## Current Status
 
-- **Latest shipped:** 10.2.0 (Sub-1,000-Line Command Modules & Pinned Reusable Workflows).
-- **Active milestone:** 11.1.0 — Roadmap Verification & Status Integrity.
+- **Latest shipped:** 11.1.0 (Roadmap Verification & Status Integrity).
+- **Active milestone:** 11.2.0 (Pinned Workflow Rendering & Validation Hardening).
 
 ## Active Milestone
 
-### 11.1.0 — Roadmap Verification & Status Integrity
-- **Status:** In Progress
-- **Goal:** Fix exact-path/section roadmap verification, standalone close-out cleanup, and `roadmap status`/`lint` consistency.
-- **Depends on:** 10.2.0
-- **Done when:** `checkRoadmapPlanSynced()` rejects substring/wrong-section matches, `roadmap status` distinguishes inactive from missing sections, `lintRoadmap()` flags contradictory checklist lines, and tests pass.
-- [ ] Milestone 11.1 Roadmap Verification And Status Integrity — `docs/plans/ADW-Plan-Milestone-11-1-Roadmap-Verification-And-Status-Integrity-2026-12.plan.md`
-
-## Upcoming Milestones
-
 ### 11.2.0 — Pinned Workflow Rendering & Validation Hardening
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Quote emitted `workflow-ref` YAML scalars and tighten `--pin` Git ref validation with scalar and malformed-ref edge-case tests.
 - **Depends on:** 11.1.0
 - **Done when:** Both renderers quote `workflow-ref`, `--pin` rejects invalid Git refs (`//`, leading/trailing `/`, `.lock`), and `distribution-sync.test.mjs` passes.
+
+## Upcoming Milestones
 
 ### 11.3.0 — Distribution-Test Speed, Dead-Import Cleanup & Docs
 - **Status:** Planned
@@ -29,6 +22,13 @@
 - **Done when:** Test runtime is measurably reduced, dead imports are removed, `README.md` matches `10.2.0+`, and a fresh `repo-health` re-audit returns `GREEN`.
 
 ## Recently Shipped
+
+### 11.1.0 — Roadmap Verification & Status Integrity
+- **Status:** Shipped
+- **Goal:** Fix exact-path/section roadmap verification, standalone close-out cleanup, and `roadmap status`/`lint` consistency.
+- **Depends on:** 10.2.0
+- **Done when:** `checkRoadmapPlanSynced()` rejects substring/wrong-section matches, `roadmap status` distinguishes inactive from missing sections, `lintRoadmap()` flags contradictory checklist lines, and tests pass.
+- [x] Milestone 11.1 Roadmap Verification And Status Integrity — `docs/plans/ADW-Plan-Milestone-11-1-Roadmap-Verification-And-Status-Integrity-2026-12.plan.md`
 
 ### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
 - **Status:** Shipped

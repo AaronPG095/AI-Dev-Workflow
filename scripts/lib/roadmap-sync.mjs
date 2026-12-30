@@ -366,7 +366,21 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   const normalizedType = String(planType || '').toLowerCase();
   if (!matchingItems.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
   if (!matchingItems.length && ['feature', 'refactor', 'process'].includes(normalizedType)) {
-    const shippedChecked = data.lines.some((line) => /^\s*-\s+\[x\]\s+/i.test(line) && line.includes(posix.normalize(planPath)));
+    const shippedHeading = data.lines.findIndex((line) => /^## Recently Shipped\s*$/.test(line));
+    let shippedEnd = data.lines.length;
+    if (shippedHeading >= 0) {
+      for (let i = shippedHeading + 1; i < data.lines.length; i++) {
+        if (/^##\s+/.test(data.lines[i])) {
+          shippedEnd = i;
+          break;
+        }
+      }
+    }
+    const canonicalPath = canonicalRoadmapPath(planPath);
+    const shippedChecked = shippedHeading >= 0 && data.lines.slice(shippedHeading + 1, shippedEnd).some((line) => {
+      const item = phaseItem(line);
+      return item?.checked && !item?.inProgress && item?.planPath === canonicalPath;
+    });
     if (shippedChecked) return { ok: true };
   }
   const checkedOff = matchingItems.length > 0 && matchingItems.every((item) => item.checked && !item.inProgress);
@@ -406,6 +420,9 @@ export function lintRoadmap({ root = process.cwd(), roadmapText, config = {}, st
   const activeLines = activeIdx < 0 ? [] : lines.slice(headings[activeIdx].index + 1, activeEnd);
   const activeHeads = activeLines.filter((line) => /^###\s+/.test(line));
   const maintenance = activeLines.some((line) => /^\s*-\s+None currently active\.\s*$/.test(line));
+  if (maintenance && activeLines.some((line) => /^\s*-\s*\[[ xX]\]\s+/.test(line))) {
+    add('Active Milestone cannot contain checklist items alongside - None currently active.');
+  }
   let activeId = null;
   if ((maintenance && activeHeads.length > 0) || (!maintenance && activeHeads.length !== 1)) add('Active Milestone must contain exactly one milestone heading, or - None currently active.');
   if (!maintenance && activeHeads.length === 1) {

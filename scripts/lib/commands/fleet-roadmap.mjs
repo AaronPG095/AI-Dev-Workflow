@@ -643,7 +643,10 @@ export function createFleetRoadmap(deps, commands = {}) {
       const lint = lintRoadmap({ root: repoRoot, roadmapText, config });
       if (lint.warnings.length) console.log(`Roadmap lint: ${lint.warnings.length} warning(s)`);
       const { milestone, phases } = parseActiveMilestonePhases(roadmapText);
-      if (!milestone) return console.log('Roadmap: no ## Active Milestone section.');
+      if (!milestone) {
+        if (!/^##\s+Active Milestone\s*$/m.test(roadmapText)) return console.log('Roadmap: no ## Active Milestone section.');
+        return console.log('Roadmap: no active milestone.');
+      }
       console.log(`Active Milestone: ${milestone}`);
       for (const phase of phases) {
         const done = phase.items.filter((item) => item.checked && !item.inProgress).length;
