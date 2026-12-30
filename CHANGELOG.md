@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file.
 
+## [12.3.0] - 2026-12-30
+
+### Added
+- **Era 12 Matched Pilot & Rollout Decision**: Added `docs/architecture/ADW-Era-12-Orchestration-Pilot-2026-12.md` documenting the 8-scenario Variant A/B/C pilot matrix, measured vs. pending Antigravity telemetry, promotion/kill criteria, and `HOLD FLEET ROLLOUT` decision.
+
+## [12.2.0] - 2026-12-30
+
+### Added
+- **Single-Plan Deterministic Codex Driver**: Added zero-dependency `scripts/lib/codex-driver.mjs` (`buildCodexExecArgs`, `<= 2,048` byte `formatDriverReceipt`, and fail-closed `runSinglePlanDriver`) with fault-injection tests in `scripts/tests/codex-driver.test.mjs`, registered in `scripts/workflow-manifest.json` (`shownFiles: 51`).
+
+## [12.1.0] - 2026-12-30
+
+### Fixed
+- **Verification Integrity & Fail-Closed Guardrails**: Made `pack --test` exit non-zero on failing verification, tightened `parseCodexReviewOutput()` to require exact horizontal-whitespace `VERDICT:` lines (rejecting `pass|warn|block` and multiline verdicts), defaulted `executeRoadmapPlan()` guardrails to `false` with `resolveGuardrails` verifying frontmatter `reviewedBy` + `reviewVerdict` and live `gh pr checks`/`ticket.mjs check`, and qualified `repo-health` `GREEN` eligibility with `PASS` or `N/A` CI state.
+
+## [12.0.0] - 2026-12-30
+
+### Added
+- **Era Architect Strategic Challenge & Live CI Matrix Gate**: Added health-scoped 3-step `Strategic Challenge`, removed structural expansion bias from `era-architect`'s `GREEN` branch, added `PASS`/`FAIL`/`UNKNOWN`/`N/A` live CI matrix classification in `repo-health` (refreshed even on cached audits), broadened decision option `7` to Maintain/defer/housekeeping, and documented `--challenge-only` in `command-registry.mjs` and generated `adw-era` wrappers.
+
 ## [11.3.0] - 2026-12-30
 
 ### Fixed

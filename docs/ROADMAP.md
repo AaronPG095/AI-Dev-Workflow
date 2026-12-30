@@ -2,22 +2,25 @@
 
 ## Current Status
 
-- **Latest shipped:** 12.2.0 (Single-Plan Deterministic Orchestration).
-- **Active milestone:** 12.3.0 (Matched Pilot & Rollout Decision).
+- **Latest shipped:** 12.3.0 (Matched Pilot & Rollout Decision).
+- **Active milestone:** None currently active.
 
 ## Active Milestone
 
-### 12.3.0 — Matched Pilot & Rollout Decision
-- **Status:** In Progress
-- **Goal:** Run and document the matched 8-scenario comparison (manual vs compact adapter vs deterministic driver) with explicit promotion and kill thresholds.
-- **Depends on:** 12.2.0
-- **Done when:** Pilot harness and report record reproducible turn/payload/quality metrics and a clear go/no-go recommendation.
+- None currently active.
 
 ## Upcoming Milestones
 
 - None currently scheduled.
 
 ## Recently Shipped
+
+### 12.3.0 — Matched Pilot & Rollout Decision
+- **Status:** Shipped
+- **Goal:** Run and document the matched 8-scenario comparison (manual vs compact adapter vs deterministic driver) with explicit promotion and kill thresholds.
+- **Depends on:** 12.2.0
+- **Done when:** Pilot harness and report record reproducible turn/payload/quality metrics and a clear go/no-go recommendation.
+- [x] Milestone 12.3 Matched Pilot And Rollout Decision — `docs/plans/ADW-Plan-Milestone-12-3-Matched-Pilot-And-Rollout-Decision-2026-12.plan.md`
 
 ### 12.2.0 — Single-Plan Deterministic Orchestration
 - **Status:** Shipped
