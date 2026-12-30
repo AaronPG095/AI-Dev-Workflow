@@ -392,7 +392,7 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
   const normalizedType = String(planType || '').toLowerCase();
   if (!matchingItems.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
   if (!matchingItems.length && ['feature', 'refactor', 'process'].includes(normalizedType)) {
-    const shippedHeading = data.lines.findIndex((line) => /^## Recently Shipped\s*$/.test(line));
+    const shippedHeading = data.lines.findIndex((line) => /^##\s+Recently Shipped\s*$/.test(line));
     let shippedEnd = data.lines.length;
     if (shippedHeading >= 0) {
       for (let i = shippedHeading + 1; i < data.lines.length; i++) {

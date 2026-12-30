@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 11.2 Pinned Workflow Rendering And Validation Hardening
 ticket: local://ADW:ADW-Plan-Milestone-11-2-Pinned-Workflow-Rendering-And-Validation-Hardening-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-11-2-Pinned-Workflow-Rendering-And-Validation-Hardening-2026-12
 agent: Codex
+branch: fix/m11-2-pinned-workflow-validation
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Milestone 11.2 Pinned Workflow Rendering And Validation Hardening
 
@@ -29,16 +32,16 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` emit single-quoted `workflow-ref: '${ref}'` when `ref !== 'main'`.
-- [ ] AC2: `--pin <ref>` validation rejects malformed Git refs (`//`, leading/trailing `/`, `.lock`, leading/trailing `.`, `..`, leading `-`, non-allowed characters) via `isValidPinRef(ref)`.
-- [ ] AC3: `scripts/lib/roadmap-sync.mjs:395` uses `/^##\s+Recently Shipped\s*$/` consistently with `syncRoadmapPlan` and `lintRoadmap`.
-- [ ] AC4: `scripts/tests/distribution-sync.test.mjs` covers quoted scalar refs (`null`, `true`, `00123`) and invalid refs (`release//bad`, `/leading`, `trailing/`, `foo.lock`), and passes along with `commands-roadmap-loop.test.mjs`.
+- [x] AC1: `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` emit single-quoted `workflow-ref: '${ref}'` when `ref !== 'main'`. verified: Both renderers emit single-quoted workflow-ref: '<ref>' when ref !== main
+- [x] AC2: `--pin <ref>` validation rejects malformed Git refs (`//`, leading/trailing `/`, `.lock`, leading/trailing `.`, `..`, leading `-`, non-allowed characters) via `isValidPinRef(ref)`. verified: isValidPinRef rejects invalid Git refs (//, leading/trailing /, .lock, leading/trailing ., .., leading -, non-allowed chars)
+- [x] AC3: `scripts/lib/roadmap-sync.mjs:395` uses `/^##\s+Recently Shipped\s*$/` consistently with `syncRoadmapPlan` and `lintRoadmap`. verified: roadmap-sync.mjs uses /^##\s+Recently Shipped\s*$/ consistently
+- [x] AC4: `scripts/tests/distribution-sync.test.mjs` covers quoted scalar refs (`null`, `true`, `00123`) and invalid refs (`release//bad`, `/leading`, `trailing/`, `foo.lock`), and passes along with `commands-roadmap-loop.test.mjs`. verified: distribution-sync.test.mjs + commands-roadmap-loop.test.mjs 58/58 passed
 
 ## Steps
 
-- [ ] Add `isValidPinRef(ref)` and single-quote emitted `workflow-ref` in `scripts/sync.mjs`. (AC1, AC2)
-- [ ] Fix `^##\s+Recently Shipped\s*$` in `scripts/lib/roadmap-sync.mjs`. (AC3)
-- [ ] Add scalar and malformed-ref tests in `scripts/tests/distribution-sync.test.mjs` and verify tests pass. (AC4)
+- [x] Add `isValidPinRef(ref)` and single-quote emitted `workflow-ref` in `scripts/sync.mjs`. (AC1, AC2)
+- [x] Fix `^##\s+Recently Shipped\s*$` in `scripts/lib/roadmap-sync.mjs`. (AC3)
+- [x] Add scalar and malformed-ref tests in `scripts/tests/distribution-sync.test.mjs` and verify tests pass. (AC4)
 
 ## Risks
 

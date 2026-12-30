@@ -1259,7 +1259,7 @@ test('M1: universal adw CLI (ADW_REPO_ROOT/ADW_GLOBAL), doctor universal mode, a
 });
 
 test('universal sync migrates ticket-done.yml, removes obsolete scripts, and flags stale callers', async (t) => {
-  const { findStaleTicketCliCallers } = await import('../sync.mjs');
+  const { findStaleTicketCliCallers, isValidPinRef } = await import('../sync.mjs');
   const rootDir = join(scripts, '..');
   const dir = mkdtempSync(join(tmpdir(), 'adw-univ-10-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -1290,9 +1290,21 @@ test('universal sync migrates ticket-done.yml, removes obsolete scripts, and fla
   const pinnedPlanCheck = readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8');
   const pinnedTicketDone = readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8');
   assert.match(pinnedPlanCheck, /reusable-plan-check\.yml@v10\.0\.0/);
-  assert.match(pinnedPlanCheck, /with:\n      workflow-ref: v10\.0\.0/);
+  assert.match(pinnedPlanCheck, /with:\n      workflow-ref: 'v10\.0\.0'/);
   assert.match(pinnedTicketDone, /reusable-ticket-done\.yml@v10\.0\.0/);
-  assert.match(pinnedTicketDone, /with:\n      workflow-ref: v10\.0\.0/);
-  const badPinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', '../bad'], { encoding: 'utf8' });
-  assert.notEqual(badPinRes.status, 0);
+  assert.match(pinnedTicketDone, /with:\n      workflow-ref: 'v10\.0\.0'/);
+  for (const ref of ['null', 'true', '00123']) {
+    assert.equal(isValidPinRef(ref), true);
+    const scalarPinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', ref], { encoding: 'utf8' });
+    assert.equal(scalarPinRes.status, 0, scalarPinRes.stderr || scalarPinRes.stdout);
+    assert.match(readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8'), new RegExp(`workflow-ref: '${ref}'`));
+    assert.match(readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8'), new RegExp(`workflow-ref: '${ref}'`));
+  }
+  assert.equal(isValidPinRef(null), false);
+  assert.equal(isValidPinRef(true), false);
+  for (const ref of ['../bad', 'release//bad', '/leading', 'trailing/', 'foo.lock', '.hidden', 'a/.hidden', 'a/b.lock']) {
+    assert.equal(isValidPinRef(ref), false, `expected invalid pin ref: ${ref}`);
+    const badPinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', ref], { encoding: 'utf8' });
+    assert.notEqual(badPinRes.status, 0, `expected CLI rejection for: ${ref}`);
+  }
 });
