@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 12.3 Matched Pilot And Rollout Decision
 ticket: local://ADW:ADW-Plan-Milestone-12-3-Matched-Pilot-And-Rollout-Decision-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: a8b42f0f-340c-441b-8644-02a1b14e5d94
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 205c380d5cc310b7ba2d017705986c83a0b0f73277f4460219d990fdf31378ac
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/208
 ---
 # Milestone 12.3 Matched Pilot And Rollout Decision
 
