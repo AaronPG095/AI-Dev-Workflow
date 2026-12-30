@@ -14,6 +14,12 @@ agent: Gemini
 branch: fix/emit-workflow-ref-on-pin
 worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
+reviewedBy: Codex
+reviewVerdict: warn
+reviewSession: 01a2c721-6e14-7ee2-a3f5-d9c6b3ae4053
+reviewProvenance: session-id
+baseBranch: main
+reviewFingerprint: 747ed26ebb8744d634beb0b6e51b9dabccf2ff1c32f58e0b5fe9d6946e009cf0
 ---
 # Emit Workflow Ref On Pin
 
@@ -57,3 +63,4 @@ No changes to reusable workflow files themselves or downstream repos (already pa
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2026-12-30 13:27 UTC, Codex (review: warn): Both renderers and regression assertions satisfy the planned version-tag behavior, with a non-blocking YAML scalar edge case for ambiguous refs (e.g. null/true). [reviewer: 01a2c721-6e14-7ee2-a3f5-d9c6b3ae4053]
