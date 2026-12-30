@@ -12,7 +12,7 @@ export function buildCodexExecArgs({
     throw new TypeError(`Invalid Codex sandbox mode: ${mode}`);
   }
 
-  if (reasoning !== undefined && reasoning !== '' && (typeof reasoning !== 'string' || !/^[A-Za-z0-9_-]+$/.test(reasoning))) {
+  if (reasoning !== undefined && (typeof reasoning !== 'string' || !/^[A-Za-z0-9_-]+$/.test(reasoning))) {
     throw new TypeError(`Invalid Codex reasoning effort: ${reasoning}`);
   }
   return [

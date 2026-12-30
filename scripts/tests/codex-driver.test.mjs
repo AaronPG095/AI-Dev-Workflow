@@ -147,6 +147,7 @@ test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
     runMerge: async () => ({ ok: true, mergeCommit: 'm1' }),
   });
   assert.equal(parsed(unconfirmedTicket).ticket, 'unknown');
+  assert.throws(() => buildCodexExecArgs({ reasoning: '' }), TypeError);
   assert.throws(() => buildCodexExecArgs({ reasoning: 'high"\nmalicious' }), TypeError);
   const nonStringCiStatus = await runSinglePlanDriver({
     ...setup, watchCi: async () => ({ ok: true, status: false, headSha: 'abc123' }),
