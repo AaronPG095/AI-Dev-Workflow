@@ -1,0 +1,57 @@
+---
+title: Plan - Feature: Milestone 11.2 Pinned Workflow Rendering And Validation Hardening
+ticket: local://ADW:ADW-Plan-Milestone-11-2-Pinned-Workflow-Rendering-And-Validation-Hardening-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-11-2-Pinned-Workflow-Rendering-And-Validation-Hardening-2026-12
+agent: Codex
+---
+# Milestone 11.2 Pinned Workflow Rendering And Validation Hardening
+
+## Summary
+
+Harden `--pin <ref>` in `scripts/sync.mjs` by quoting emitted `workflow-ref` YAML scalars and tightening Git ref validation, resolving the P1 correctness finding from the Codex adversarial `repo-health` audit (`01a2c725-2454-7741-bd22-d7e7b3acd059`), plus the 1-line `##\s+Recently Shipped` heading regex cleanup from the `11.1.0` review warn.
+
+## Context
+
+- `scripts/sync.mjs:68,214,245` emits unquoted `workflow-ref: ${ref}`, which parses as non-string YAML values for refs like `null`, `true`, or `00123`, and accepts malformed Git refs such as `release//bad`, `/leading`, `trailing/`, and `foo.lock`.
+- `scripts/lib/roadmap-sync.mjs:395` matches `^## Recently Shipped\s*$` with a single space while `syncRoadmapPlan` and `lintRoadmap` allow `^##\s+`.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` emit single-quoted `workflow-ref: '${ref}'` when `ref !== 'main'`.
+- [ ] AC2: `--pin <ref>` validation rejects malformed Git refs (`//`, leading/trailing `/`, `.lock`, leading/trailing `.`, `..`, leading `-`, non-allowed characters) via `isValidPinRef(ref)`.
+- [ ] AC3: `scripts/lib/roadmap-sync.mjs:395` uses `/^##\s+Recently Shipped\s*$/` consistently with `syncRoadmapPlan` and `lintRoadmap`.
+- [ ] AC4: `scripts/tests/distribution-sync.test.mjs` covers quoted scalar refs (`null`, `true`, `00123`) and invalid refs (`release//bad`, `/leading`, `trailing/`, `foo.lock`), and passes along with `commands-roadmap-loop.test.mjs`.
+
+## Steps
+
+- [ ] Add `isValidPinRef(ref)` and single-quote emitted `workflow-ref` in `scripts/sync.mjs`. (AC1, AC2)
+- [ ] Fix `^##\s+Recently Shipped\s*$` in `scripts/lib/roadmap-sync.mjs`. (AC3)
+- [ ] Add scalar and malformed-ref tests in `scripts/tests/distribution-sync.test.mjs` and verify tests pass. (AC4)
+
+## Risks
+
+Single-quoted YAML strings in GitHub Actions could break if `'` were allowed, which `isValidPinRef` explicitly rejects via `/^[A-Za-z0-9._/-]+$/`.
+
+## Out of scope
+
+`distribution-sync.test.mjs` runtime optimization, `ticket.mjs` dead imports, and `README.md:49` (`11.3.0`).
+
+## Notes
+
+> User approval (2026-12-30): "2" (Seed & `/adw-loop` all Era 11 stabilization milestones with Codex)
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
