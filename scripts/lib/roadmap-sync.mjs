@@ -161,6 +161,23 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
     .some((line) => /^###\s+/.test(line));
   if (state === 'done' && !hasActiveMilestoneHeading && matchingIndexes.length) {
     for (const index of matchingIndexes.sort((a, b) => b - a)) data.lines.splice(index, 1);
+    const shippedHeading = data.lines.findIndex((line) => /^##\s+Recently Shipped\s*$/.test(line));
+    if (shippedHeading >= 0) {
+      let shippedEnd = data.lines.length;
+      for (let i = shippedHeading + 1; i < data.lines.length; i++) {
+        if (/^##\s+/.test(data.lines[i])) {
+          shippedEnd = i;
+          break;
+        }
+      }
+      const alreadyShipped = data.lines.slice(shippedHeading + 1, shippedEnd).some((line) => {
+        const item = phaseItem(line);
+        return Boolean(item?.checked && item.planPath === canonicalPlan);
+      });
+      if (!alreadyShipped) {
+        data.lines.splice(shippedHeading + 1, 0, `- [x] ${title} — \`${planPath}\``);
+      }
+    }
     writeFileSync(data.fullPath, data.lines.join(data.eol));
     return { ok: true, changed: true };
   }

@@ -500,8 +500,13 @@ test('syncRoadmapPlan removes done standalone entries in maintenance mode', (t) 
   assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/Example.plan.md', 'Example', 'done'), { ok: true, changed: true });
   const after = readFileSync(roadmapPath, 'utf8');
   assert.match(after, /## Active Milestone\n- None currently active\./);
-  assert.doesNotMatch(after, /docs\/plans\/Example\.plan\.md/);
+  assert.doesNotMatch(after.match(/## Active Milestone[\s\S]*?(?=^##\s|$)/m)?.[0] || '', /docs\/plans\/Example\.plan\.md/);
+  const recentlyShipped = after.match(/## Recently Shipped\n([\s\S]*?)(?=^##\s|$)/m)?.[1] || '';
+  assert.equal((recentlyShipped.match(/- \[x\].*`docs\/plans\/Example\.plan\.md`/g) || []).length, 1);
   assert.equal(lintRoadmap({ root, strict: true }).ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Feature').ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Process').ok, true);
+  assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/Example.plan.md', 'Refactor').ok, true);
 });
 
 test('roadmap shipped verification requires an exact path inside Recently Shipped', (t) => {
