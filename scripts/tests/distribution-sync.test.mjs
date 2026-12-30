@@ -1287,8 +1287,12 @@ test('universal sync migrates ticket-done.yml, removes obsolete scripts, and fla
 
   const pinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', 'v10.0.0'], { encoding: 'utf8' });
   assert.equal(pinRes.status, 0, pinRes.stderr || pinRes.stdout);
-  assert.match(readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8'), /reusable-plan-check\.yml@v10\.0\.0/);
-  assert.match(readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8'), /reusable-ticket-done\.yml@v10\.0\.0/);
+  const pinnedPlanCheck = readFileSync(join(dir, '.github', 'workflows', 'plan-check.yml'), 'utf8');
+  const pinnedTicketDone = readFileSync(join(dir, '.github', 'workflows', 'ticket-done.yml'), 'utf8');
+  assert.match(pinnedPlanCheck, /reusable-plan-check\.yml@v10\.0\.0/);
+  assert.match(pinnedPlanCheck, /with:\n      workflow-ref: v10\.0\.0/);
+  assert.match(pinnedTicketDone, /reusable-ticket-done\.yml@v10\.0\.0/);
+  assert.match(pinnedTicketDone, /with:\n      workflow-ref: v10\.0\.0/);
   const badPinRes = spawnSync(process.execPath, [join(rootDir, 'scripts', 'sync.mjs'), dir, '--universal', '--pin', '../bad'], { encoding: 'utf8' });
   assert.notEqual(badPinRes.status, 0);
 });
