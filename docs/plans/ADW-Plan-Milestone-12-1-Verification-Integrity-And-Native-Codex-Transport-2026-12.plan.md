@@ -1,0 +1,60 @@
+---
+title: Plan - Feature: Milestone 12.1 Verification Integrity And Native Codex Transport
+ticket: local://ADW:ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-12-1-Verification-Integrity-And-Native-Codex-Transport-2026-12
+agent: Codex
+---
+# Milestone 12.1 Verification Integrity And Native Codex Transport
+
+## Summary
+
+Fix the three core fail-open `P0` defects surfaced by the `gpt-6.3-astra` high-reasoning orchestration audit (`01a2c769-8c2e-7501-9c80-fae6794e9698`) plus the `repo-health` `GREEN` row qualification from Milestone `12.0.0`'s review: fail closed when `pack --test` fails, reject placeholder `VERDICT: pass|warn|block` output, default `roadmap-loop.mjs` guardrails to `false`, and qualify `GREEN` with `PASS`/`N/A` CI state.
+
+## Context
+
+- `scripts/lib/codex-review.mjs:91` — `/^VERDICT:\s*(pass|warn|block)\b/gim` matches the literal prompt placeholder `VERDICT: pass|warn|block` as `pass`.
+- `scripts/lib/commands/review-ship.mjs:90-180` — `pack --test` catches failing verification, prints `Result: FAIL`, and exits `0`, so `review --codex` proceeds on failing tests.
+- `scripts/lib/roadmap-loop.mjs:151-156` — defaults `hasIndependentReview`, `hasGreenCi`, and `stopHookPassed` to `true` when `opts.guardrails` is omitted.
+- `.agents/skills/repo-health/SKILL.md:49` — `GREEN` table row still says `expansion permitted` without qualifying `PASS` or `N/A` CI state.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `parseCodexReviewOutput()` rejects `VERDICT: pass|warn|block` and trailing non-whitespace tokens, returning `verdict: null` unless a line is exactly `VERDICT: pass`, `VERDICT: warn`, or `VERDICT: block`.
+- [ ] AC2: `pack --test` exits non-zero (`process.exitCode = 1`) when verification fails so callers like `review --codex` fail closed instead of dispatching on failing tests.
+- [ ] AC3: `executeRoadmapPlan()` in `scripts/lib/roadmap-loop.mjs` defaults `hasIndependentReview`, `hasGreenCi`, and `stopHookPassed` to `false` (fail closed without explicit verified evidence).
+- [ ] AC4: Mirrored `repo-health/SKILL.md` qualifies `GREEN` expansion eligibility with `PASS` or `N/A` CI state, and regression tests cover AC1–AC3 with `commands-codex-routing.test.mjs` and `commands-roadmap-loop.test.mjs` passing.
+
+## Steps
+
+- [ ] Tighten verdict regex in `scripts/lib/codex-review.mjs:91` to require exact standalone token. (AC1)
+- [ ] Set `process.exitCode = 1` on failing verification in `pack --test` (`scripts/lib/commands/review-ship.mjs`). (AC2)
+- [ ] Change `roadmap-loop.mjs:151-156` default guardrails from `true` to `false` (updating unit test callers that omit explicit `guardrails` to pass verified values explicitly). (AC3)
+- [ ] Qualify `GREEN` row in mirrored `repo-health/SKILL.md` and add regression tests for AC1–AC3. (AC4)
+
+## Risks
+
+Existing `roadmap-loop` tests may have relied on the hardcoded `true` guardrail defaults. Mitigated by running `commands-roadmap-loop.test.mjs` and passing explicit `guardrails` in tests that assert the happy path.
+
+## Out of scope
+
+Single-plan driver (`12.2.0`) and 8-scenario matched pilot (`12.3.0`).
+
+## Notes
+
+> User approval (2026-12-30): "1" (Seed `12.1.0`–`12.3.0` and execute `12.0.0` → `12.3.0` with Codex)
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
