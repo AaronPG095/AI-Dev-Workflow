@@ -188,6 +188,25 @@ test('executeRoadmapPlan fails closed at guardrails when evidence is omitted', a
   assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'pr']);
 });
 
+test('executeRoadmapPlan evaluates resolveGuardrails before merge', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-resolve-guardrails-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const calls = [];
+  let resolved = false;
+  const result = await executeRoadmapPlan(root, { rel: 'docs/plans/FO-Plan-Test.plan.md' }, {
+    worktreePath: join(root, '.worktrees', 'test'),
+    resolveGuardrails: async () => {
+      resolved = true;
+      return { hasIndependentReview: true, hasGreenCi: true, stopHookPassed: true };
+    },
+    execCmd: async (...args) => calls.push(['git', ...args]),
+    runAdw: async (stage) => calls.push(['adw', stage]),
+  });
+  assert.equal(result.ok, true);
+  assert.equal(resolved, true);
+  assert.deepEqual(calls.filter(([kind]) => kind === 'adw').map(([, stage]) => stage), ['start', 'run', 'review', 'check', 'pr', 'merge']);
+});
+
 test('executeRoadmapPlan stops on failure, does not call merge, and cleans worktree', async () => {
   const root = mkdtempSync(join(tmpdir(), 'roadmap-loop-failure-'));
   const worktreePath = join(root, '.worktrees', 'test');

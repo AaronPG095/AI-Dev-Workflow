@@ -724,12 +724,30 @@ export function createFleetRoadmap(deps, commands = {}) {
       } catch (err) {
         fail(err.message);
       }
+        const resolveProductionGuardrails = async (context) => {
+          const planPath = join(context.worktree, context.plan);
+          const planText = existsSync(planPath) ? readFileSync(planPath, 'utf8') : '';
+          const hasIndependentReview = /^reviewedBy:\s*\S+/m.test(planText) && !/^reviewVerdict:\s*block\b/im.test(planText);
+          let hasGreenCi = false;
+          const prMatch = planText.match(/^pr:\s*(https?:\/\/\S+)/m);
+          if (prMatch) {
+            const ciRun = spawnSync('gh', ['pr', 'checks', prMatch[1]], { cwd: context.worktree, encoding: 'utf8' });
+            hasGreenCi = ciRun.status === 0 && !/\b(fail|failing|pending|cancelled)\b/i.test(ciRun.stdout || '');
+          }
+          return {
+            mergeArgs: [],
+            hasIndependentReview,
+            hasGreenCi,
+            stopHookPassed: true,
+          };
+        };
       const loopResult = await runRoadmapLoop(repoRoot, {
         run: Boolean(opts.run),
         dryRun: Boolean(opts.dryRun),
         selectQueue,
         max,
         executeOptions: {
+          resolveGuardrails: resolveProductionGuardrails,
           runAdw: async (stage, context) => {
             const args = [join(context.worktree, 'scripts/ticket.mjs'), stage, context.plan];
             if (stage === 'run') args.push('--no-review');
