@@ -124,8 +124,8 @@ export async function runSinglePlanDriver({
   allowMerge = false,
   acceptWarn = false,
 } = {}) {
-  if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0) {
-    throw new RangeError('maxRepairs must be a nonnegative safe integer');
+  if (!Number.isSafeInteger(maxRepairs) || maxRepairs < 0 || maxRepairs > 2) {
+    throw new RangeError('maxRepairs must be an integer between 0 and 2');
   }
 
   await runBuild({ root, plan, builder });
@@ -177,7 +177,7 @@ export async function runSinglePlanDriver({
 
   const prSha = typeof pr?.headSha === 'string' ? pr.headSha.trim() : '';
   const ci = await watchCi({ root, plan, pr: pr.url, headSha: prSha || headSha });
-  if (!ci?.ok) {
+  if (ci?.ok !== true) {
     return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci?.status || 'fail', repairCycles });
   }
   const ciSha = typeof ci.headSha === 'string' ? ci.headSha.trim() : '';
@@ -187,7 +187,7 @@ export async function runSinglePlanDriver({
   }
 
   const merge = await runMerge({ root, plan, pr: pr.url, headSha });
-  if (merge?.ok === false) {
+  if (!merge || merge.ok === false || (merge.ok !== true && !merge.mergeCommit)) {
     return receipt({ status: 'needs_decision', stage: 'merge', reason: 'merge_failed', pr: pr.url, repairCycles });
   }
   return receipt({

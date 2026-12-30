@@ -99,10 +99,29 @@ test('max repair exhaustion pauses at review', async () => {
 
 test('invalid maxRepairs is rejected before build', async () => {
   let builds = 0;
-  await assert.rejects(() => runSinglePlanDriver({
-    root, plan, maxRepairs: Number.NaN, runBuild: async () => { builds += 1; },
-  }), /maxRepairs must be a nonnegative safe integer/);
+  for (const value of [Number.NaN, -1, 3]) {
+    await assert.rejects(() => runSinglePlanDriver({
+      root, plan, maxRepairs: value, runBuild: async () => { builds += 1; },
+    }), /maxRepairs must be an integer between 0 and 2/);
+  }
   assert.equal(builds, 0);
+});
+
+test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
+  const setup = {
+    root, plan, allowMerge: true, runBuild: async () => {}, runTests: passingTests,
+    runReview: passingReview, runPr: async () => ({ url: 'https://example.test/pr/6', headSha: 'abc123' }),
+  };
+  const badCi = await runSinglePlanDriver({
+    ...setup, watchCi: async () => ({ ok: 'false', headSha: 'abc123' }),
+    runMerge: async () => assert.fail('merge must not run'),
+  });
+  assert.equal(parsed(badCi).reason, 'ci_failed');
+  const badMerge = await runSinglePlanDriver({
+    ...setup, watchCi: async () => ({ ok: true, headSha: 'abc123' }),
+    runMerge: async () => undefined,
+  });
+  assert.equal(parsed(badMerge).reason, 'merge_failed');
 });
 
 test('missing review sessionId and invalid verdict fail closed', async (t) => {
