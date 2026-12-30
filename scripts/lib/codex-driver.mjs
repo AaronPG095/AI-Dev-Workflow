@@ -182,7 +182,7 @@ export async function runSinglePlanDriver({
   }
   const ciSha = typeof ci.headSha === 'string' ? ci.headSha.trim() : '';
   if (allowMerge !== true || !runMerge) return receipt({ status: 'ready_to_merge', pr: pr.url, ci: 'pass', repairCycles });
-  if (!headSha || !ciSha || (prSha && prSha !== headSha) || ciSha !== headSha) {
+  if (!headSha || !prSha || !ciSha || prSha !== headSha || ciSha !== headSha) {
     return receipt({ status: 'needs_decision', stage: 'merge', reason: 'stale_head', pr: pr.url, repairCycles });
   }
 
