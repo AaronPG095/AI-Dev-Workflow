@@ -16,7 +16,7 @@ worktree: AI-Dev-Workflow
 startedAt: 2026-12-30
 reviewRole: reviewer
 reviewAdapter: codex-exec
-reviewRevision: d0ce2c2281e2a958afe5e632af429f75754ba6ab
+reviewRevision: ba2209f4f6801633266b01c7692b947b360d06f0
 reviewRequestedModel: gpt-6.3-astra
 reviewRequestedReasoning: medium
 reviewObservedModel: null
@@ -73,3 +73,4 @@ Daemon/background scheduler, fleet-wide rollout, auto-accepting warnings, or rep
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
 - 2026-12-30 15:34 UTC, Codex (review: block): AC3 remains incomplete because malformed CI and merge responses can produce unsafe or incorrect outcomes, and the repair ceiling is unenforced. Add fail-closed validation and corresponding fault-injection tests. (model: gpt-6.3-astra)
+- 2026-12-30 15:37 UTC, Codex (review: block): AC3 still permits invalid host-test results and misleading merge outcomes. Require strict validation and regression coverage before approval. (model: gpt-6.3-astra)
