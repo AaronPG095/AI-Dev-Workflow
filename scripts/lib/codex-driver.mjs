@@ -190,7 +190,7 @@ export async function runSinglePlanDriver({
   const ciStatus = typeof ci?.status === 'string' ? ci.status.trim().toLowerCase() : '';
   const ciStatusBad = ciStatusInvalidType || (ciStatus && !['pass', 'passed', 'success'].includes(ciStatus));
   if (ci?.ok !== true || ciStatusBad) {
-    return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci?.status || 'fail', repairCycles });
+    return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ciStatus || 'fail', repairCycles });
   }
   const ciSha = typeof ci.headSha === 'string' ? ci.headSha.trim() : '';
   if (!headSha || !prSha || !ciSha || prSha !== headSha || ciSha !== headSha) {

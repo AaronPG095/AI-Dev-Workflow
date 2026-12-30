@@ -150,9 +150,10 @@ test('non-boolean ci.ok and unconfirmed merge fail closed', async () => {
   assert.throws(() => buildCodexExecArgs({ reasoning: '' }), TypeError);
   assert.throws(() => buildCodexExecArgs({ reasoning: 'high"\nmalicious' }), TypeError);
   const nonStringCiStatus = await runSinglePlanDriver({
-    ...setup, watchCi: async () => ({ ok: true, status: false, headSha: 'abc123' }),
+    ...setup, watchCi: async () => ({ ok: true, status: 1n, headSha: 'abc123' }),
   });
   assert.equal(parsed(nonStringCiStatus).reason, 'ci_failed');
+  assert.equal(parsed(nonStringCiStatus).ci, 'fail');
   let fixCalls = 0;
   const priorBuildSelfReview = await runSinglePlanDriver({
     ...setup,
