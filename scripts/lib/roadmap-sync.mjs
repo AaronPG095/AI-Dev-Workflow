@@ -143,6 +143,7 @@ function insertRoadmapItem(data, item, preferLastPhase = true) {
 export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
   if (!['in-progress', 'done'].includes(state)) throw new Error(`Unknown roadmap state: ${state}`);
   const planPath = normalizedPlanPath(planRelPath);
+  const canonicalPlan = canonicalRoadmapPath(planPath);
   const data = roadmapData(root, undefined, config.versioning?.roadmapPath || ROADMAP_PATH);
   if (!data) return { ok: true, changed: false };
 
@@ -153,7 +154,15 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
     : Array.from({ length: data.active.end - data.active.heading - 1 }, (_, offset) => data.active.heading + offset + 1);
   for (const i of eligible) {
     const item = phaseItem(data.lines[i]);
-    if (item?.planPath === posix.normalize(planPath)) matchingIndexes.push(i);
+    if (item?.planPath === canonicalPlan) matchingIndexes.push(i);
+  }
+  const hasActiveMilestoneHeading = data.lines
+    .slice(data.active.heading + 1, data.active.end)
+    .some((line) => /^###\s+/.test(line));
+  if (state === 'done' && !hasActiveMilestoneHeading && matchingIndexes.length) {
+    for (const index of matchingIndexes.sort((a, b) => b - a)) data.lines.splice(index, 1);
+    writeFileSync(data.fullPath, data.lines.join(data.eol));
+    return { ok: true, changed: true };
   }
   const matchIndex = matchingIndexes.find((i) => {
     const item = phaseItem(data.lines[i]);
@@ -188,9 +197,6 @@ export function syncRoadmapPlan(root, planRelPath, title, state, config = {}) {
     return { ok: true, changed: true };
   }
 
-  const hasActiveMilestoneHeading = data.lines
-    .slice(data.active.heading + 1, data.active.end)
-    .some((line) => /^###\s+/.test(line));
   if (state === 'done' && !hasActiveMilestoneHeading) {
     return { ok: true, changed: false };
   }
@@ -362,7 +368,8 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
     return { ok: true };
   }
   const planPath = normalizedPlanPath(planRelPath);
-  const matchingItems = activeChecklistLines(data).filter((item) => item.planPath === posix.normalize(planPath));
+  const canonicalPlan = canonicalRoadmapPath(planPath);
+  const matchingItems = activeChecklistLines(data).filter((item) => item.planPath === canonicalPlan);
   const normalizedType = String(planType || '').toLowerCase();
   if (!matchingItems.length && !['feature', 'refactor', 'process'].includes(normalizedType)) return { ok: true };
   if (!matchingItems.length && ['feature', 'refactor', 'process'].includes(normalizedType)) {
@@ -376,10 +383,9 @@ export function checkRoadmapPlanSynced(root, planRelPath, planType, opts = {}) {
         }
       }
     }
-    const canonicalPath = canonicalRoadmapPath(planPath);
     const shippedChecked = shippedHeading >= 0 && data.lines.slice(shippedHeading + 1, shippedEnd).some((line) => {
       const item = phaseItem(line);
-      return item?.checked && !item?.inProgress && item?.planPath === canonicalPath;
+      return item?.checked && !item?.inProgress && item?.planPath === canonicalPlan;
     });
     if (shippedChecked) return { ok: true };
   }

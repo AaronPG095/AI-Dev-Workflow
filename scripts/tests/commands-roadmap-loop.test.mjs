@@ -467,6 +467,41 @@ test('roadmap matching respects path boundaries and insertion stays inside the l
   ));
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'Feature').ok, true);
   assert.equal(checkRoadmapPlanSynced(root, 'docs/plans/FO-Plan-Test.plan.md', 'feature').ok, true);
+  writeFileSync(roadmapPath, [
+    '## Active Milestone',
+    '### 1.0.0',
+    '- [x] Example — docs/plans/Example.plan.md',
+    '## Backlog',
+    '',
+  ].join('\n'));
+  assert.equal(checkRoadmapPlanSynced(root, 'plans/Example.plan.md', 'Feature').ok, true);
+});
+
+test('syncRoadmapPlan removes done standalone entries in maintenance mode', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'roadmap-maintenance-done-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'docs'), { recursive: true });
+  const roadmapPath = join(root, 'docs/ROADMAP.md');
+  writeFileSync(roadmapPath, [
+    '## Current Status',
+    '- **Latest shipped:** 1.0.0',
+    '- **Active milestone:** None currently active.',
+    '## Active Milestone',
+    '- None currently active.',
+    '- [x] Example — `docs/plans/Example.plan.md`',
+    '## Upcoming Milestones',
+    '- None currently scheduled.',
+    '## Recently Shipped',
+    '### 1.0.0 — Base',
+    '- **Status:** Shipped',
+    '## Backlog (Unassigned)',
+  ].join('\n'), 'utf8');
+
+  assert.deepEqual(syncRoadmapPlan(root, 'docs/plans/Example.plan.md', 'Example', 'done'), { ok: true, changed: true });
+  const after = readFileSync(roadmapPath, 'utf8');
+  assert.match(after, /## Active Milestone\n- None currently active\./);
+  assert.doesNotMatch(after, /docs\/plans\/Example\.plan\.md/);
+  assert.equal(lintRoadmap({ root, strict: true }).ok, true);
 });
 
 test('roadmap shipped verification requires an exact path inside Recently Shipped', (t) => {
