@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Era 12 Follow-Up Cleanup
 ticket: local://ADW:ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewSession: 01a2c834-fd75-70d0-a10d-ebf5c014e774
 reviewProvenance: codex-exec
 baseBranch: main
 reviewFingerprint: ef7ef35ffab0b2f5cce8915d06346ad8f103a760957f90dda3dffb77ab3f4971
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/209
 ---
 # Era 12 Follow-Up Cleanup
 
