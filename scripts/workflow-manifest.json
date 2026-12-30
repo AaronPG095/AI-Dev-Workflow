@@ -61,6 +61,7 @@
     "scripts/tests/commands-codex-routing.test.mjs",
     "scripts/tests/distribution-sync.test.mjs",
     "scripts/tests/codex-driver.test.mjs",
+    "scripts/tests/era12-pilot.test.mjs",
     "scripts/tests/distribution-hooks.test.mjs",
     "scripts/tests/fleet-worktrees.test.mjs",
     "scripts/tests/helpers.mjs",
