@@ -14,6 +14,7 @@
 - None currently scheduled.
 
 ## Recently Shipped
+- [x] Era 12 Follow-Up Cleanup — `docs/plans/ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12.plan.md`
 
 ### 12.3.0 — Matched Pilot & Rollout Decision
 - **Status:** Shipped
