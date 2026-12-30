@@ -147,10 +147,11 @@ export async function runSinglePlanDriver({
     }
 
     const review = await runReview({ root, plan, reviewer });
-    if (!review?.sessionId || !['pass', 'warn', 'block'].includes(review.verdict)) {
+    const sessionId = typeof review?.sessionId === 'string' ? review.sessionId.trim() : '';
+    if (!sessionId || !['pass', 'warn', 'block'].includes(review.verdict)) {
       return receipt({ status: 'needs_decision', stage: 'review', reason: 'invalid_review_output', repairCycles });
     }
-    headSha = review.headSha;
+    headSha = typeof review.headSha === 'string' ? review.headSha.trim() : '';
 
     if (review.verdict === 'block') {
       if (repairCycles < maxRepairs && runFix) {
@@ -160,7 +161,7 @@ export async function runSinglePlanDriver({
       }
       return receipt({ status: 'needs_decision', stage: 'review', reason: 'review_blocked', summary: review.summary, repairCycles });
     }
-    if (review.verdict === 'warn' && !acceptWarn) {
+    if (review.verdict === 'warn' && acceptWarn !== true) {
       return receipt({
         status: 'needs_decision', stage: 'review', reason: 'review_warn', summary: review.summary,
         options: ['Repair and re-review', 'Acknowledge and ship'], repairCycles,
@@ -174,16 +175,21 @@ export async function runSinglePlanDriver({
   const pr = await runPr({ root, plan, headSha });
   if (!watchCi) return receipt({ status: 'pr_open', pr: pr.url, repairCycles });
 
-  const ci = await watchCi({ root, plan, pr: pr.url, headSha: pr.headSha || headSha });
-  if (!ci.ok) {
-    return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci.status || 'fail', repairCycles });
+  const prSha = typeof pr?.headSha === 'string' ? pr.headSha.trim() : '';
+  const ci = await watchCi({ root, plan, pr: pr.url, headSha: prSha || headSha });
+  if (!ci?.ok) {
+    return receipt({ status: 'needs_decision', stage: 'ci', reason: 'ci_failed', pr: pr.url, ci: ci?.status || 'fail', repairCycles });
   }
-  if (headSha && ci.headSha && ci.headSha !== headSha) {
+  const ciSha = typeof ci.headSha === 'string' ? ci.headSha.trim() : '';
+  if (allowMerge !== true || !runMerge) return receipt({ status: 'ready_to_merge', pr: pr.url, ci: 'pass', repairCycles });
+  if (!headSha || !ciSha || (prSha && prSha !== headSha) || ciSha !== headSha) {
     return receipt({ status: 'needs_decision', stage: 'merge', reason: 'stale_head', pr: pr.url, repairCycles });
   }
-  if (!allowMerge || !runMerge) return receipt({ status: 'ready_to_merge', pr: pr.url, ci: 'pass', repairCycles });
 
   const merge = await runMerge({ root, plan, pr: pr.url, headSha });
+  if (merge?.ok === false) {
+    return receipt({ status: 'needs_decision', stage: 'merge', reason: 'merge_failed', pr: pr.url, repairCycles });
+  }
   return receipt({
     status: 'merged', pr: pr.url, ci: 'pass', mergeCommit: merge?.mergeCommit || null,
     ticket: 'done', repairCycles,
