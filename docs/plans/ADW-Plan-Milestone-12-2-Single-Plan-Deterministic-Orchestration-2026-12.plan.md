@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 12.2 Single Plan Deterministic Orchestration
 ticket: local://ADW:ADW-Plan-Milestone-12-2-Single-Plan-Deterministic-Orchestration-2026-12
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -29,6 +29,7 @@ reviewSession: 21e20670-121f-4c0c-9433-070d60cab422
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 3a1ca00acc2ac7d7e165b1e79db13f9dc41a18fd8af0e33ccc3517654f9c5271
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/207
 ---
 # Milestone 12.2 Single Plan Deterministic Orchestration
 
