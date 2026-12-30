@@ -211,6 +211,7 @@ export function renderReusablePlanCheckWorkflow(branchesJson = '["main"]', ref =
     'jobs:',
     '  plan-check:',
     `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-plan-check.yml@${ref}`,
+    ...(ref !== 'main' ? ['    with:', `      workflow-ref: ${ref}`] : []),
     '',
   ].join('\n');
 }
@@ -241,6 +242,7 @@ export function renderReusableTicketDoneWorkflow(branchesJson = '["main"]', ref 
     '      || github.event.pull_request.merged == true',
     `    uses: AaronPG095/AI-Dev-Workflow/.github/workflows/reusable-ticket-done.yml@${ref}`,
     '    with:',
+    ...(ref !== 'main' ? [`      workflow-ref: ${ref}`] : []),
     "      pr-number: ${{ format('{0}', inputs.pr || github.event.pull_request.number) }}",
     '    secrets:',
     '      NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}',

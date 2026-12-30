@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Emit Workflow Ref On Pin
 ticket: local://ADW:ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Emit-Workflow-Ref-On-Pin-2026-12
 agent: Gemini
+branch: fix/emit-workflow-ref-on-pin
+worktree: AI-Dev-Workflow
+startedAt: 2026-12-30
 ---
 # Emit Workflow Ref On Pin
 
@@ -30,14 +33,14 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `renderReusablePlanCheckWorkflow(branches, ref)` emits `with:\n      workflow-ref: ${ref}` when `ref` is not `main` (and both renderers always pass `workflow-ref: ${ref}` when pinned).
-- [ ] AC2: `scripts/tests/distribution-sync.test.mjs` verifies both rendered workflows include `workflow-ref: <ref>` under `with:` when `--pin <ref>` is passed, and all tests pass.
+- [x] AC1: `renderReusablePlanCheckWorkflow(branches, ref)` emits `with:\n      workflow-ref: ${ref}` when `ref` is not `main` (and both renderers always pass `workflow-ref: ${ref}` when pinned). verified: renderReusablePlanCheckWorkflow and renderReusableTicketDoneWorkflow emit workflow-ref: <ref> when ref !== main
+- [x] AC2: `scripts/tests/distribution-sync.test.mjs` verifies both rendered workflows include `workflow-ref: <ref>` under `with:` when `--pin <ref>` is passed, and all tests pass. verified: distribution-sync.test.mjs 19/19 passed; bundle up to date
 
 ## Steps
 
-- [ ] Update `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` in `scripts/sync.mjs` to emit `workflow-ref: ${ref}`. (AC1)
-- [ ] Extend `--pin` test assertions in `scripts/tests/distribution-sync.test.mjs`. (AC2)
-- [ ] Run `distribution-sync.test.mjs` and `sync.mjs . --check --bundle-only`. (AC1, AC2)
+- [x] Update `renderReusablePlanCheckWorkflow` and `renderReusableTicketDoneWorkflow` in `scripts/sync.mjs` to emit `workflow-ref: ${ref}`. (AC1)
+- [x] Extend `--pin` test assertions in `scripts/tests/distribution-sync.test.mjs`. (AC2)
+- [x] Run `distribution-sync.test.mjs` and `sync.mjs . --check --bundle-only`. (AC1, AC2)
 
 ## Risks
 
