@@ -11,7 +11,17 @@
 
 ## Upcoming Milestones
 
-- None currently scheduled.
+### 13.1.0 — Workflow Outcome Evaluator *(ADW, `extend-existing`)*
+- **Status:** Planned
+- **Goal:** Correlate redacted task IDs, elapsed time to verified completion, parent+worker token usage, review attempts, and close-out outcomes inside `AI-Dev-Workflow` (no new repo, daemon, or DB) — starting from a manual 10-task validation sample before automating.
+- **Depends on:** 13.0.0
+- **Done when:** 10 completed tasks are reconciled end-to-end with verified correlation rules, `metaStartMs` is preserved for the 14-day escaped-defect window, and automated evaluation runs cleanly on zero external dependencies.
+
+### 13.2.0 — MCP Failure Replay Harness *(Cross-repo: `MCP-Audit`, `defer`)*
+- **Status:** Planned
+- **Goal:** Add synthetic negative MCP replay fixtures (e.g., transport-success HTTP 200 carrying `isError: true`, malformed schemas, refresh failures) inside `MCP-Audit` rather than a new repo; no real tool payloads recorded.
+- **Depends on:** 13.1.0
+- **Done when:** Triggered by `>= 3` recurring MCP integration regressions (`>= 2h/mo` debugging) or explicit `MCP-Audit` approval; fixture suite runs deterministically in `MCP-Audit` CI.
 
 ## Recently Shipped
 
@@ -20,6 +30,7 @@
 - **Goal:** Exercise `scripts/lib/codex-driver.mjs` across all 8 matched scenarios from `ADW-Era-12-Orchestration-Pilot-2026-12.md` with zero new CLI surface area and record deterministic harness metrics vs. pending live account telemetry.
 - **Depends on:** 12.3.0
 - **Done when:** `scripts/tests/era12-pilot.test.mjs` passes all 8 scenarios (receipts `<= 2,048B`, 100% gate compliance), is registered in `scripts/workflow-manifest.json`, and the pilot report records the measured outcomes.
+- [x] System Radar App Scope And Tool Roadmap — `docs/plans/ADW-Plan-System-Radar-App-Scope-And-Tool-Roadmap-2027-01.plan.md`
 - [x] Outcome Attribution And Cycle Time Coverage — `docs/plans/ADW-Plan-Outcome-Attribution-And-Cycle-Time-Coverage-2027-01.plan.md`
 - [x] System Radar Ecosystem Gap Tool Evaluation — `docs/plans/ADW-Plan-System-Radar-Ecosystem-Gap-Tool-Evaluation-2027-01.plan.md`
 - [x] Watchlist Guardrails And Defect Noise Filter — `docs/plans/ADW-Plan-Watchlist-Guardrails-And-Defect-Noise-Filter-2027-01.plan.md`

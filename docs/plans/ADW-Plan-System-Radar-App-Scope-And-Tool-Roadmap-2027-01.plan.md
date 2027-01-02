@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: System Radar App Scope And Tool Roadmap
 ticket: local://ADW:ADW-Plan-System-Radar-App-Scope-And-Tool-Roadmap-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-System-Radar-App-Scope-And-Tool-Roadmap-2027-01
 agent: Gemini
+branch: feat/system-radar-app-scope-roadmap
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # System Radar App Scope And Tool Roadmap
 
@@ -31,17 +34,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/system-radar/SKILL.md` (<100 lines) and `REFERENCE.md` broaden **Ecosystem Gap & Candidate New Tools / Applications (1–2 max)** to explicitly cover larger tools, services, or full applications when deterministically justified by evidence (observed gap, why not extend an existing repo, complexity/maintenance budget, evidence level, and verdict `pilot-new` / `extend-existing` / `defer`).
-- [ ] AC2: `.claude/skills/system-radar/SKILL.md` and `.claude/skills/system-radar/REFERENCE.md` match `.agents/skills/system-radar/` byte-for-byte.
-- [ ] AC3: `docs/ROADMAP.md` records `13.1.0 — Workflow Outcome Evaluator` (owner: `AI-Dev-Workflow`, `extend-existing`) and `13.2.0 — MCP Failure Replay Harness` (owner: `MCP-Audit`, synthetic fixtures / deferred pending explicit approval or trigger) cleanly under `## Upcoming Milestones`, with `## Active Milestone` remaining `- None currently active.`.
-- [ ] AC4: `node --test scripts/tests/distribution-sync.test.mjs`, `node scripts/sync.mjs . --check --bundle-only`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` all pass.
+- [x] AC1: `.agents/skills/system-radar/SKILL.md` (<100 lines) and `REFERENCE.md` broaden **Ecosystem Gap & Candidate New Tools / Applications (1–2 max)** to explicitly cover larger tools, services, or full applications when deterministically justified by evidence (observed gap, why not extend an existing repo, complexity/maintenance budget, evidence level, and verdict `pilot-new` / `extend-existing` / `defer`). verified: system-radar SKILL.md (68 lines) and REFERENCE.md broadened to Tools / Applications with complexity/maintenance budget and deterministic criteria
+- [x] AC2: `.claude/skills/system-radar/SKILL.md` and `.claude/skills/system-radar/REFERENCE.md` match `.agents/skills/system-radar/` byte-for-byte. verified: Mirrored .agents/skills/system-radar/* byte-for-byte to .claude/skills/system-radar/
+- [x] AC3: `docs/ROADMAP.md` records `13.1.0 — Workflow Outcome Evaluator` (owner: `AI-Dev-Workflow`, `extend-existing`) and `13.2.0 — MCP Failure Replay Harness` (owner: `MCP-Audit`, synthetic fixtures / deferred pending explicit approval or trigger) cleanly under `## Upcoming Milestones`, with `## Active Milestone` remaining `- None currently active.`. verified: docs/ROADMAP.md seeds 13.1.0 Workflow Outcome Evaluator (ADW, extend-existing) and 13.2.0 MCP Failure Replay Harness (MCP-Audit, defer) under Upcoming Milestones with Active Milestone clean
+- [x] AC4: `node --test scripts/tests/distribution-sync.test.mjs`, `node scripts/sync.mjs . --check --bundle-only`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` all pass. verified: distribution-sync.test.mjs 17/17, bundle up to date, eval --strict 26/26, roadmap lint --strict 136 lines 0 warnings
 
 ## Steps
 
-- [ ] Update `.agents/skills/system-radar/SKILL.md` and `REFERENCE.md` for tools/applications scope. (AC1)
-- [ ] Mirror byte-for-byte to `.claude/skills/system-radar/`. (AC2)
-- [ ] Seed `13.1.0` and `13.2.0` under `## Upcoming Milestones` in `docs/ROADMAP.md`. (AC3)
-- [ ] Verify with `distribution-sync.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict`. (AC4)
+- [x] Update `.agents/skills/system-radar/SKILL.md` and `REFERENCE.md` for tools/applications scope. (AC1) verified: All steps completed and verified
+- [x] Mirror byte-for-byte to `.claude/skills/system-radar/`. (AC2) verified: All steps completed and verified
+- [x] Seed `13.1.0` and `13.2.0` under `## Upcoming Milestones` in `docs/ROADMAP.md`. (AC3) verified: All steps completed and verified
+- [x] Verify with `distribution-sync.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict`. (AC4) verified: All steps completed and verified
 
 ## Risks
 
