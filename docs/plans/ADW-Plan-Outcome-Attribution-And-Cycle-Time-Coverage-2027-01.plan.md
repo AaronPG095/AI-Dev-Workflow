@@ -14,6 +14,22 @@ agent: Codex
 branch: feat/outcome-attribution-cycle-coverage
 worktree: AI-Dev-Workflow
 startedAt: 2027-01-02
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: e92f29188f13ceaf4886554f78e623ae115f31d6
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: warn
+reviewModel: gpt-6.3-astra
+reviewSession: 01a2d644-2b80-71b3-9c16-8c55f18b26a5
+reviewProvenance: codex-exec
+baseBranch: main
+reviewFingerprint: fc4fbe9ffb63fb3d8cbec702e0e1a3b15387eebf67d830583f8a428492cd95ea
 ---
 # Outcome Attribution And Cycle Time Coverage
 
@@ -60,3 +76,5 @@ No `MCP-Audit` pilot changes (eligibility gate not met), no downstream repo writ
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2027-01-02 11:55 UTC, Codex (review: block): Restrict cycle-time samples to completed plans and handle same-day Git timestamps against date-only completion metadata. Add regression tests for both cases before approval. (model: gpt-6.3-astra)
+- 2027-01-02 11:59 UTC, Codex (review: warn): AC1–AC3 are satisfied statically. Isolate the cycle-time fallback from escaped-defect attribution to avoid unintended metric changes. [reviewer: 01a2d644-2b80-71b3-9c16-8c55f18b26a5] (model: gpt-6.3-astra)
