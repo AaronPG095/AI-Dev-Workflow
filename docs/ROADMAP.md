@@ -2,7 +2,7 @@
 
 ## Current Status
 
-- **Latest shipped:** 13.0.0 (Era 12 Matched Pilot Measurement).
+- **Latest shipped:** 13.1.0 (Workflow Outcome Evaluator).
 - **Active milestone:** None currently active.
 
 ## Active Milestone
@@ -11,12 +11,6 @@
 
 ## Upcoming Milestones
 
-### 13.1.0 — Workflow Outcome Evaluator *(ADW, `extend-existing`)*
-- **Status:** Planned
-- **Goal:** Correlate redacted task IDs, elapsed time to verified completion, parent+worker token usage, review attempts, and close-out outcomes inside `AI-Dev-Workflow` (no new repo, daemon, or DB) — starting from a manual 10-task validation sample before automating.
-- **Depends on:** 13.0.0
-- **Done when:** 10 completed tasks are reconciled end-to-end with verified correlation rules, `metaStartMs` is preserved for the 14-day escaped-defect window, and automated evaluation runs cleanly on zero external dependencies.
-
 ### 13.2.0 — MCP Failure Replay Harness *(Cross-repo: `MCP-Audit`, `defer`)*
 - **Status:** Planned
 - **Goal:** Add synthetic negative MCP replay fixtures (e.g., transport-success HTTP 200 carrying `isError: true`, malformed schemas, refresh failures) inside `MCP-Audit` rather than a new repo; no real tool payloads recorded.
@@ -24,6 +18,13 @@
 - **Done when:** Triggered by `>= 3` recurring MCP integration regressions (`>= 2h/mo` debugging) or explicit `MCP-Audit` approval; fixture suite runs deterministically in `MCP-Audit` CI.
 
 ## Recently Shipped
+
+### 13.1.0 — Workflow Outcome Evaluator *(ADW, `extend-existing`)*
+- **Status:** Shipped
+- **Goal:** Correlate redacted task IDs, elapsed time to verified completion, parent+worker token usage, review attempts, and close-out outcomes inside `AI-Dev-Workflow` (no new repo, daemon, or DB) — starting from a manual 10-task validation sample before automating.
+- **Depends on:** 13.0.0
+- **Done when:** 10 completed tasks are reconciled end-to-end with verified correlation rules, `metaStartMs` is preserved for the 14-day escaped-defect window, and automated evaluation runs cleanly on zero external dependencies.
+- [x] Milestone 13.1 Workflow Outcome Evaluator — `docs/plans/ADW-Plan-Milestone-13-1-Workflow-Outcome-Evaluator-2027-01.plan.md`
 
 ### 13.0.0 — Era 12 Matched Pilot Measurement
 - **Status:** Shipped

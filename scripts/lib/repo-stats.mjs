@@ -293,7 +293,7 @@ export function createRepoStats({
         plan: p,
         type: pType,
         status: st,
-        startMs,
+        startMs: metaStartMs,
         endMs: endMs || commitDateByFile.get(p.rel) || null,
         touchedCodeFiles,
         commitHashes,
