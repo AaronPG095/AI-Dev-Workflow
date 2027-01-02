@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Outcome Attribution And Cycle Time Coverage
 ticket: local://ADW:ADW-Plan-Outcome-Attribution-And-Cycle-Time-Coverage-2027-01
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -30,6 +30,7 @@ reviewSession: 01a2d644-2b80-71b3-9c16-8c55f18b26a5
 reviewProvenance: codex-exec
 baseBranch: main
 reviewFingerprint: fc4fbe9ffb63fb3d8cbec702e0e1a3b15387eebf67d830583f8a428492cd95ea
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/215
 ---
 # Outcome Attribution And Cycle Time Coverage
 
