@@ -1,0 +1,56 @@
+---
+title: Plan - Feature: Milestone 13.1 Workflow Outcome Evaluator
+ticket: local://ADW:ADW-Plan-Milestone-13-1-Workflow-Outcome-Evaluator-2027-01
+status: planned
+priority: 
+state: 
+due: 
+appetite: 
+version: 
+impact: 
+dependsOn: 
+devTicketKey: ADW:ADW-Plan-Milestone-13-1-Workflow-Outcome-Evaluator-2027-01
+agent: Codex
+---
+# Milestone 13.1 Workflow Outcome Evaluator
+
+## Summary
+
+Ship `13.1.0 — Workflow Outcome Evaluator` inside `AI-Dev-Workflow` (`extend-existing`, zero new repos/daemons/deps): preserve `metaStartMs` for the 14-day escaped-defect window (resolving the PR #215 Codex review note), add a concise deterministic `docs/audits/outcome-reconciliation-2027-01.md` reconciling 10 completed ADW plans end-to-end, promote `13.1.0` to `## Recently Shipped` in `docs/ROADMAP.md`, and verify with unit tests.
+
+## Context
+
+- `scripts/lib/repo-stats.mjs:296`: currently passes inferred git fallback `startMs` into `enrichedPlans`, which can shift the 14-day escaped-defect attribution window. Using `metaStartMs` isolates the cycle-time fallback cleanly.
+- `docs/ROADMAP.md`: `13.1.0 — Workflow Outcome Evaluator *(ADW, extend-existing)*` requires 10 completed tasks reconciled end-to-end, `metaStartMs` preserved for the 14-day escaped-defect window, and zero external dependencies.
+
+## Open questions
+
+None
+
+## Acceptance criteria
+
+- [ ] AC1: `scripts/lib/repo-stats.mjs` stores `startMs: metaStartMs` in `enrichedPlans` (keeping inferred `firstCommitDateByFile` strictly isolated to `cycleTimes`) and a unit test in `scripts/tests/commands.test.mjs` verifies a bug plan within 14d of `endMs` is NOT shifted by the fallback `firstCommitDateByFile`.
+- [ ] AC2: `docs/audits/outcome-reconciliation-2027-01.md` reconciles 10 real completed ADW plans (`startedAt`, `completedAt`/git fallback, review attempts, verdict, reviewer, escaped defects, live Antigravity tokens marked `UNKNOWN`).
+- [ ] AC3: `docs/ROADMAP.md` promotes `13.1.0` cleanly to `## Recently Shipped`; `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict` all pass.
+
+## Steps
+
+- [ ] Isolate `metaStartMs` in `enrichedPlans` in `scripts/lib/repo-stats.mjs` and add regression test in `scripts/tests/commands.test.mjs`. (AC1)
+- [ ] Write `docs/audits/outcome-reconciliation-2027-01.md` reconciling 10 real completed ADW plans. (AC2)
+- [ ] Promote `13.1.0` to `## Recently Shipped` in `docs/ROADMAP.md` and run verification suite. (AC3)
+
+## Risks
+
+- **Over-claiming token attribution:** Live Antigravity per-plan token counts remain `UNKNOWN` in `outcome-reconciliation-2027-01.md` (explicitly disclosed; `HOLD FLEET ROLLOUT` preserved).
+
+## Out of scope
+
+No new repo, daemon, DB, or external npm dependency; no lifting of `HOLD FLEET ROLLOUT`.
+
+## Notes
+
+> User approval (2027-01-02): "/adw-loop Through the two milestones in the roadmap All of the work you suggested in number two. codex" (Build via `gpt-6-luna`, review via `gpt-6.3-astra`.)
+
+## Progress log
+
+<!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
