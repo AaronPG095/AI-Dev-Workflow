@@ -208,6 +208,37 @@ export function createWorkspaceEvalOps(scope, commands = {}) {
         compactRows,
       );
     }
+    if (opts.fleet) {
+      const parentDir = dirname(workflowRoot);
+      const normKey = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p));
+      const knownKeys = new Set(dirs.map((d) => normKey(d)));
+      const unregistered = [];
+      if (existsSync(parentDir)) {
+        try {
+          for (const entry of readdirSync(parentDir, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            const candidate = join(parentDir, entry.name);
+            if (knownKeys.has(normKey(candidate))) continue;
+            if (!existsSync(join(candidate, '.git'))) continue;
+            const hasCfg = existsSync(join(candidate, 'scripts', 'ticket.config.json'));
+            let hasDevProcess = false;
+            const agentsPath = join(candidate, 'AGENTS.md');
+            if (!hasCfg && existsSync(agentsPath)) {
+              try {
+                hasDevProcess = readFileSync(agentsPath, 'utf8').includes('## Development process');
+              } catch {}
+            }
+            if (hasCfg || hasDevProcess) unregistered.push(entry.name);
+          }
+        } catch {}
+      }
+      if (unregistered.length) {
+        unregistered.sort((a, b) => a.localeCompare(b));
+        console.log(
+          `Unregistered ADW repo(s): ${unregistered.join(', ')} (add to scripts/ticket.config.local.json knownRepos)`,
+        );
+      }
+    }
   },
 
   async verify() {

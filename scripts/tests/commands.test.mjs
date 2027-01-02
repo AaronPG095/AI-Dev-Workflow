@@ -894,3 +894,101 @@ test('syncRoadmapPlan skips empty active milestone and already-shipped done plan
   const afterInsert = readFileSync(rmPath, 'utf8');
   assert.match(afterInsert, /### 1\.1\.0 — Next\n- \*\*Status:\*\* In Progress\n- \*\*Goal:\*\* G\n- \*\*Done when:\*\* D\n- \[ \] New Item \*\(in progress\)\* — `docs\/plans\/New\.plan\.md`/);
 });
+
+test('AC1/AC2/AC3: init sibling auto-registration, doctor --fleet unregistered warning, and archived in-progress exclusion', async (t) => {
+  const { createRepoStats } = await import('../lib/repo-stats.mjs');
+  const { computeWasteTelemetry } = await import('../lib/commands/stats.mjs');
+  const { init: initCommand } = await import('../lib/commands/init.mjs');
+  const { createWorkspaceEvalOps } = await import('../lib/commands/workspace-eval.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'adw-fleet-guard-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+
+  // --- AC3: collectRepoStats excludes archived in-progress plans from activeInProgressPlans ---
+  const statsRepo = join(base, 'StatsRepo');
+  mkdirSync(join(statsRepo, 'docs', 'plans', 'archive', '2026-11'), { recursive: true });
+  writeFileSync(
+    join(statsRepo, 'docs', 'plans', 'archive', '2026-11', 'Old.plan.md'),
+    '---\ntitle: Old\nstatus: in-progress\n---\n# Old\n',
+    'utf8',
+  );
+  writeFileSync(
+    join(statsRepo, 'docs', 'plans', 'Active.plan.md'),
+    '---\ntitle: Active\nstatus: in-progress\n---\n# Active\n',
+    'utf8',
+  );
+  const { collectRepoStats } = createRepoStats({
+    repoRoot: statsRepo,
+    config: { plansDir: 'docs/plans' },
+    worktreePlan: (full, rootDir) => {
+      const raw = readFileSync(full, 'utf8');
+      const status = raw.match(/^status:\s*(.+)$/m)?.[1]?.trim() || 'draft';
+      return { rel: full.slice(rootDir.length + 1).replace(/\\/g, '/'), meta: { status }, body: raw };
+    },
+    worktreeGit: () => '',
+    readRepoConfig: () => ({ plansDir: 'docs/plans' }),
+    loadLessons: () => [],
+  });
+  const statsOut = collectRepoStats(statsRepo, { days: 0 });
+  assert.equal(statsOut.byStatus['in-progress'], 2);
+  assert.equal(statsOut.activeInProgressPlans, 1);
+  assert.equal(computeWasteTelemetry(statsOut, statsRepo).staleInProgressPlans, 1);
+
+  // --- AC1: init registers sibling repo in workflow ticket.config.local.json (and skips non-sibling) ---
+  const fakeWorkflow = join(base, 'AI-Dev-Workflow');
+  const sibling = join(base, 'NewSibling');
+  const nonSibling = join(base, 'nested', 'OtherRepo');
+  for (const d of [fakeWorkflow, sibling, nonSibling]) mkdirSync(join(d, 'scripts'), { recursive: true });
+  mkdirSync(join(fakeWorkflow, 'docs'), { recursive: true });
+  writeFileSync(join(fakeWorkflow, 'docs', '_ROADMAP.template.md'), '# Roadmap\n', 'utf8');
+  writeFileSync(join(fakeWorkflow, 'scripts', 'ticket.config.local.json'), JSON.stringify({ knownRepos: ['AI-Dev-Workflow'] }, null, 2), 'utf8');
+  writeFileSync(join(sibling, 'scripts', 'ticket.config.json'), JSON.stringify({ prefix: 'NS' }), 'utf8');
+  writeFileSync(join(nonSibling, 'scripts', 'ticket.config.json'), JSON.stringify({ prefix: 'OR' }), 'utf8');
+  const runInitFor = async (targetDir) => {
+    const pathMod = await import('node:path');
+    const fsMod = await import('node:fs');
+    await initCommand({
+      opts: { prefix: undefined, tools: 'none', nonInteractive: true, files: [] },
+      rest: ['--tools', 'none', '--non-interactive'],
+      fail: (msg) => { throw new Error(msg); },
+      git: () => targetDir,
+      process: { ...process, env: { ...process.env, ADW_REPO_ROOT: targetDir } },
+      resolve: pathMod.resolve, basename: pathMod.basename, join: pathMod.join, dirname: pathMod.dirname,
+      existsSync: fsMod.existsSync, readFileSync: fsMod.readFileSync, writeFileSync: fsMod.writeFileSync,
+      mkdirSync: fsMod.mkdirSync, statSync: fsMod.statSync, lstatSync: fsMod.lstatSync,
+      homedir: () => base, workflowRoot: fakeWorkflow, here: join(fakeWorkflow, 'scripts'),
+      spawnSync: () => ({ status: 0 }),
+      renderRoadmap: (tpl) => tpl,
+    });
+  };
+  await runInitFor(sibling);
+  await runInitFor(nonSibling);
+  const updatedLocal = JSON.parse(readFileSync(join(fakeWorkflow, 'scripts', 'ticket.config.local.json'), 'utf8'));
+  assert.deepEqual(updatedLocal.knownRepos, ['AI-Dev-Workflow', 'NewSibling']);
+
+  // --- AC2: doctor --fleet warns about unregistered sibling ADW repo ---
+  const unregistered = join(base, 'UnregRepo');
+  mkdirSync(join(unregistered, '.git'), { recursive: true });
+  writeFileSync(join(unregistered, 'AGENTS.md'), '# Unreg\n\n## Development process\n', 'utf8');
+  const logs = [];
+  const evalCmds = {};
+  const fsMod = await import('node:fs');
+  const pathMod = await import('node:path');
+  createWorkspaceEvalOps({
+    opts: { fleet: true, compact: true },
+    workflowRoot: fakeWorkflow, repoRoot: fakeWorkflow, config: {},
+    existsSync: fsMod.existsSync, readdirSync: fsMod.readdirSync, readFileSync: fsMod.readFileSync,
+    join: pathMod.join, dirname: pathMod.dirname, resolve: pathMod.resolve, basename: pathMod.basename,
+    getKnownRepoDirs: () => [fakeWorkflow],
+    printTable: () => {},
+    console: { log: (...a) => logs.push(a.join(' ')), warn: () => {}, error: () => {} },
+    execFileSync: () => '',
+    runInvariants: () => ({ passed: true, total: 0, failures: [] }),
+    resolvePrePushVerifyTier: () => null,
+    isRequireReview: () => true,
+    isAllowSelfReview: () => false,
+    getVerifyTiers: () => ({}),
+    ctx: {}, process,
+  }, evalCmds);
+  await evalCmds.doctor();
+  assert.ok(logs.some((line) => line.includes('Unregistered ADW repo(s): UnregRepo')), `Expected unregistered warning, got: ${logs.join('\n')}`);
+});

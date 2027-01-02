@@ -143,6 +143,7 @@ export function createRepoStats({
     const byType = {};
     const byVersion = {};
     const cycleTimes = [];
+    let activeInProgressPlans = 0;
     let reviewsTotal = 0;
     let reviewsPass = 0;
     let reviewsWarn = 0;
@@ -159,6 +160,8 @@ export function createRepoStats({
     for (const p of plans) {
       const st = (p.meta.status || 'draft').toLowerCase();
       byStatus[st] = (byStatus[st] || 0) + 1;
+      const isArchived = /(?:^|\/)archive\//i.test(String(p.rel || '').replace(/\\/g, '/'));
+      if (!isArchived && st === 'in-progress') activeInProgressPlans += 1;
 
       const pType = parsePlanTypeFromMeta(p.meta);
       byType[pType] = (byType[pType] || 0) + 1;
@@ -364,6 +367,7 @@ export function createRepoStats({
       dir,
       days,
       totalPlans: plans.length,
+      activeInProgressPlans,
       byStatus,
       byType,
       byVersion,
