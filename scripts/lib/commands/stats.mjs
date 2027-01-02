@@ -68,7 +68,7 @@ export function computeWasteTelemetry(s = {}, repoDir = '') {
   return {
     roadmapLines,
     roadmapNeedsCompact: roadmapLines > 150,
-    staleInProgressPlans: s.byStatus?.['in-progress'] || 0,
+    staleInProgressPlans: s.activeInProgressPlans ?? (s.byStatus?.['in-progress'] || 0),
     reviewBlockRatePct: s.reviews?.blockRate || 0,
     escapedDefects: Array.isArray(s.escapedDefects) ? s.escapedDefects.length : 0,
   };

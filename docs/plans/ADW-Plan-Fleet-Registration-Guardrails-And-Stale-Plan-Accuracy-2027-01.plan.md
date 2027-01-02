@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Fleet Registration Guardrails And Stale Plan Accuracy
 ticket: local://ADW:ADW-Plan-Fleet-Registration-Guardrails-And-Stale-Plan-Accuracy-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Fleet-Registration-Guardrails-And-Stale-Plan-Accuracy-2027-01
 agent: Gemini
+branch: feat/fleet-registration-and-stale-stats
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # Fleet Registration Guardrails And Stale Plan Accuracy
 
@@ -31,18 +34,18 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/commands/init.mjs` idempotently appends newly initialized sibling repos (`dirname(root) === dirname(workflowRoot)`, excluding self) to `workflowRoot/scripts/ticket.config.local.json` `knownRepos` when that local config exists, and never modifies it for non-sibling directories.
-- [ ] AC2: `node scripts/ticket.mjs doctor --fleet` scans `dirname(workflowRoot)` for sibling git repos not in `knownRepos` that have `scripts/ticket.config.json` or an `AGENTS.md` containing `## Development process`, and prints an `Unregistered ADW repo(s): ...` warning naming them.
-- [ ] AC3: `collectRepoStats()` returns `activeInProgressPlans` counting only non-archived `in-progress` plans (`!/(?:^|\/)archive\//i.test(relNormalized)`), and `computeWasteTelemetry()` uses `s.activeInProgressPlans ?? (s.byStatus?.['in-progress'] || 0)` so archived plans no longer inflate `staleInProgressPlans`.
-- [ ] AC4: `.agents/skills/system-radar/REFERENCE.md` (and `.claude/skills/system-radar/REFERENCE.md` byte-identical mirror) uses `node scripts/fleet-snapshot.mjs` (default `known-plus-siblings` mode), unit tests cover AC1–AC3, and full suite (`node --test scripts/tests/*.test.mjs`), `sync.mjs . --check --bundle-only`, and `eval --strict` pass.
+- [x] AC1: `scripts/lib/commands/init.mjs` idempotently appends newly initialized sibling repos (`dirname(root) === dirname(workflowRoot)`, excluding self) to `workflowRoot/scripts/ticket.config.local.json` `knownRepos` when that local config exists, and never modifies it for non-sibling directories. verified: init.mjs auto-registers sibling repos into ticket.config.local.json and skips non-siblings; covered by AC1/AC2/AC3 test in commands.test.mjs
+- [x] AC2: `node scripts/ticket.mjs doctor --fleet` scans `dirname(workflowRoot)` for sibling git repos not in `knownRepos` that have `scripts/ticket.config.json` or an `AGENTS.md` containing `## Development process`, and prints an `Unregistered ADW repo(s): ...` warning naming them. verified: workspace-eval.mjs doctor --fleet warns on unregistered sibling ADW repos; covered by AC1/AC2/AC3 test in commands.test.mjs
+- [x] AC3: `collectRepoStats()` returns `activeInProgressPlans` counting only non-archived `in-progress` plans (`!/(?:^|\/)archive\//i.test(relNormalized)`), and `computeWasteTelemetry()` uses `s.activeInProgressPlans ?? (s.byStatus?.['in-progress'] || 0)` so archived plans no longer inflate `staleInProgressPlans`. verified: repo-stats.mjs + stats.mjs exclude archived in-progress plans; live ticket.mjs stats dropped staleInProgress 50 -> 1 (this active plan)
+- [x] AC4: `.agents/skills/system-radar/REFERENCE.md` (and `.claude/skills/system-radar/REFERENCE.md` byte-identical mirror) uses `node scripts/fleet-snapshot.mjs` (default `known-plus-siblings` mode), unit tests cover AC1–AC3, and full suite (`node --test scripts/tests/*.test.mjs`), `sync.mjs . --check --bundle-only`, and `eval --strict` pass. verified: system-radar/REFERENCE.md mirrored byte-for-byte without --known-only; commands.test.mjs 34/34, adw-mcp 1/1, codex-routing passed, bundle up to date, eval 26/26, roadmap lint 0 warnings
 
 ## Steps
 
-- [ ] Implement sibling auto-registration in `scripts/lib/commands/init.mjs`. (AC1)
-- [ ] Add unregistered sibling ADW repo warning in `scripts/lib/commands/workspace-eval.mjs` (`doctor --fleet`). (AC2)
-- [ ] Exclude archived `in-progress` plans from `activeInProgressPlans` / `staleInProgressPlans` in `scripts/lib/repo-stats.mjs` and `scripts/lib/commands/stats.mjs`. (AC3)
-- [ ] Update and mirror `system-radar/REFERENCE.md` to use `fleet-snapshot.mjs` without `--known-only`. (AC4)
-- [ ] Add unit tests and run full verification (`tests`, `bundle-only`, `eval --strict`, `stats`). (AC4)
+- [x] Implement sibling auto-registration in `scripts/lib/commands/init.mjs`. (AC1) verified: All implementation steps and verification passed
+- [x] Add unregistered sibling ADW repo warning in `scripts/lib/commands/workspace-eval.mjs` (`doctor --fleet`). (AC2) verified: All implementation steps and verification passed
+- [x] Exclude archived `in-progress` plans from `activeInProgressPlans` / `staleInProgressPlans` in `scripts/lib/repo-stats.mjs` and `scripts/lib/commands/stats.mjs`. (AC3) verified: All implementation steps and verification passed
+- [x] Update and mirror `system-radar/REFERENCE.md` to use `fleet-snapshot.mjs` without `--known-only`. (AC4) verified: All implementation steps and verification passed
+- [x] Add unit tests and run full verification (`tests`, `bundle-only`, `eval --strict`, `stats`). (AC4) verified: All implementation steps and verification passed
 
 ## Risks
 

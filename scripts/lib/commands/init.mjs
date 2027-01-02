@@ -95,7 +95,25 @@ export async function init(ctx) {
     cwd: root, env: { ...process.env, ADW_REPO_ROOT: root }, stdio: 'inherit',
   });
   if (hook.status !== 0) fail(`hook install failed: ${hook.error?.message || `exit ${hook.status}`}`);
-  console.log(`Initialized ${basename(root)} (prefix ${cfg.prefix}); docs/ROADMAP.md ready.`);
+  const normDir = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p));
+  const localCfgPath = join(workflowRoot, 'scripts', 'ticket.config.local.json');
+  const repoName = basename(root);
+  if (
+    existsSync(localCfgPath) &&
+    normDir(dirname(root)) === normDir(dirname(workflowRoot)) &&
+    normDir(root) !== normDir(workflowRoot)
+  ) {
+    try {
+      const localCfg = JSON.parse(readFileSync(localCfgPath, 'utf8'));
+      const known = Array.isArray(localCfg.knownRepos) ? localCfg.knownRepos : [];
+      if (!known.includes(repoName)) {
+        localCfg.knownRepos = [...known, repoName];
+        writeFileSync(localCfgPath, `${JSON.stringify(localCfg, null, 2)}\n`, 'utf8');
+        console.log(`Registered ${repoName} in workflow knownRepos.`);
+      }
+    } catch {}
+  }
+  console.log(`Initialized ${repoName} (prefix ${cfg.prefix}); docs/ROADMAP.md ready.`);
   if (selected !== null) {
     console.log(`Optional tools selected: ${selected.length ? selected.join(', ') : 'none'}.`);
     console.log(`Detected tools: ${catalog.filter((tool) => detected.has(tool.slug)).map((tool) => tool.slug).join(', ') || 'none'}.`);

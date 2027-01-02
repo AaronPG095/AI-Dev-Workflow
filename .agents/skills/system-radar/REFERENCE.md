@@ -14,7 +14,7 @@ Inspect existing summaries only; never trigger writes, DB migrations, or full-fl
 | **TokenHUD** | Existing summary/reading snapshots (never raw transcripts) | Cached vs. new input, parent vs. worker consumption, telemetry gaps |
 | **MCP-Audit** | Redacted scan summaries, lockfile drift, skipped/error counts | Missing capabilities, unexpected schema changes, redundant servers |
 | **Global config** | Skill names/hashes/sizes across `~/.gemini`, `~/.claude`, `~/.agents`; `~/.codex/hooks.json`; `node scripts/ticket.mjs audit --json` | Duplicate rules, shadowed skills, stale hooks, bloated always-on instructions |
-| **Downstream fleet** | `node scripts/fleet-snapshot.mjs --known-only` (summary of all; deep-dive ≤3 representative repos) | Cross-repo drift, recurring CI/pre-push blockers, diverged branches |
+| **Downstream fleet** | `node scripts/fleet-snapshot.mjs` (default `known-plus-siblings` mode surfaces unregistered siblings via `inKnownRepos: false`; deep-dive ≤3 representative repos) | Cross-repo drift, unregistered ADW repos, recurring CI/pre-push blockers, diverged branches |
 
 Rules:
 - Default window: **28 days** (compare with prior 28 days when available).
