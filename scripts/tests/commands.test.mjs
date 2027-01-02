@@ -992,3 +992,63 @@ test('AC1/AC2/AC3: init sibling auto-registration, doctor --fleet unregistered w
   await evalCmds.doctor();
   assert.ok(logs.some((line) => line.includes('Unregistered ADW repo(s): UnregRepo')), `Expected unregistered warning, got: ${logs.join('\n')}`);
 });
+
+test('Watchlist AC1/AC2/AC3: defect noise filter, AGENTS.md bloat guardrail, and reviewBlockReasons', async (t) => {
+  const { isNoiseFileForDefects } = await import('../lib/stats-lessons.mjs');
+  const { createRepoStats } = await import('../lib/repo-stats.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'adw-watchlist-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+
+  // AC1: ADW metadata everywhere; vendored ADW scripts only in downstream repos (prefix !== 'ADW')
+  assert.equal(isNoiseFileForDefects('.github/workflows/plan-check.yml', { prefix: 'ADW' }), true);
+  assert.equal(isNoiseFileForDefects('.cursor/rules/adw-workflow.mdc', { prefix: 'FO' }), true);
+  assert.equal(isNoiseFileForDefects('scripts/ticket.mjs', { prefix: 'FO' }), true);
+  assert.equal(isNoiseFileForDefects('scripts/lib/markdown-plan.mjs', { prefix: 'FO' }), true);
+  assert.equal(isNoiseFileForDefects('scripts/ticket.mjs', { prefix: 'ADW' }), false);
+
+  // AC2: codexAudit records agentsMdLines and warns above 60 lines / 6 KB
+  const codexHome = join(base, 'codex-home');
+  mkdirSync(codexHome, { recursive: true });
+  writeFileSync(join(codexHome, 'config.toml'), 'model = "gpt-6.2-sol"\nmodel_reasoning_effort = "medium"\n', 'utf8');
+  writeFileSync(join(codexHome, 'AGENTS.md'), 'rule line\n'.repeat(65), 'utf8');
+  const ticketCli = join(scripts, 'ticket.mjs');
+  const auditEnv = { ...process.env, HOME: base, USERPROFILE: base, CODEX_HOME: codexHome, ADW_GLOBAL: '1' };
+  const auditReport = JSON.parse(execFileSync(process.execPath, [ticketCli, 'audit', '--json'], { env: auditEnv, encoding: 'utf8' }));
+  assert.ok(auditReport.agentsMdLines > 60);
+  assert.ok(auditReport.warnings.includes('Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.'));
+
+  writeFileSync(join(codexHome, 'AGENTS.md'), 'lean rule\n'.repeat(20), 'utf8');
+  const leanReport = JSON.parse(execFileSync(process.execPath, [ticketCli, 'audit', '--json'], { env: auditEnv, encoding: 'utf8' }));
+  assert.equal(leanReport.agentsMdLines, 21);
+  assert.equal(leanReport.warnings.includes('Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.'), false);
+
+  // AC3: collectRepoStats aggregates top reviewBlockReasons with reviewer/model tags stripped
+  const repoDir = join(base, 'StatsBlocks');
+  mkdirSync(join(repoDir, 'docs', 'plans'), { recursive: true });
+  writeFileSync(
+    join(repoDir, 'docs', 'plans', 'PlanA.plan.md'),
+    [
+      '---', 'title: PlanA', 'status: shipped', '---', '# PlanA', '', '## Progress log',
+      '- 2027-01-01 10:00 UTC, Codex (review: block): Missing test coverage. [reviewer: abc-123] (model: gpt-6.3-astra)',
+      '- 2027-01-01 11:00 UTC, Codex (review: block): Missing test coverage. (model: gpt-6.3-astra)',
+      '- 2027-01-01 12:00 UTC, Gemini (review: block): Unbounded receipt size.',
+    ].join('\n'),
+    'utf8',
+  );
+  const { collectRepoStats } = createRepoStats({
+    repoRoot: repoDir,
+    config: { plansDir: 'docs/plans' },
+    worktreePlan: (full, rootDir) => {
+      const raw = readFileSync(full, 'utf8');
+      return { rel: full.slice(rootDir.length + 1).replace(/\\/g, '/'), meta: { status: 'shipped' }, body: raw };
+    },
+    worktreeGit: () => '',
+    readRepoConfig: () => ({ plansDir: 'docs/plans' }),
+    loadLessons: () => [],
+  });
+  const s = collectRepoStats(repoDir, { days: 0 });
+  assert.deepEqual(s.reviewBlockReasons, [
+    { reason: 'Missing test coverage.', count: 2 },
+    { reason: 'Unbounded receipt size.', count: 1 },
+  ]);
+});
