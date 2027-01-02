@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Outcome Attribution And Cycle Time Coverage
 ticket: local://ADW:ADW-Plan-Outcome-Attribution-And-Cycle-Time-Coverage-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Outcome-Attribution-And-Cycle-Time-Coverage-2027-01
 agent: Codex
+branch: feat/outcome-attribution-cycle-coverage
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # Outcome Attribution And Cycle Time Coverage
 
@@ -31,15 +34,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `collectRepoStats()` in `scripts/lib/repo-stats.mjs` builds `firstCommitDateByFile` alongside `commitDateByFile` (zero extra git calls), falls back to `firstCommitDateByFile.get(p.rel)` when `p.meta.startedAt` is missing for completed (`done`/`shipped`/`merged`) plans, and returns `cycleTimeDays.coverage` (`{ measured, totalCompleted, pct }`).
-- [ ] AC2: `collectRepoStats()` tracks `reviews.recentSelfReviews` (counting self-reviews on non-archived plans OR plans whose `endMs || startMs || commitDateByFile.get(p.rel)` is within the `days` cutoff window when `days > 0`, and all self-reviews when `days === 0` only for non-archived plans? No — clearly: count self-reviews where `!isArchived || (cutoffMs > 0 && planDateMs >= cutoffMs)`) alongside `reviews.selfReviews`, and `printRepoStatsReport()` in `scripts/lib/commands/stats.mjs` displays `recentSelfReviews` when `rv.selfReviews > 0` and cycle-time coverage when `ct.sampleSize > 0`.
-- [ ] AC3: Unit tests in `scripts/tests/commands.test.mjs` cover `firstCommitDateByFile` fallback, `cycleTimeDays.coverage`, and `reviews.recentSelfReviews` (old archived self-review excluded, recent/non-archived self-review counted); `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict` all pass; live `stats --fleet --days 28 --compact` shows improved cycle-time coverage.
+- [x] AC1: `collectRepoStats()` in `scripts/lib/repo-stats.mjs` builds `firstCommitDateByFile` alongside `commitDateByFile` (zero extra git calls), falls back to `firstCommitDateByFile.get(p.rel)` when `p.meta.startedAt` is missing for completed (`done`/`shipped`/`merged`) plans, and returns `cycleTimeDays.coverage` (`{ measured, totalCompleted, pct }`). verified: repo-stats.mjs builds firstCommitDateByFile alongside commitDateByFile (zero extra git calls), falls back when startedAt is missing on completed plans, and returns cycleTimeDays.coverage (live ADW: 138/142 = 97.2%; fleet jumped 5/14 -> 9/14)
+- [x] AC2: `collectRepoStats()` tracks `reviews.recentSelfReviews` (counting self-reviews on non-archived plans OR plans whose `endMs || startMs || commitDateByFile.get(p.rel)` is within the `days` cutoff window when `days > 0`, and all self-reviews when `days === 0` only for non-archived plans? No — clearly: count self-reviews where `!isArchived || (cutoffMs > 0 && planDateMs >= cutoffMs)`) alongside `reviews.selfReviews`, and `printRepoStatsReport()` in `scripts/lib/commands/stats.mjs` displays `recentSelfReviews` when `rv.selfReviews > 0` and cycle-time coverage when `ct.sampleSize > 0`. verified: repo-stats.mjs tracks reviews.recentSelfReviews and stats.mjs displays cycle-time coverage and [N recent] self-reviews
+- [x] AC3: Unit tests in `scripts/tests/commands.test.mjs` cover `firstCommitDateByFile` fallback, `cycleTimeDays.coverage`, and `reviews.recentSelfReviews` (old archived self-review excluded, recent/non-archived self-review counted); `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict` all pass; live `stats --fleet --days 28 --compact` shows improved cycle-time coverage. verified: commands.test.mjs and quality-gates-metrics.test.mjs passed 48/48; bundle up to date; eval --strict 26/26; roadmap lint 0 warnings; live stats verified
 
 ## Steps
 
-- [ ] Implement `firstCommitDateByFile` fallback, `cycleTimeDays.coverage`, and `reviews.recentSelfReviews` in `scripts/lib/repo-stats.mjs`. (AC1, AC2)
-- [ ] Surface cycle-time coverage and `recentSelfReviews` in `scripts/lib/commands/stats.mjs`. (AC2)
-- [ ] Add unit tests in `scripts/tests/commands.test.mjs` and verify full checks + live fleet stats. (AC3)
+- [x] Implement `firstCommitDateByFile` fallback, `cycleTimeDays.coverage`, and `reviews.recentSelfReviews` in `scripts/lib/repo-stats.mjs`. (AC1, AC2) verified: All implementation steps completed by gpt-6-luna and verified
+- [x] Surface cycle-time coverage and `recentSelfReviews` in `scripts/lib/commands/stats.mjs`. (AC2) verified: All implementation steps completed by gpt-6-luna and verified
+- [x] Add unit tests in `scripts/tests/commands.test.mjs` and verify full checks + live fleet stats. (AC3) verified: All implementation steps completed by gpt-6-luna and verified
 
 ## Risks
 
