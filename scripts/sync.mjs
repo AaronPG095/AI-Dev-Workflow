@@ -467,6 +467,7 @@ async function sync() {
         '.agents/skills/era-architect',
         '.agents/skills/portfolio-compass',
         '.agents/skills/repo-health',
+        '.agents/skills/system-radar',
         '.claude/skills/dev-workflow',
         '.claude/skills/quick-review',
         '.claude/skills/takeover',
@@ -478,6 +479,7 @@ async function sync() {
         '.claude/skills/era-architect',
         '.claude/skills/portfolio-compass',
         '.claude/skills/repo-health',
+        '.claude/skills/system-radar',
         ...slashSkillDirs,
       ]) {
         const full = join(repo, rel);

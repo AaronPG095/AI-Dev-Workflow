@@ -28,6 +28,7 @@ const WORKFLOW_SKILLS = [
   'era-architect',
   'portfolio-compass',
   'repo-health',
+  'system-radar',
 ];
 const GLOBAL_SKILLS = [...new Set([...WORKFLOW_SKILLS, ...SLASH_COMMANDS.map((s) => s.name)])];
 const home = homedir();

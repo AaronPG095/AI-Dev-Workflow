@@ -55,7 +55,7 @@ test('adw-mcp exposes outputSchema, returns structuredContent, and emits progres
 
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 12, method: 'prompts/list', params: {} })}\n`);
   const promptsRes = await waitForId(12);
-  assert.equal(promptsRes.result.prompts.length, 13);
+  assert.equal(promptsRes.result.prompts.length, 14);
   assert.ok(promptsRes.result.prompts.every((prompt) => prompt.arguments[0].name === 'arguments'));
 
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 13, method: 'prompts/get', params: { name: 'adw-help', arguments: { arguments: '--compact' } } })}\n`);
