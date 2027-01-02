@@ -231,7 +231,7 @@ export function createRepoStats({
       }
 
       const selfMatches = logText.match(/\[self-review:/gi) || [];
-      const planSelfCount = selfMatches.length ? selfMatches.length : (p.meta.reviewSelfReason ? 1 : 0);
+      const planSelfCount = selfMatches.length ? selfMatches.length : (reviewMatches.length === 0 && p.meta.reviewSelfReason ? 1 : 0);
       selfReviews += planSelfCount;
       if (planSelfCount > 0) {
         const planDateMs = endMs || startMs || commitDateByFile.get(p.rel) || 0;
