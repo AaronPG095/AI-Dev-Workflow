@@ -14,6 +14,22 @@ agent: Codex
 branch: feat/m13-1-workflow-outcome-evaluator
 worktree: AI-Dev-Workflow
 startedAt: 2027-01-02
+reviewRole: reviewer
+reviewAdapter: codex-exec
+reviewRevision: 48e2badac276d839561668f4eaaa9177a3601815
+reviewRequestedModel: gpt-6.3-astra
+reviewRequestedReasoning: medium
+reviewObservedModel: null
+reviewObservedReasoning: null
+reviewObservedStatus: unavailable
+reviewObservedSource: codex-exec
+reviewedBy: Codex
+reviewVerdict: warn
+reviewModel: gpt-6.3-astra
+reviewSession: 01a2d669-3bd4-7791-93fc-fcaed8660242
+reviewProvenance: codex-exec
+baseBranch: main
+reviewFingerprint: c00d182e97905470784c0d6842aa14e34b33cff99f4ca7898e159b6ce2c8c976
 ---
 # Milestone 13.1 Workflow Outcome Evaluator
 
@@ -57,3 +73,6 @@ No new repo, daemon, DB, or external npm dependency; no lifting of `HOLD FLEET R
 ## Progress log
 
 <!-- One line per session/review, added with `ticket.mjs log` or `ticket.mjs review` -->
+- 2027-01-02 12:32 UTC, Codex (review: block): AC2 contains incorrect review counts and reviewer totals. Correct the reconciliation before shipping. (model: gpt-6.3-astra)
+- 2027-01-02 12:36 UTC, Codex (review: block): The production fix is correct, but the AC1 regression test never exercises escaped-defect attribution. Correct the fixture titles before shipping. (model: gpt-6.3-astra)
+- 2027-01-02 12:39 UTC, Codex (review: warn): The implementation and regression test are correct. Qualify the incomplete 14-day observation windows in the audit. [reviewer: 01a2d669-3bd4-7791-93fc-fcaed8660242] (model: gpt-6.3-astra)
