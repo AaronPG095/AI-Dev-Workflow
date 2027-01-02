@@ -1114,3 +1114,47 @@ test('Outcome Attribution AC1/AC2: firstCommitDateByFile fallback, cycleTimeDays
   assert.equal(statsOut.reviews.selfReviews, 2);
   assert.equal(statsOut.reviews.recentSelfReviews, 1);
 });
+
+test('Milestone 13.1: metaStartMs stays isolated from firstCommitDateByFile fallback in escaped-defect attribution', async (t) => {
+  const { createRepoStats } = await import('../lib/repo-stats.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'adw-defect-attribution-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const repoDir = join(base, 'StatsRepo');
+  mkdirSync(join(repoDir, 'docs', 'plans'), { recursive: true });
+
+  const anchorMs = Date.now();
+  const day = (offset) => new Date(anchorMs - offset * 86400000).toISOString();
+  const featurePath = 'docs/plans/Feature.plan.md';
+  const bugPath = 'docs/plans/Bug.plan.md';
+  writeFileSync(join(repoDir, featurePath), '---\ntitle: Feature\nstatus: shipped\ntype: feature\n---\n# Feature\n', 'utf8');
+  writeFileSync(join(repoDir, bugPath), '---\ntitle: Bug\nstatus: shipped\ntype: bug\n---\n# Bug\n', 'utf8');
+
+  const gitOutput = [
+    `__COMMIT__bug-end|${day(8)}|finish bug plan`, bugPath, 'src/shared.js',
+    `__COMMIT__bug-start|${day(10)}|start bug plan`, bugPath,
+    `__COMMIT__feature|${day(24)}|finish feature plan`, featurePath, 'src/shared.js',
+  ].join('\n');
+  const { collectRepoStats } = createRepoStats({
+    repoRoot: repoDir,
+    config: { plansDir: 'docs/plans' },
+    worktreePlan: (full, rootDir) => {
+      const raw = readFileSync(full, 'utf8');
+      const rel = full.slice(rootDir.length + 1).replace(/\\/g, '/');
+      return {
+        rel,
+        meta: {
+          title: raw.match(/^title:\s*(.+)$/m)?.[1]?.trim(),
+          status: raw.match(/^status:\s*(.+)$/m)?.[1]?.trim(),
+          type: raw.match(/^type:\s*(.+)$/m)?.[1]?.trim(),
+          completedAt: raw.match(/^completedAt:\s*(.+)$/m)?.[1]?.trim(),
+        },
+        body: raw,
+      };
+    },
+    worktreeGit: (_dir, args) => args[0] === 'log' ? gitOutput : '',
+    readRepoConfig: () => ({ plansDir: 'docs/plans' }),
+    loadLessons: () => [],
+  });
+
+  assert.deepEqual(collectRepoStats(repoDir, { days: 90 }).escapedDefects, []);
+});

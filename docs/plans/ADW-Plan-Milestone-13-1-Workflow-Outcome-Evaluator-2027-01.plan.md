@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Milestone 13.1 Workflow Outcome Evaluator
 ticket: local://ADW:ADW-Plan-Milestone-13-1-Workflow-Outcome-Evaluator-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Milestone-13-1-Workflow-Outcome-Evaluator-2027-01
 agent: Codex
+branch: feat/m13-1-workflow-outcome-evaluator
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # Milestone 13.1 Workflow Outcome Evaluator
 
@@ -29,15 +32,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `scripts/lib/repo-stats.mjs` stores `startMs: metaStartMs` in `enrichedPlans` (keeping inferred `firstCommitDateByFile` strictly isolated to `cycleTimes`) and a unit test in `scripts/tests/commands.test.mjs` verifies a bug plan within 14d of `endMs` is NOT shifted by the fallback `firstCommitDateByFile`.
-- [ ] AC2: `docs/audits/outcome-reconciliation-2027-01.md` reconciles 10 real completed ADW plans (`startedAt`, `completedAt`/git fallback, review attempts, verdict, reviewer, escaped defects, live Antigravity tokens marked `UNKNOWN`).
-- [ ] AC3: `docs/ROADMAP.md` promotes `13.1.0` cleanly to `## Recently Shipped`; `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict` all pass.
+- [x] AC1: `scripts/lib/repo-stats.mjs` stores `startMs: metaStartMs` in `enrichedPlans` (keeping inferred `firstCommitDateByFile` strictly isolated to `cycleTimes`) and a unit test in `scripts/tests/commands.test.mjs` verifies a bug plan within 14d of `endMs` is NOT shifted by the fallback `firstCommitDateByFile`. verified: repo-stats.mjs line 296 stores startMs: metaStartMs; regression test in commands.test.mjs passed (49/49)
+- [x] AC2: `docs/audits/outcome-reconciliation-2027-01.md` reconciles 10 real completed ADW plans (`startedAt`, `completedAt`/git fallback, review attempts, verdict, reviewer, escaped defects, live Antigravity tokens marked `UNKNOWN`). verified: docs/audits/outcome-reconciliation-2027-01.md reconciles 10 real completed ADW plans with Antigravity tokens marked UNKNOWN
+- [x] AC3: `docs/ROADMAP.md` promotes `13.1.0` cleanly to `## Recently Shipped`; `commands.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict` all pass. verified: ROADMAP.md promotes 13.1.0 to Recently Shipped; 49/49 tests, bundle up to date, eval --strict 26/26, roadmap lint 137 lines 0 warnings
 
 ## Steps
 
-- [ ] Isolate `metaStartMs` in `enrichedPlans` in `scripts/lib/repo-stats.mjs` and add regression test in `scripts/tests/commands.test.mjs`. (AC1)
-- [ ] Write `docs/audits/outcome-reconciliation-2027-01.md` reconciling 10 real completed ADW plans. (AC2)
-- [ ] Promote `13.1.0` to `## Recently Shipped` in `docs/ROADMAP.md` and run verification suite. (AC3)
+- [x] Isolate `metaStartMs` in `enrichedPlans` in `scripts/lib/repo-stats.mjs` and add regression test in `scripts/tests/commands.test.mjs`. (AC1) verified: All M13.1 steps completed and verified
+- [x] Write `docs/audits/outcome-reconciliation-2027-01.md` reconciling 10 real completed ADW plans. (AC2) verified: All M13.1 steps completed and verified
+- [x] Promote `13.1.0` to `## Recently Shipped` in `docs/ROADMAP.md` and run verification suite. (AC3) verified: All M13.1 steps completed and verified
 
 ## Risks
 
