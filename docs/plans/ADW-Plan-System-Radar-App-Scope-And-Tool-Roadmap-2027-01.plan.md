@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: System Radar App Scope And Tool Roadmap
 ticket: local://ADW:ADW-Plan-System-Radar-App-Scope-And-Tool-Roadmap-2027-01
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 23a5a165-de75-40ee-a745-5f4be6688300
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 3b5cac8c39fa1ec5ef6dde233043fa87c7a2ef01ea68272b5436dab0da2cd33f
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/216
 ---
 # System Radar App Scope And Tool Roadmap
 
