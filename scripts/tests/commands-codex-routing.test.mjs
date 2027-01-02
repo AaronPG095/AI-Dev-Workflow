@@ -814,6 +814,7 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     duplicateSkills: ['skill-0'],
     removedDuplicateSkills: [],
     agentsMdBytes: Buffer.byteLength(agents),
+    agentsMdLines: 2,
     warnings: [
       'Turn-1 bloat: more than 8 enabled plugins.',
       'Turn-1 bloat: more than 30 global skills.',

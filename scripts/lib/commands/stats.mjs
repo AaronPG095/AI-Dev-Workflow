@@ -126,6 +126,10 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
   } else {
     console.log('Escaped defects: 0 detected');
   }
+  if (Array.isArray(s.reviewBlockReasons) && s.reviewBlockReasons.length) {
+    const top = s.reviewBlockReasons.slice(0, 3).map((b) => `${b.count}x ${b.reason}`).join(' | ');
+    console.log(`Top blocks:      ${top}`);
+  }
   if (s.waste) {
     const w = s.waste;
     console.log(

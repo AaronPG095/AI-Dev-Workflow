@@ -232,11 +232,18 @@ export async function codexAudit(ctx) {
       }
       report.globalSkillCount = countCodexSkills(codexSkills) + countCodexSkills(agentSkills);
     }
-    report.agentsMdBytes = statSync(join(codexHome, 'AGENTS.md'), { throwIfNoEntry: false })?.size ?? 0;
+    const agentsMdPath = join(codexHome, 'AGENTS.md');
+    report.agentsMdBytes = statSync(agentsMdPath, { throwIfNoEntry: false })?.size ?? 0;
+    report.agentsMdLines = existsSync(agentsMdPath)
+      ? readFileSync(agentsMdPath, 'utf8').split(/\r?\n/).length
+      : 0;
     report.warnings = [];
     for (const group of unsupported) report.warnings.push('Audit could not read some ' + group + ' settings in config.toml.');
     if (report.enabledPluginCount > 8) report.warnings.push('Turn-1 bloat: more than 8 enabled plugins.');
     if (report.globalSkillCount > 30) report.warnings.push('Turn-1 bloat: more than 30 global skills.');
+    if (report.agentsMdLines > 60 || report.agentsMdBytes > 6144) {
+      report.warnings.push('Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.');
+    }
   
     if (opts.apply) {
       const { mode } = statSync(sourcePath);

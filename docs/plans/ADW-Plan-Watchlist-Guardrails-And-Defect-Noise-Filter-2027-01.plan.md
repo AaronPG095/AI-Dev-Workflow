@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Watchlist Guardrails And Defect Noise Filter
 ticket: local://ADW:ADW-Plan-Watchlist-Guardrails-And-Defect-Noise-Filter-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-Watchlist-Guardrails-And-Defect-Noise-Filter-2027-01
 agent: Gemini
+branch: feat/watchlist-guardrails-and-defect-filter
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # Watchlist Guardrails And Defect Noise Filter
 
@@ -32,17 +35,17 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `isNoiseFileForDefects()` in `scripts/lib/stats-lessons.mjs` treats ADW workflow/config metadata (`.cursor/rules/adw-workflow.mdc`, `.github/workflows/plan-check.yml`, `.github/workflows/ticket-done.yml`, `scripts/ticket.config.json`, `scripts/workflow-manifest.json`) as noise everywhere, and treats vendored ADW runtime scripts (`scripts/adw.mjs`, `scripts/ticket.mjs`, `scripts/sync.mjs`, `scripts/hooks/adw-hook.mjs`, and vendored `scripts/lib/{invariants-lint,markdown-plan,stats-lessons,symbols-map}.mjs`) as noise when `cfg.prefix && cfg.prefix !== 'ADW'` (preserving `ADW` self-defect detection).
-- [ ] AC2: `scripts/lib/commands/codex-audit.mjs` records `agentsMdLines` alongside `agentsMdBytes` and emits `'Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.'` when `agentsMdLines > 60 || agentsMdBytes > 6144`.
-- [ ] AC3: `collectRepoStats()` in `scripts/lib/repo-stats.mjs` returns `reviewBlockReasons` (top 5 `{ reason, count }` sorted descending, stripping trailing `[reviewer: ...]` and `(model: ...)` metadata, truncated to 120 chars), and `printRepoStatsReport()` in `scripts/lib/commands/stats.mjs` prints top 3 as `Top blocks:      <count>x <reason> | ...` when non-empty.
-- [ ] AC4: Unit tests in `scripts/tests/commands.test.mjs` cover AC1–AC3; `commands.test.mjs`, `commands-codex-routing.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, and `eval --strict` pass; live `FluentOverlay` `stats` drops escaped defects from `14` → `0` while `AI-Dev-Workflow` preserves its real `4` escaped defects and prints `Top blocks:`.
+- [x] AC1: `isNoiseFileForDefects()` in `scripts/lib/stats-lessons.mjs` treats ADW workflow/config metadata (`.cursor/rules/adw-workflow.mdc`, `.github/workflows/plan-check.yml`, `.github/workflows/ticket-done.yml`, `scripts/ticket.config.json`, `scripts/workflow-manifest.json`) as noise everywhere, and treats vendored ADW runtime scripts (`scripts/adw.mjs`, `scripts/ticket.mjs`, `scripts/sync.mjs`, `scripts/hooks/adw-hook.mjs`, and vendored `scripts/lib/{invariants-lint,markdown-plan,stats-lessons,symbols-map}.mjs`) as noise when `cfg.prefix && cfg.prefix !== 'ADW'` (preserving `ADW` self-defect detection). verified: stats-lessons.mjs excludes ADW metadata everywhere and vendored ADW runtime scripts when prefix !== ADW; FluentOverlay escapedDefects dropped 14 -> 0 while ADW kept 4
+- [x] AC2: `scripts/lib/commands/codex-audit.mjs` records `agentsMdLines` alongside `agentsMdBytes` and emits `'Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.'` when `agentsMdLines > 60 || agentsMdBytes > 6144`. verified: codex-audit.mjs records agentsMdLines and warns above 60 lines / 6 KB; commands-codex-routing.test.mjs updated and passing
+- [x] AC3: `collectRepoStats()` in `scripts/lib/repo-stats.mjs` returns `reviewBlockReasons` (top 5 `{ reason, count }` sorted descending, stripping trailing `[reviewer: ...]` and `(model: ...)` metadata, truncated to 120 chars), and `printRepoStatsReport()` in `scripts/lib/commands/stats.mjs` prints top 3 as `Top blocks:      <count>x <reason> | ...` when non-empty. verified: repo-stats.mjs returns top 5 reviewBlockReasons stripped of reviewer/model tags and stats.mjs prints Top blocks: line
+- [x] AC4: Unit tests in `scripts/tests/commands.test.mjs` cover AC1–AC3; `commands.test.mjs`, `commands-codex-routing.test.mjs`, `quality-gates-metrics.test.mjs`, `sync.mjs . --check --bundle-only`, and `eval --strict` pass; live `FluentOverlay` `stats` drops escaped defects from `14` → `0` while `AI-Dev-Workflow` preserves its real `4` escaped defects and prints `Top blocks:`. verified: 83/83 targeted tests passed, bundle up to date, eval --strict 26/26, roadmap lint 0 warnings, live ADW and FluentOverlay stats verified
 
 ## Steps
 
-- [ ] Update `isNoiseFileForDefects()` in `scripts/lib/stats-lessons.mjs`. (AC1)
-- [ ] Add `agentsMdLines` and bloat warning in `scripts/lib/commands/codex-audit.mjs`. (AC2)
-- [ ] Parse and surface `reviewBlockReasons` in `scripts/lib/repo-stats.mjs` and `scripts/lib/commands/stats.mjs`. (AC3)
-- [ ] Add unit tests in `scripts/tests/commands.test.mjs` and run full verification + live `FluentOverlay` / `ADW` stats checks. (AC4)
+- [x] Update `isNoiseFileForDefects()` in `scripts/lib/stats-lessons.mjs`. (AC1) verified: All implementation steps and verification checks passed
+- [x] Add `agentsMdLines` and bloat warning in `scripts/lib/commands/codex-audit.mjs`. (AC2) verified: All implementation steps and verification checks passed
+- [x] Parse and surface `reviewBlockReasons` in `scripts/lib/repo-stats.mjs` and `scripts/lib/commands/stats.mjs`. (AC3) verified: All implementation steps and verification checks passed
+- [x] Add unit tests in `scripts/tests/commands.test.mjs` and run full verification + live `FluentOverlay` / `ADW` stats checks. (AC4) verified: All implementation steps and verification checks passed
 
 ## Risks
 

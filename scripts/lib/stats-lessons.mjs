@@ -67,6 +67,25 @@ export function parseIsoDayOrMs(value) {
   return Number.isNaN(ms) ? null : ms;
 }
 
+const ADW_WORKFLOW_METADATA_FILES = new Set([
+  '.cursor/rules/adw-workflow.mdc',
+  '.github/workflows/plan-check.yml',
+  '.github/workflows/ticket-done.yml',
+  'scripts/ticket.config.json',
+  'scripts/workflow-manifest.json',
+]);
+
+const ADW_VENDORED_RUNTIME_FILES = new Set([
+  'scripts/adw.mjs',
+  'scripts/ticket.mjs',
+  'scripts/sync.mjs',
+  'scripts/hooks/adw-hook.mjs',
+  'scripts/lib/invariants-lint.mjs',
+  'scripts/lib/markdown-plan.mjs',
+  'scripts/lib/stats-lessons.mjs',
+  'scripts/lib/symbols-map.mjs',
+]);
+
 export function isNoiseFileForDefects(filePath, cfg = {}) {
   const normPath = String(filePath || '').replace(/\\/g, '/');
   const base = basename(normPath);
@@ -74,6 +93,8 @@ export function isNoiseFileForDefects(filePath, cfg = {}) {
     ['README.md', 'CHANGELOG.md', 'AGENTS.md', 'CLAUDE.md'].includes(base) ||
     normPath.endsWith('.md') ||
     normPath.endsWith('.resw') ||
+    ADW_WORKFLOW_METADATA_FILES.has(normPath) ||
+    (cfg?.prefix && cfg.prefix !== 'ADW' && ADW_VENDORED_RUNTIME_FILES.has(normPath)) ||
     isTestFile(normPath, cfg)
   ) {
     return true;

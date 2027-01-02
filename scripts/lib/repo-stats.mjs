@@ -149,6 +149,7 @@ export function createRepoStats({
     let reviewsWarn = 0;
     let reviewsBlock = 0;
     let selfReviews = 0;
+    const blockReasonCounts = new Map();
     let totalItems = 0;
     let checkedItems = 0;
     let deferredItems = 0;
@@ -182,6 +183,19 @@ export function createRepoStats({
       }
 
       const logText = section(p.body, 'Progress log') || '';
+      for (const line of logText.split(/\r?\n/)) {
+        if (!/\(review:\s*block\b/i.test(line)) continue;
+        const idx = line.indexOf('):');
+        if (idx < 0) continue;
+        const reason = line
+          .slice(idx + 2)
+          .replace(/\[reviewer:[^\]]*\]/gi, '')
+          .replace(/\(model:[^)]*\)/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 120);
+        if (reason) blockReasonCounts.set(reason, (blockReasonCounts.get(reason) || 0) + 1);
+      }
       const reviewMatches = [
         ...logText.matchAll(/\(review:\s*(pass|warn|block)[^)]*\)/gi),
       ];
@@ -399,6 +413,10 @@ export function createRepoStats({
         circuitBreakers,
       },
       lessonsCount: loadLessons(dir).length,
+      reviewBlockReasons: Array.from(blockReasonCounts.entries())
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, 5)
+        .map(([reason, count]) => ({ reason, count })),
       escapedDefects,
     };
   }
