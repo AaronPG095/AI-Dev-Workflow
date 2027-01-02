@@ -1126,8 +1126,8 @@ test('Milestone 13.1: metaStartMs stays isolated from firstCommitDateByFile fall
   const day = (offset) => new Date(anchorMs - offset * 86400000).toISOString();
   const featurePath = 'docs/plans/Feature.plan.md';
   const bugPath = 'docs/plans/Bug.plan.md';
-  writeFileSync(join(repoDir, featurePath), '---\ntitle: Feature\nstatus: shipped\ntype: feature\n---\n# Feature\n', 'utf8');
-  writeFileSync(join(repoDir, bugPath), '---\ntitle: Bug\nstatus: shipped\ntype: bug\n---\n# Bug\n', 'utf8');
+  writeFileSync(join(repoDir, featurePath), '---\ntitle: Plan - Feature: Example\nstatus: shipped\ntype: feature\n---\n# Feature\n', 'utf8');
+  writeFileSync(join(repoDir, bugPath), '---\ntitle: Plan - Bug: Example\nstatus: shipped\ntype: bug\n---\n# Bug\n', 'utf8');
 
   const gitOutput = [
     `__COMMIT__bug-end|${day(8)}|finish bug plan`, bugPath, 'src/shared.js',
