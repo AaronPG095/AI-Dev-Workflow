@@ -44,15 +44,16 @@ Allocate effort **60% measured constraints · 25% alternative architectures · 1
 
 Every recommendation maps to **one owning repo** and one action (`adopt` / `pilot` / `adapt` / `refactor` / `delete` / `watch` / `reject`).
 
-To prevent sprawl *without losing valuable insights*, cap output into three buckets:
+To prevent sprawl *without losing valuable insights*, cap output into four buckets:
 - **Active Top Recommendations (≤ 3, max 1 pilot):** Highest expected net value now.
 - **Watchlist / Deferred Pool (≤ 5):** Promising ideas that missed the top-3 cut, each with owner, evidence level (`E0`–`E4`), reason deferred, and exact **re-entry trigger**.
 - **Rejected Log (compact table):** Weak/hyped/vetoed candidates with 1-line rationale so future runs do not re-research them.
+- **Ecosystem Gap & Candidate New Tools (1–2 max):** Evaluate 1–2 candidate new tools that could fill a real cross-system gap across ADW, ContextPlane, Router, TokenHUD, MCP-Audit, and client surfaces. Every candidate MUST compete against extending an existing repo and building nothing, state its owning boundary, and carry an explicit verdict (`pilot-new` / `extend-existing` / `defer`).
 
 If `--codex` is passed, run a read-only adversarial critique using the prompt in [REFERENCE.md](REFERENCE.md) before finalizing the card.
 
 ## 5. Visual Decision Card
-Show the Dual Gate status, Strategic Challenge summary, Top ≤3 recommendations, Watchlist/Deferred Pool, and Rejected Log, then present:
+Show the Dual Gate status, Strategic Challenge summary, Top ≤3 recommendations, Watchlist/Deferred Pool, Rejected Log, and Ecosystem Gap & Candidate New Tools (1–2 max), then present:
 
 | # | Action | Consequence |
 | --- | --- | --- |
