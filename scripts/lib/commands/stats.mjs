@@ -94,8 +94,11 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
     );
   }
   const ct = s.cycleTimeDays;
+  const cycleCoverage = ct.sampleSize > 0 && ct.coverage?.totalCompleted > 0
+    ? `, coverage ${ct.coverage.measured}/${ct.coverage.totalCompleted} (${ct.coverage.pct}%)`
+    : '';
   console.log(
-    `Cycle time:      ${ct.sampleSize ? `median ${ct.median}d, p90 ${ct.p90}d (n=${ct.sampleSize})` : 'n/a'}`,
+    `Cycle time:      ${ct.sampleSize ? `median ${ct.median}d, p90 ${ct.p90}d (n=${ct.sampleSize})${cycleCoverage}` : 'n/a'}`,
   );
   const rv = s.reviews;
   if (s.telemetry) {
@@ -105,7 +108,7 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
     );
   }
   console.log(
-    `Reviews:         ${rv.total} total (pass ${rv.passRate}%, warn ${rv.warnRate}%, block ${rv.blockRate}%, self-review ${rv.selfReviewRate}%)`,
+    `Reviews:         ${rv.total} total (pass ${rv.passRate}%, warn ${rv.warnRate}%, block ${rv.blockRate}%, self-review ${rv.selfReviewRate}%${rv.selfReviews > 0 && typeof rv.recentSelfReviews === 'number' ? ` [${rv.recentSelfReviews} recent]` : ''})`,
   );
   const cb = s.checkboxes;
   console.log(

@@ -20,6 +20,7 @@
 - **Goal:** Exercise `scripts/lib/codex-driver.mjs` across all 8 matched scenarios from `ADW-Era-12-Orchestration-Pilot-2026-12.md` with zero new CLI surface area and record deterministic harness metrics vs. pending live account telemetry.
 - **Depends on:** 12.3.0
 - **Done when:** `scripts/tests/era12-pilot.test.mjs` passes all 8 scenarios (receipts `<= 2,048B`, 100% gate compliance), is registered in `scripts/workflow-manifest.json`, and the pilot report records the measured outcomes.
+- [x] Outcome Attribution And Cycle Time Coverage — `docs/plans/ADW-Plan-Outcome-Attribution-And-Cycle-Time-Coverage-2027-01.plan.md`
 - [x] System Radar Ecosystem Gap Tool Evaluation — `docs/plans/ADW-Plan-System-Radar-Ecosystem-Gap-Tool-Evaluation-2027-01.plan.md`
 - [x] Watchlist Guardrails And Defect Noise Filter — `docs/plans/ADW-Plan-Watchlist-Guardrails-And-Defect-Noise-Filter-2027-01.plan.md`
 - [x] Fleet Registration Guardrails And Stale Plan Accuracy — `docs/plans/ADW-Plan-Fleet-Registration-Guardrails-And-Stale-Plan-Accuracy-2027-01.plan.md`

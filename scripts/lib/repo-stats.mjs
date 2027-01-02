@@ -122,10 +122,15 @@ export function createRepoStats({
     const cutoffMs = days > 0 ? nowMs - days * 86400000 : 0;
 
     const commitDateByFile = new Map();
+    const firstCommitDateByFile = new Map();
     for (const c of commits) {
       for (const f of c.files) {
         const prev = commitDateByFile.get(f);
         if (!prev || c.dateMs > prev) commitDateByFile.set(f, c.dateMs);
+        if (c.dateMs) {
+          const firstPrev = firstCommitDateByFile.get(f);
+          if (!firstPrev || c.dateMs < firstPrev) firstCommitDateByFile.set(f, c.dateMs);
+        }
       }
     }
 
@@ -143,12 +148,14 @@ export function createRepoStats({
     const byType = {};
     const byVersion = {};
     const cycleTimes = [];
+    let totalCompleted = 0;
     let activeInProgressPlans = 0;
     let reviewsTotal = 0;
     let reviewsPass = 0;
     let reviewsWarn = 0;
     let reviewsBlock = 0;
     let selfReviews = 0;
+    let recentSelfReviews = 0;
     const blockReasonCounts = new Map();
     let totalItems = 0;
     let checkedItems = 0;
@@ -172,14 +179,22 @@ export function createRepoStats({
         byVersion[pVersion] = (byVersion[pVersion] || 0) + 1;
       }
 
-      const startMs = parseIsoDayOrMs(p.meta.startedAt);
-      const endMs =
-        parseIsoDayOrMs(p.meta.completedAt) ||
-        (st === 'done' || st === 'shipped' || st === 'merged'
-          ? commitDateByFile.get(p.rel) || null
-          : null);
-      if (startMs && endMs && endMs >= startMs) {
-        cycleTimes.push(Number(((endMs - startMs) / 86400000).toFixed(2)));
+      const isCompleted = st === 'done' || st === 'shipped' || st === 'merged';
+      if (isCompleted) totalCompleted += 1;
+      const metaStartMs = parseIsoDayOrMs(p.meta.startedAt);
+      const startMs = metaStartMs ||
+        (isCompleted ? firstCommitDateByFile.get(p.rel) || null : null);
+      const metaEndMs = parseIsoDayOrMs(p.meta.completedAt);
+      const endMs = metaEndMs ||
+        (isCompleted ? commitDateByFile.get(p.rel) || null : null);
+      const isDateOnlyCompletedAt = /^\d{4}-\d{2}-\d{2}$/.test(String(p.meta.completedAt || '').trim());
+      if (isCompleted && startMs && endMs) {
+        if (endMs >= startMs) {
+          cycleTimes.push(Number(((endMs - startMs) / 86400000).toFixed(2)));
+        } else if (!metaStartMs && metaEndMs && isDateOnlyCompletedAt) {
+          const sameUtcDay = new Date(startMs).toISOString().slice(0, 10) === new Date(endMs).toISOString().slice(0, 10);
+          if (sameUtcDay) cycleTimes.push(0);
+        }
       }
 
       const logText = section(p.body, 'Progress log') || '';
@@ -216,10 +231,13 @@ export function createRepoStats({
       }
 
       const selfMatches = logText.match(/\[self-review:/gi) || [];
-      if (selfMatches.length) {
-        selfReviews += selfMatches.length;
-      } else if (p.meta.reviewSelfReason) {
-        selfReviews += 1;
+      const planSelfCount = selfMatches.length ? selfMatches.length : (p.meta.reviewSelfReason ? 1 : 0);
+      selfReviews += planSelfCount;
+      if (planSelfCount > 0) {
+        const planDateMs = endMs || startMs || commitDateByFile.get(p.rel) || 0;
+        if (!isArchived || (cutoffMs > 0 && planDateMs >= cutoffMs)) {
+          recentSelfReviews += planSelfCount;
+        }
       }
 
       const { items } = findCheckboxes(p.body);
@@ -390,6 +408,11 @@ export function createRepoStats({
         median: percentile(cycleTimes, 0.5),
         p90: percentile(cycleTimes, 0.9),
         samples: cycleTimes,
+        coverage: {
+          measured: cycleTimes.length,
+          totalCompleted,
+          pct: totalCompleted ? round1((cycleTimes.length / totalCompleted) * 100) : 0,
+        },
       },
       reviews: {
         total: reviewsTotal,
@@ -397,6 +420,7 @@ export function createRepoStats({
         warn: reviewsWarn,
         block: reviewsBlock,
         selfReviews,
+        recentSelfReviews,
         passRate: reviewsTotal ? round1((reviewsPass / reviewsTotal) * 100) : 0,
         warnRate: reviewsTotal ? round1((reviewsWarn / reviewsTotal) * 100) : 0,
         blockRate: reviewsTotal ? round1((reviewsBlock / reviewsTotal) * 100) : 0,

@@ -1052,3 +1052,65 @@ test('Watchlist AC1/AC2/AC3: defect noise filter, AGENTS.md bloat guardrail, and
     { reason: 'Unbounded receipt size.', count: 1 },
   ]);
 });
+
+test('Outcome Attribution AC1/AC2: firstCommitDateByFile fallback, cycleTimeDays.coverage, and recentSelfReviews', async (t) => {
+  const { createRepoStats } = await import('../lib/repo-stats.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'adw-outcome-attribution-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const repoDir = join(base, 'StatsRepo');
+  mkdirSync(join(repoDir, 'docs', 'plans', 'archive', '2026-01'), { recursive: true });
+
+  const oldDate = new Date(Date.now() - 120 * 86400000).toISOString().slice(0, 10);
+  const sameDay = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  const plans = [
+    ['PlanWithGitDates.plan.md', 'shipped', '# Plan with git dates\n', ''],
+    ['PlanWithoutGitDates.plan.md', 'merged', '# Plan without git dates\n', ''],
+    ['SameDayFallback.plan.md', 'shipped', '# Same-day fallback\n', `completedAt: ${sameDay}\n`],
+    ['IncompleteWithDates.plan.md', 'in-progress', '# Incomplete with dates\n', `startedAt: ${sameDay}\ncompletedAt: ${sameDay}\n`],
+    ['archive/2026-01/OldReview.plan.md', 'draft', `# Old review\n\n## Progress log\n- ${oldDate} Codex [self-review: legacy]\n`, `completedAt: ${oldDate}\n`],
+    ['RecentReview.plan.md', 'draft', '# Recent review\n\n## Progress log\n- Codex [self-review: test]\n', ''],
+  ];
+  for (const [rel, status, body, extraMeta] of plans) {
+    const full = join(repoDir, 'docs', 'plans', rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, `---\ntitle: ${rel}\nstatus: ${status}\n${extraMeta}---\n${body}`, 'utf8');
+  }
+
+  const recentCommit = new Date(Date.now() - 2 * 86400000).toISOString();
+  const firstCommit = new Date(Date.now() - 4 * 86400000).toISOString();
+  const sameDayCommit = `${sameDay}T14:30:00.000Z`;
+  const gitOutput = [
+    `__COMMIT__newer|${recentCommit}|finish plan`,
+    'docs/plans/PlanWithGitDates.plan.md',
+    `__COMMIT__older|${firstCommit}|start plan`,
+    'docs/plans/PlanWithGitDates.plan.md',
+    `__COMMIT__sameday|${sameDayCommit}|same day start`,
+    'docs/plans/SameDayFallback.plan.md',
+  ].join('\n');
+  const { collectRepoStats } = createRepoStats({
+    repoRoot: repoDir,
+    config: { plansDir: 'docs/plans' },
+    worktreePlan: (full, rootDir) => {
+      const raw = readFileSync(full, 'utf8');
+      const rel = full.slice(rootDir.length + 1).replace(/\\/g, '/');
+      return {
+        rel,
+        meta: {
+          status: raw.match(/^status:\s*(.+)$/m)?.[1]?.trim() || 'draft',
+          startedAt: raw.match(/^startedAt:\s*(.+)$/m)?.[1]?.trim(),
+          completedAt: raw.match(/^completedAt:\s*(.+)$/m)?.[1]?.trim(),
+        },
+        body: raw,
+      };
+    },
+    worktreeGit: (_dir, args) => args[0] === 'log' ? gitOutput : '',
+    readRepoConfig: () => ({ plansDir: 'docs/plans' }),
+    loadLessons: () => [],
+  });
+
+  const statsOut = collectRepoStats(repoDir, { days: 90 });
+  assert.deepEqual(statsOut.cycleTimeDays.samples, [0, 2]);
+  assert.deepEqual(statsOut.cycleTimeDays.coverage, { measured: 2, totalCompleted: 3, pct: 66.7 });
+  assert.equal(statsOut.reviews.selfReviews, 2);
+  assert.equal(statsOut.reviews.recentSelfReviews, 1);
+});
