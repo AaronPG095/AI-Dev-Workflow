@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Fleet Registration Guardrails And Stale Plan Accuracy
 ticket: local://ADW:ADW-Plan-Fleet-Registration-Guardrails-And-Stale-Plan-Accuracy-2027-01
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 4ad6a085-47e8-4605-9a12-899c56c86b93
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: ca70a00930132b8c3ee9b7fafb1c140b9810218f5892d051595251e735745f6e
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/212
 ---
 # Fleet Registration Guardrails And Stale Plan Accuracy
 
