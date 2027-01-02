@@ -173,6 +173,27 @@ function directSkillDirectories(root) {
   }
 }
 
+function measureSkillMdBytes(root) {
+  const visited = new Set();
+  function measure(dir) {
+    try {
+      if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return 0;
+      const realDir = realpathSync(dir);
+      if (visited.has(realDir)) return 0;
+      visited.add(realDir);
+      const skillStat = statSync(join(dir, 'SKILL.md'), { throwIfNoEntry: false });
+      if (skillStat?.isFile()) return skillStat.size;
+      return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => (entry.isDirectory() || entry.isSymbolicLink())
+          && (!entry.name.startsWith('.') || entry.name === '.system'))
+        .reduce((total, entry) => total + measure(join(dir, entry.name)), 0);
+    } catch {
+      return 0;
+    }
+  }
+  return measure(root);
+}
+
 function codexDuplicateSkills(codexSkills, agentSkills) {
   const codexNames = directSkillDirectories(codexSkills);
   const agentNames = directSkillDirectories(agentSkills);
@@ -232,15 +253,26 @@ export async function codexAudit(ctx) {
       }
       report.globalSkillCount = countCodexSkills(codexSkills) + countCodexSkills(agentSkills);
     }
+    const globalSkillMdBytes = measureSkillMdBytes(codexSkills) + measureSkillMdBytes(agentSkills);
     const agentsMdPath = join(codexHome, 'AGENTS.md');
     report.agentsMdBytes = statSync(agentsMdPath, { throwIfNoEntry: false })?.size ?? 0;
     report.agentsMdLines = existsSync(agentsMdPath)
       ? readFileSync(agentsMdPath, 'utf8').split(/\r?\n/).length
       : 0;
+    report.contextDiagnostic = {
+      estimatedConfigBytes: {
+        agentsMdBytes: report.agentsMdBytes,
+        globalSkillMdBytes,
+        totalEstimatedBytes: report.agentsMdBytes + globalSkillMdBytes,
+      },
+      mcpServerCount: report.mcpServerCount,
+      observedInjectedTokens: 'UNKNOWN',
+      basis: 'config-estimate-only',
+    };
     report.warnings = [];
     for (const group of unsupported) report.warnings.push('Audit could not read some ' + group + ' settings in config.toml.');
     if (report.enabledPluginCount > 8) report.warnings.push('Turn-1 bloat: more than 8 enabled plugins.');
-    if (report.globalSkillCount > 30) report.warnings.push('Turn-1 bloat: more than 30 global skills.');
+    if (report.globalSkillCount > 30) report.warnings.push('Diagnostic: more than 30 global skills (config count only; observed injected tokens UNKNOWN).');
     if (report.agentsMdLines > 60 || report.agentsMdBytes > 6144) {
       report.warnings.push('Turn-1 bloat: global AGENTS.md exceeds 60 lines / 6 KB.');
     }
@@ -277,6 +309,7 @@ export async function codexAudit(ctx) {
     console.log('Disabled plugins: ' + report.disabledPluginCount);
     console.log('MCP servers (' + report.mcpServerCount + '): ' + (report.mcpServers.join(', ') || '(none)'));
     console.log('Global skills: ' + report.globalSkillCount);
+    console.log('Config estimate: ' + report.contextDiagnostic.estimatedConfigBytes.totalEstimatedBytes + ' bytes (observed injected tokens: UNKNOWN)');
     console.log('Duplicate skills: ' + (report.duplicateSkills.join(', ') || '(none)'));
     if (opts.dedupeSkills) console.log('Removed duplicate skills: ' + (report.removedDuplicateSkills.join(', ') || '(none)'));
     console.log('AGENTS.md bytes: ' + report.agentsMdBytes);
