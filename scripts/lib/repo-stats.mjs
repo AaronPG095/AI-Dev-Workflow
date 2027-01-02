@@ -181,12 +181,20 @@ export function createRepoStats({
 
       const isCompleted = st === 'done' || st === 'shipped' || st === 'merged';
       if (isCompleted) totalCompleted += 1;
-      const startMs = parseIsoDayOrMs(p.meta.startedAt) ||
+      const metaStartMs = parseIsoDayOrMs(p.meta.startedAt);
+      const startMs = metaStartMs ||
         (isCompleted ? firstCommitDateByFile.get(p.rel) || null : null);
-      const endMs = parseIsoDayOrMs(p.meta.completedAt) ||
+      const metaEndMs = parseIsoDayOrMs(p.meta.completedAt);
+      const endMs = metaEndMs ||
         (isCompleted ? commitDateByFile.get(p.rel) || null : null);
-      if (startMs && endMs && endMs >= startMs) {
-        cycleTimes.push(Number(((endMs - startMs) / 86400000).toFixed(2)));
+      const isDateOnlyCompletedAt = /^\d{4}-\d{2}-\d{2}$/.test(String(p.meta.completedAt || '').trim());
+      if (isCompleted && startMs && endMs) {
+        if (endMs >= startMs) {
+          cycleTimes.push(Number(((endMs - startMs) / 86400000).toFixed(2)));
+        } else if (!metaStartMs && metaEndMs && isDateOnlyCompletedAt) {
+          const sameUtcDay = new Date(startMs).toISOString().slice(0, 10) === new Date(endMs).toISOString().slice(0, 10);
+          if (sameUtcDay) cycleTimes.push(0);
+        }
       }
 
       const logText = section(p.body, 'Progress log') || '';
