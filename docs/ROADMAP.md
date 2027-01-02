@@ -2,27 +2,19 @@
 
 ## Current Status
 
-- **Latest shipped:** 13.2.0 (MCP Failure Replay Harness in `MCP-Audit`).
-- **Active milestone:** 13.3.0 (Telemetry Correctness & Unified Ledger Diagnosis).
+- **Latest shipped:** 13.3.0 (Telemetry Correctness & Unified Ledger Diagnosis).
+- **Active milestone:** 13.4.0 (Review Integrity & Escaped-Defect Reconciliation).
 
 ## Active Milestone
 
-### 13.3.0 — Telemetry Correctness & Unified Ledger Diagnosis *(System Radar, `2027-01-02`)*
-- **Status:** In Progress
-- **Goal:** Fix fleet `tokens/PR=0` zero-coercion semantics so missing token telemetry renders as `UNKNOWN` (never `0`), and diagnose why `.adw/events.jsonl` has `0` events across `adw`, `context-plane`, and `router` before adding any new telemetry consumer.
-- **Depends on:** 13.2.0
-- **Done when:** Missing `tokens/PR` renders as `UNKNOWN` in `stats --fleet` with regression tests, and a diagnostic command/note proves either a working end-to-end traced ledger event or documents the exact gap (emission vs. path discovery vs. ingestion).
-- [x] Milestone 13.3 Telemetry Correctness And Ledger Diagnosis — `docs/plans/ADW-Plan-Milestone-13-3-Telemetry-Correctness-And-Ledger-Diagnosis-2027-01.plan.md`
-
-## Upcoming Milestones
-
 ### 13.4.0 — Review Integrity & Escaped-Defect Reconciliation *(System Radar, `2027-01-02`)*
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Reconcile the `6` recent ADW self-reviews (`1.7%` 90d / `2.9%` fleet) and classify the `3` fleet escaped defects (`TokenHUD` ×2, `ContextPlane` ×1) without assuming causation between self-review and defects.
 - **Depends on:** 13.3.0
 - **Done when:** `docs/audits/review-integrity-2027-01.md` classifies all `6` ADW self-reviews (historical exception vs. attribution bug vs. enforcement gap) and records any concrete gate fix + regression test if a real enforcement gap is found.
-- [ ] Produce `docs/audits/review-integrity-2027-01.md` classifying recent self-reviews and the `3` fleet escaped defects.
-- [ ] Patch any verified self-review attribution or enforcement gap found in `scripts/lib/` with regression tests.
+- [x] Milestone 13.4 Review Integrity And Escaped Defect Reconciliation — `docs/plans/ADW-Plan-Milestone-13-4-Review-Integrity-And-Escaped-Defect-Reconciliation-2027-01.plan.md`
+
+## Upcoming Milestones
 
 ### 13.5.0 — Conditional Turn-1 Context Diagnostic *(System Radar, `2027-01-02`, `extend-existing`)*
 - **Status:** Planned
@@ -33,6 +25,13 @@
 - [ ] Add regression tests covering the new `codex-audit --json` fields and threshold wording.
 
 ## Recently Shipped
+
+### 13.3.0 — Telemetry Correctness & Unified Ledger Diagnosis *(System Radar, `2027-01-02`)*
+- **Status:** Shipped
+- **Goal:** Fix fleet `tokens/PR=0` zero-coercion semantics (`UNKNOWN`) and diagnose `.adw/events.jsonl` (`0` events).
+- **Depends on:** 13.2.0
+- **Done when:** Merged in PR #218; `stats --fleet` prints `tokens/PR=UNKNOWN` and `docs/audits/ledger-diagnosis-2027-01.md` is live.
+- [x] Milestone 13.3 Telemetry Correctness And Ledger Diagnosis — `docs/plans/ADW-Plan-Milestone-13-3-Telemetry-Correctness-And-Ledger-Diagnosis-2027-01.plan.md`
 
 ### 13.2.0 — MCP Failure Replay Harness *(Cross-repo: `MCP-Audit`)*
 - **Status:** Shipped

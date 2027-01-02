@@ -1145,6 +1145,45 @@ test('Outcome Attribution AC1/AC2: firstCommitDateByFile fallback, cycleTimeDays
   assert.equal(statsOut.reviews.recentSelfReviews, 1);
 });
 
+test('Milestone 13.4: stale reviewSelfReason is ignored when the progress log has an independent review', async (t) => {
+  const { createRepoStats } = await import('../lib/repo-stats.mjs');
+  const base = mkdtempSync(join(tmpdir(), 'adw-review-integrity-'));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const statsForPlan = (name, content) => {
+    const repoDir = join(base, name);
+    const plansDir = join(repoDir, 'docs', 'plans');
+    mkdirSync(plansDir, { recursive: true });
+    writeFileSync(join(plansDir, `${name}.plan.md`), content, 'utf8');
+    const { collectRepoStats } = createRepoStats({
+      repoRoot: repoDir,
+      config: { plansDir: 'docs/plans' },
+      worktreePlan: (full, rootDir) => {
+        const raw = readFileSync(full, 'utf8');
+        const meta = Object.fromEntries(
+          [...raw.matchAll(/^(status|reviewVerdict|reviewSelfReason):\s*(.+)$/gm)].map((match) => [match[1], match[2].trim()]),
+        );
+        return { rel: full.slice(rootDir.length + 1).replace(/\\/g, '/'), meta, body: raw };
+      },
+      worktreeGit: () => '',
+      readRepoConfig: () => ({ plansDir: 'docs/plans' }),
+      loadLessons: () => [],
+    });
+    return collectRepoStats(repoDir, { days: 0 });
+  };
+
+  const independentReview = statsForPlan(
+    'IndependentReview',
+    '---\ntitle: IndependentReview\nstatus: shipped\nreviewSelfReason: stale reason\n---\n# Independent review\n\n## Progress log\n- 2027-01-01 10:00 UTC, Codex (review: pass): Looks good. [reviewer: abc12345]\n',
+  );
+  assert.equal(independentReview.reviews.selfReviews, 0);
+
+  const metadataOnlySelfReview = statsForPlan(
+    'MetadataOnlySelfReview',
+    '---\ntitle: MetadataOnlySelfReview\nstatus: shipped\nreviewVerdict: pass\nreviewSelfReason: solo fix\n---\n# Metadata-only self review\n',
+  );
+  assert.equal(metadataOnlySelfReview.reviews.selfReviews, 1);
+});
+
 test('Milestone 13.1: metaStartMs stays isolated from firstCommitDateByFile fallback in escaped-defect attribution', async (t) => {
   const { createRepoStats } = await import('../lib/repo-stats.mjs');
   const base = mkdtempSync(join(tmpdir(), 'adw-defect-attribution-'));
