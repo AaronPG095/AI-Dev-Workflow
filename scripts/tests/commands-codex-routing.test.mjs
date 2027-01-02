@@ -815,15 +815,26 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
     removedDuplicateSkills: [],
     agentsMdBytes: Buffer.byteLength(agents),
     agentsMdLines: 2,
+    contextDiagnostic: {
+      estimatedConfigBytes: {
+        agentsMdBytes: Buffer.byteLength(agents),
+        globalSkillMdBytes: 31 * Buffer.byteLength('# A skill\n') + Buffer.byteLength('# Duplicate copy\n'),
+        totalEstimatedBytes: Buffer.byteLength(agents) + 31 * Buffer.byteLength('# A skill\n') + Buffer.byteLength('# Duplicate copy\n'),
+      },
+      mcpServerCount: 1,
+      observedInjectedTokens: 'UNKNOWN',
+      basis: 'config-estimate-only',
+    },
     warnings: [
       'Turn-1 bloat: more than 8 enabled plugins.',
-      'Turn-1 bloat: more than 30 global skills.',
+      'Diagnostic: more than 30 global skills (config count only; observed injected tokens UNKNOWN).',
     ],
   });
   const text = run([]);
   assert.equal(text.status, 0, text.stderr);
   assert.match(text.stdout, /Enabled plugins \(10\):.*github@openai-curated/);
   assert.match(text.stdout, /Duplicate skills: skill-0/);
+  assert.match(text.stdout, /Config estimate: 341 bytes \(observed injected tokens: UNKNOWN\)/);
   assert.equal(readFileSync(configPath, 'utf8'), original);
   assert.equal(existsSync(backupPath), false);
 
@@ -832,6 +843,7 @@ test('codex-audit reports, applies lean, and restores in an isolated Codex home'
   const dedupeReport = JSON.parse(deduped.stdout);
   assert.deepEqual(dedupeReport.duplicateSkills, ['skill-0']);
   assert.deepEqual(dedupeReport.removedDuplicateSkills, ['skill-0']);
+  assert.equal(dedupeReport.contextDiagnostic.estimatedConfigBytes.globalSkillMdBytes, 31 * Buffer.byteLength('# A skill\n'));
   assert.equal(existsSync(join(codexHome, 'skills', 'skill-0')), false);
   assert.equal(existsSync(join(codexHome, 'skills', '.system', 'skill-0', 'SKILL.md')), true);
 

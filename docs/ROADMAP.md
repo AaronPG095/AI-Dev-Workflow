@@ -2,29 +2,30 @@
 
 ## Current Status
 
-- **Latest shipped:** 13.3.0 (Telemetry Correctness & Unified Ledger Diagnosis).
-- **Active milestone:** 13.4.0 (Review Integrity & Escaped-Defect Reconciliation).
+- **Latest shipped:** 13.4.0 (Review Integrity & Escaped-Defect Reconciliation).
+- **Active milestone:** 13.5.0 (Conditional Turn-1 Context Diagnostic).
 
 ## Active Milestone
 
-### 13.4.0 — Review Integrity & Escaped-Defect Reconciliation *(System Radar, `2027-01-02`)*
-- **Status:** In Progress
-- **Goal:** Reconcile the `6` recent ADW self-reviews (`1.7%` 90d / `2.9%` fleet) and classify the `3` fleet escaped defects (`TokenHUD` ×2, `ContextPlane` ×1) without assuming causation between self-review and defects.
-- **Depends on:** 13.3.0
-- **Done when:** `docs/audits/review-integrity-2027-01.md` classifies all `6` ADW self-reviews (historical exception vs. attribution bug vs. enforcement gap) and records any concrete gate fix + regression test if a real enforcement gap is found.
-- [x] Milestone 13.4 Review Integrity And Escaped Defect Reconciliation — `docs/plans/ADW-Plan-Milestone-13-4-Review-Integrity-And-Escaped-Defect-Reconciliation-2027-01.plan.md`
-
-## Upcoming Milestones
-
 ### 13.5.0 — Conditional Turn-1 Context Diagnostic *(System Radar, `2027-01-02`, `extend-existing`)*
-- **Status:** Planned
+- **Status:** In Progress
 - **Goal:** Extend `codex-audit` (no new repo) with a bounded read-only Turn-1 context diagnostic that separates estimated config/skill/AGENTS.md bytes from observed injected/cached tokens, replacing the unverified arbitrary `≤ 30` global-skill target heuristic.
 - **Depends on:** 13.4.0
 - **Done when:** `adw codex-audit --json` reports structured config-byte estimates separately from observed token telemetry (`UNKNOWN` when absent), removes or reframes the arbitrary `≤ 30` skill threshold, and passes unit tests.
-- [ ] Add estimated config-size breakdown (`agentsMdBytes`, skill bytes, MCP server count) and explicit `observedInjectedTokens: "UNKNOWN"` framing to `codex-audit`.
-- [ ] Add regression tests covering the new `codex-audit --json` fields and threshold wording.
+- [x] Milestone 13.5 Conditional Turn 1 Context Diagnostic — `docs/plans/ADW-Plan-Milestone-13-5-Conditional-Turn-1-Context-Diagnostic-2027-01.plan.md`
+
+## Upcoming Milestones
+
+- None currently queued.
 
 ## Recently Shipped
+
+### 13.4.0 — Review Integrity & Escaped-Defect Reconciliation *(System Radar, `2027-01-02`)*
+- **Status:** Shipped
+- **Goal:** Reconcile the `6` recent ADW self-reviews and `3` fleet escaped defects; fix stale `reviewSelfReason` attribution in `repo-stats.mjs`.
+- **Depends on:** 13.3.0
+- **Done when:** Merged in PR #219; `docs/audits/review-integrity-2027-01.md` and regression tests live.
+- [x] Milestone 13.4 Review Integrity And Escaped Defect Reconciliation — `docs/plans/ADW-Plan-Milestone-13-4-Review-Integrity-And-Escaped-Defect-Reconciliation-2027-01.plan.md`
 
 ### 13.3.0 — Telemetry Correctness & Unified Ledger Diagnosis *(System Radar, `2027-01-02`)*
 - **Status:** Shipped
