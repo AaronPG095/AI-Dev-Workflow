@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: System Radar Skill
 ticket: local://ADW:ADW-Plan-System-Radar-Skill-2027-01
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: 544afd95-5d2d-4332-9c0f-1cb9915af31e
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: bc398d9ed0420388a444bbf186ea90b99038fb85b6feb23c71d77f7b0d3c7072
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/211
 ---
 # System Radar Skill
 
