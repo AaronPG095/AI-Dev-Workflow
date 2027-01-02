@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: Watchlist Guardrails And Defect Noise Filter
 ticket: local://ADW:ADW-Plan-Watchlist-Guardrails-And-Defect-Noise-Filter-2027-01
-status: in-progress
+status: shipped
 priority: 
 state: 
 due: 
@@ -20,6 +20,7 @@ reviewSession: ef5a77a3-70b2-46a6-9c04-223595fa12c8
 reviewProvenance: session-id
 baseBranch: main
 reviewFingerprint: 62eebec712a8ebbb2503993041adf35e00ea9c62ac2541f2bfdbe8803667b824
+pr: https://github.com/AaronPG095/AI-Dev-Workflow/pull/213
 ---
 # Watchlist Guardrails And Defect Noise Filter
 
