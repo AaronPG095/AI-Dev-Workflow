@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: System Radar Skill
 ticket: local://ADW:ADW-Plan-System-Radar-Skill-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-System-Radar-Skill-2027-01
 agent: Gemini
+branch: feat/adw-system-radar-skill
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # System Radar Skill
 

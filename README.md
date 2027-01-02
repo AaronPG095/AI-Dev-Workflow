@@ -38,9 +38,9 @@ Scaffold plans with `node scripts/ticket.mjs new`, blueprints with `blueprint`, 
 
 ---
 
-## Eleven Portable Skills
+## Twelve Portable Skills
 
-The eleven skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, `era-architect`, `portfolio-compass`, and `repo-health`.
+The twelve skills in `.agents/skills/` are mirrored byte-for-byte in `.claude/skills/`: `dev-workflow`, `quick-review`, `agentic-workflow`, `response-style`, `takeover`, `fleet-rollout`, `milestone-planner`, `recursive-improve`, `era-architect`, `portfolio-compass`, `repo-health`, and `system-radar` (`/adw-system-radar`).
 
 ---
 

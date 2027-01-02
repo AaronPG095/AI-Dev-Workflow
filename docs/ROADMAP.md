@@ -6,6 +6,7 @@
 - **Active milestone:** None currently active.
 
 ## Active Milestone
+- [ ] System Radar Skill *(in progress)* — `docs/plans/ADW-Plan-System-Radar-Skill-2027-01.plan.md`
 
 - None currently active.
 
