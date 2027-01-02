@@ -6,7 +6,6 @@
 - **Active milestone:** None currently active.
 
 ## Active Milestone
-- [ ] System Radar Skill *(in progress)* — `docs/plans/ADW-Plan-System-Radar-Skill-2027-01.plan.md`
 
 - None currently active.
 
@@ -21,6 +20,7 @@
 - **Goal:** Exercise `scripts/lib/codex-driver.mjs` across all 8 matched scenarios from `ADW-Era-12-Orchestration-Pilot-2026-12.md` with zero new CLI surface area and record deterministic harness metrics vs. pending live account telemetry.
 - **Depends on:** 12.3.0
 - **Done when:** `scripts/tests/era12-pilot.test.mjs` passes all 8 scenarios (receipts `<= 2,048B`, 100% gate compliance), is registered in `scripts/workflow-manifest.json`, and the pilot report records the measured outcomes.
+- [x] System Radar Skill — `docs/plans/ADW-Plan-System-Radar-Skill-2027-01.plan.md`
 - [x] Milestone 13.0 Era 12 Matched Pilot Measurement — `docs/plans/ADW-Plan-Milestone-13-0-Era-12-Matched-Pilot-Measurement-2026-12.plan.md`
 - [x] Era 12 Follow-Up Cleanup — `docs/plans/ADW-Plan-Era-12-Follow-Up-Cleanup-2026-12.plan.md`
 
