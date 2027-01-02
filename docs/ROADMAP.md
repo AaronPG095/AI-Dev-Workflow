@@ -2,22 +2,44 @@
 
 ## Current Status
 
-- **Latest shipped:** 13.1.0 (Workflow Outcome Evaluator).
-- **Active milestone:** None currently active.
+- **Latest shipped:** 13.2.0 (MCP Failure Replay Harness in `MCP-Audit`).
+- **Active milestone:** 13.3.0 (Telemetry Correctness & Unified Ledger Diagnosis).
 
 ## Active Milestone
 
-- None currently active.
+### 13.3.0 — Telemetry Correctness & Unified Ledger Diagnosis *(System Radar, `2027-01-02`)*
+- **Status:** In Progress
+- **Goal:** Fix fleet `tokens/PR=0` zero-coercion semantics so missing token telemetry renders as `UNKNOWN` (never `0`), and diagnose why `.adw/events.jsonl` has `0` events across `adw`, `context-plane`, and `router` before adding any new telemetry consumer.
+- **Depends on:** 13.2.0
+- **Done when:** Missing `tokens/PR` renders as `UNKNOWN` in `stats --fleet` with regression tests, and a diagnostic command/note proves either a working end-to-end traced ledger event or documents the exact gap (emission vs. path discovery vs. ingestion).
+- [x] Milestone 13.3 Telemetry Correctness And Ledger Diagnosis — `docs/plans/ADW-Plan-Milestone-13-3-Telemetry-Correctness-And-Ledger-Diagnosis-2027-01.plan.md`
 
 ## Upcoming Milestones
 
-### 13.2.0 — MCP Failure Replay Harness *(Cross-repo: `MCP-Audit`, `defer`)*
+### 13.4.0 — Review Integrity & Escaped-Defect Reconciliation *(System Radar, `2027-01-02`)*
 - **Status:** Planned
-- **Goal:** Add synthetic negative MCP replay fixtures (e.g., transport-success HTTP 200 carrying `isError: true`, malformed schemas, refresh failures) inside `MCP-Audit` rather than a new repo; no real tool payloads recorded.
-- **Depends on:** 13.1.0
-- **Done when:** Triggered by `>= 3` recurring MCP integration regressions (`>= 2h/mo` debugging) or explicit `MCP-Audit` approval; fixture suite runs deterministically in `MCP-Audit` CI.
+- **Goal:** Reconcile the `6` recent ADW self-reviews (`1.7%` 90d / `2.9%` fleet) and classify the `3` fleet escaped defects (`TokenHUD` ×2, `ContextPlane` ×1) without assuming causation between self-review and defects.
+- **Depends on:** 13.3.0
+- **Done when:** `docs/audits/review-integrity-2027-01.md` classifies all `6` ADW self-reviews (historical exception vs. attribution bug vs. enforcement gap) and records any concrete gate fix + regression test if a real enforcement gap is found.
+- [ ] Produce `docs/audits/review-integrity-2027-01.md` classifying recent self-reviews and the `3` fleet escaped defects.
+- [ ] Patch any verified self-review attribution or enforcement gap found in `scripts/lib/` with regression tests.
+
+### 13.5.0 — Conditional Turn-1 Context Diagnostic *(System Radar, `2027-01-02`, `extend-existing`)*
+- **Status:** Planned
+- **Goal:** Extend `codex-audit` (no new repo) with a bounded read-only Turn-1 context diagnostic that separates estimated config/skill/AGENTS.md bytes from observed injected/cached tokens, replacing the unverified arbitrary `≤ 30` global-skill target heuristic.
+- **Depends on:** 13.4.0
+- **Done when:** `adw codex-audit --json` reports structured config-byte estimates separately from observed token telemetry (`UNKNOWN` when absent), removes or reframes the arbitrary `≤ 30` skill threshold, and passes unit tests.
+- [ ] Add estimated config-size breakdown (`agentsMdBytes`, skill bytes, MCP server count) and explicit `observedInjectedTokens: "UNKNOWN"` framing to `codex-audit`.
+- [ ] Add regression tests covering the new `codex-audit --json` fields and threshold wording.
 
 ## Recently Shipped
+
+### 13.2.0 — MCP Failure Replay Harness *(Cross-repo: `MCP-Audit`)*
+- **Status:** Shipped
+- **Goal:** Add synthetic negative MCP replay fixtures (e.g., transport-success HTTP 200 carrying `isError: true`, malformed schemas, refresh failures) inside `MCP-Audit` rather than a new repo; no real tool payloads recorded.
+- **Depends on:** 13.1.0
+- **Done when:** Fixture suite runs deterministically in `MCP-Audit` CI (`MCP-Audit #35`, `test/failureReplay.test.ts`, 79/79 tests passing).
+- [x] MCP Failure Replay Harness (`MCP-Audit #35`) — `MCP-Audit/docs/plans/MCPA-Plan-MCP-Failure-Replay-Harness-2027-01.plan.md`
 
 ### 13.1.0 — Workflow Outcome Evaluator *(ADW, `extend-existing`)*
 - **Status:** Shipped
@@ -89,44 +111,13 @@
 - **Done when:** `checkRoadmapPlanSynced()` rejects substring/wrong-section matches, `roadmap status` distinguishes inactive from missing sections, `lintRoadmap()` flags contradictory checklist lines, and tests pass.
 - [x] Milestone 11.1 Roadmap Verification And Status Integrity — `docs/plans/ADW-Plan-Milestone-11-1-Roadmap-Verification-And-Status-Integrity-2026-12.plan.md`
 
-### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
-- **Status:** Shipped
-- **Goal:** Add `--pin <ref>` to `sync.mjs --universal` for immutable reusable workflow pinning and split `review-ship.mjs` and `workspace-advanced.mjs` under 1,000 lines each.
-- **Depends on:** 10.1.0
-- **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
-- [x] Milestone 10.2 Command Modularity and Workflow Pinning — `docs/plans/ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12.plan.md`
-
-### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
-- **Status:** Shipped
-- **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
-- **Depends on:** 10.0.0
-- **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
-- [x] Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate — `docs/plans/ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12.plan.md`
-
-### 10.0.0 — Universal Sync Completeness & Review Hygiene
-- **Status:** Shipped
-- **Goal:** Eliminate the two real downstream blockers hit across the fleet: auto-migrate `ticket-done.yml` / retire obsolete vendored scripts in `sync.mjs --universal`, and stop `review` auto-lesson capture from creating untracked `docs/lessons.md` files.
-- **Depends on:** 9.2.0
-- **Done when:** `sync.mjs --universal` migrates `ticket-done.yml`, removes `adw-hook.mjs`/`install.{ps1,sh}`, detects stale `ticket.mjs` callers on `--check`, and `autoCaptureBlockerResolutionLesson` skips creating untracked `docs/lessons.md` unless opted in.
-- [x] Milestone 10.0 Universal Sync Completeness and Review Hygiene — `docs/plans/ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12.plan.md`
-
-### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
-- **Status:** Shipped
-- **Goal:** Add MCP `prompts/list` + `prompts/get` from the 13-command registry, live `adw://state/roadmap` and `adw://state/active-plan` resources in `adw-mcp.mjs`, and split `workspace-ops.mjs` and `plan-ops.mjs` below 1,000 lines each.
-- **Depends on:** 9.1.0
-- **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
-- [x] Milestone 9.2 MCP Prompts Resources and Command Modularity — `docs/plans/ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12.plan.md`
-
-### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
-- **Status:** Shipped
-- **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
-- **Depends on:** 9.0.0 (GREEN re-audit exit gate)
-- **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
-- [x] Milestone 9.1 Verifiable Attestations and in-toto Provenance — `docs/plans/ADW-Plan-Milestone-9-1-Verifiable-Attestations-and-in-toto-Provenance-2026-12.plan.md`
+*Earlier shipped milestones (`0.8.0`–`10.2.0`) live in [ROADMAP-ARCHIVE.md](archive/ROADMAP-ARCHIVE.md).*
 
 ## Backlog (Unassigned)
 
 - [ ] Codex efficiency third milestone: paired pilot runs and comparable Antigravity telemetry remain open before global or fleet rollout. Blueprint: `docs/architecture/ADW-Blueprint-Codex-Token-Efficiency-and-Orchestration.md`; milestones 1 and 2 merged in [PR #81](https://github.com/AaronPG095/AI-Dev-Workflow/pull/81), [PR #82](https://github.com/AaronPG095/AI-Dev-Workflow/pull/82), and [PR #83](https://github.com/AaronPG095/AI-Dev-Workflow/pull/83). Pilot report: `docs/architecture/ADW-Codex-Efficiency-Pilot-2026-12.md`.
+- [ ] Codex CLI `0.179–0.180` flags (`--effort`, `--verbosity`, `--reasoning-summary`) and `prompt_cache_key` cross-session scoping evaluation once local CLI upgrades past `v0.177.3` (System Radar Watchlist, `2027-01-02`).
+- [ ] Reject standalone Cross-Client Desktop Telemetry Companion App unless `.adw/events.jsonl` proves live upstream event volume and `TokenHUD` cannot cover the view (System Radar, `2027-01-02`).
 
 ## Standing Principles
 

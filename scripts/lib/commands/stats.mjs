@@ -14,16 +14,22 @@ export function computeMeaningfulTelemetry({
   escapedDefects = 0,
   reviewerBlocks = 0,
   totalReviews = 0,
-  totalTokens = 0,
+  totalTokens = null,
 } = {}) {
   const prs = Math.max(0, Number(mergedPrs) || 0);
   const reviews = Math.max(0, Number(totalReviews) || 0);
+  const validTotalTokens =
+    totalTokens !== null &&
+    totalTokens !== undefined &&
+    typeof totalTokens !== 'boolean' &&
+    !(typeof totalTokens === 'string' && totalTokens.trim() === '') &&
+    Number.isFinite(Number(totalTokens));
   return {
     mergedPrs: prs,
     reworkRate: prs > 0 ? Number((reworkCommits / prs).toFixed(2)) : 0,
     escapedDefects: Number(escapedDefects) || 0,
     reviewerDisagreementRate: reviews > 0 ? Number((reviewerBlocks / reviews).toFixed(2)) : 0,
-    tokenCostPerMergedPr: prs > 0 ? Math.round(totalTokens / prs) : 0,
+    tokenCostPerMergedPr: !validTotalTokens ? null : prs > 0 ? Math.round(Number(totalTokens) / prs) : 0,
   };
 }
 
@@ -104,7 +110,7 @@ export function printRepoStatsReport(s, { isFleet = false } = {}) {
   if (s.telemetry) {
     const t = s.telemetry;
     console.log(
-      `Telemetry:       rework=${t.reworkRate}/PR, escapedDefects=${t.escapedDefects}, disagreement=${t.reviewerDisagreementRate}, tokens/PR=${t.tokenCostPerMergedPr}`,
+      `Telemetry:       rework=${t.reworkRate}/PR, escapedDefects=${t.escapedDefects}, disagreement=${t.reviewerDisagreementRate}, tokens/PR=${t.tokenCostPerMergedPr === null || t.tokenCostPerMergedPr === undefined ? 'UNKNOWN' : t.tokenCostPerMergedPr}`,
     );
   }
   console.log(
@@ -213,7 +219,7 @@ export async function stats(ctx) {
       escapedDefects: (s.escapedDefects || []).length,
       reviewerBlocks: s.reviews?.block || 0,
       totalReviews: s.reviews?.total || 0,
-      totalTokens: codexStats?.codex?.sessions?.totalTokens || 0,
+      totalTokens: opts.codex && codexStats?.codex?.sessions?.sessionCount > 0 ? codexStats.codex.sessions.totalTokens : null,
     });
     s.waste = computeWasteTelemetry(s, repoRoot);
     if (opts.json) {
@@ -322,6 +328,7 @@ export async function stats(ctx) {
       escapedDefects: (allEscaped || []).length,
       reviewerBlocks: reviewsBlock,
       totalReviews: reviewsTotal,
+      totalTokens: opts.codex && codexStats?.codex?.sessions?.sessionCount > 0 ? codexStats.codex.sessions.totalTokens : null,
     }),
     checkboxes: {
       total: cbTotal,

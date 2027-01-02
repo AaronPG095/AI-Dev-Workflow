@@ -4,6 +4,45 @@ Shipped milestones moved out of the main roadmap. For current work and the newes
 
 ---
 
+## Shipped Milestones (9.1.0 to 10.2.0)
+
+### 10.2.0 — Sub-1,000-Line Command Modules & Pinned Reusable Workflows
+- **Status:** Shipped
+- **Goal:** Add `--pin <ref>` to `sync.mjs --universal` for immutable reusable workflow pinning and split `review-ship.mjs` and `workspace-advanced.mjs` under 1,000 lines each.
+- **Depends on:** 10.1.0
+- **Done when:** `--universal --pin <ref>` pins both workflows, every file in `scripts/lib/commands/*.mjs` is under 1,000 lines, and full tests pass.
+- [x] Milestone 10.2 Command Modularity and Workflow Pinning — `docs/plans/ADW-Plan-Milestone-10-2-Command-Modularity-and-Workflow-Pinning-2026-12.plan.md`
+
+### 10.1.0 — Anti-Gaming Fleet Telemetry & Diverged-Branch Detection
+- **Status:** Shipped
+- **Goal:** Close the `fleet-snapshot.mjs` blind spots from `ADR-006` with `aheadBehind` (diverged `main`), `unmergedBranches`, `untaggedHead`, and `--strict-wip <max>`.
+- **Depends on:** 10.0.0
+- **Done when:** `fleet-snapshot.mjs` reports diverged/unmerged/untagged repo counts and `--strict-wip <max>` exits non-zero when `doingCount > max`.
+- [x] Milestone 10.1 Anti-Gaming Fleet Telemetry and WIP Gate — `docs/plans/ADW-Plan-Milestone-10-1-Anti-Gaming-Fleet-Telemetry-and-WIP-Gate-2026-12.plan.md`
+
+### 10.0.0 — Universal Sync Completeness & Review Hygiene
+- **Status:** Shipped
+- **Goal:** Eliminate the two real downstream blockers hit across the fleet: auto-migrate `ticket-done.yml` / retire obsolete vendored scripts in `sync.mjs --universal`, and stop `review` auto-lesson capture from creating untracked `docs/lessons.md` files.
+- **Depends on:** 9.2.0
+- **Done when:** `sync.mjs --universal` migrates `ticket-done.yml`, removes `adw-hook.mjs`/`install.{ps1,sh}`, detects stale `ticket.mjs` callers on `--check`, and `autoCaptureBlockerResolutionLesson` skips creating untracked `docs/lessons.md` unless opted in.
+- [x] Milestone 10.0 Universal Sync Completeness and Review Hygiene — `docs/plans/ADW-Plan-Milestone-10-0-Universal-Sync-Completeness-and-Review-Hygiene-2026-12.plan.md`
+
+### 9.2.0 — MCP Prompts Registry, Live State Resources & Command Modularity
+- **Status:** Shipped
+- **Goal:** Add MCP `prompts/list` + `prompts/get` from the 13-command registry, live `adw://state/roadmap` and `adw://state/active-plan` resources in `adw-mcp.mjs`, and split `workspace-ops.mjs` and `plan-ops.mjs` below 1,000 lines each.
+- **Depends on:** 9.1.0
+- **Done when:** `adw-mcp.mjs` serves all 13 prompts and live roadmap/plan resources, both command modules are under 1,000 lines, and full tests pass.
+- [x] Milestone 9.2 MCP Prompts Resources and Command Modularity — `docs/plans/ADW-Plan-Milestone-9-2-MCP-Prompts-Resources-and-Command-Modularity-2026-12.plan.md`
+
+### 9.1.0 — Verifiable Attestations & in-toto/SLSA Provenance
+- **Status:** Shipped
+- **Goal:** Add `check --verify-attestation <file>` and optional `--format in-toto` (`https://in-toto.io/Statement/v1`) output with zero external deps.
+- **Depends on:** 9.0.0 (GREEN re-audit exit gate)
+- **Done when:** `check --attest --format in-toto` emits valid in-toto Statement v1 envelopes and `check --verify-attestation <file>` validates/rejects tampered manifests and plans.
+- [x] Milestone 9.1 Verifiable Attestations and in-toto Provenance — `docs/plans/ADW-Plan-Milestone-9-1-Verifiable-Attestations-and-in-toto-Provenance-2026-12.plan.md`
+
+---
+
 ## Shipped Milestones (0.8.0 to 4.7.0)
 
 ### 0.8.0

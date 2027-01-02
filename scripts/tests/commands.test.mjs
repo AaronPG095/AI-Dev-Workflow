@@ -354,7 +354,7 @@ test('tick --verify-cmd runs verification command and fails closed on non-zero e
 });
 
 test('computeMeaningfulTelemetry computes rework, escaped defects, disagreement, and tokens/PR', async () => {
-  const { computeMeaningfulTelemetry } = await import('../lib/commands/stats.mjs');
+  const { computeMeaningfulTelemetry, printRepoStatsReport } = await import('../lib/commands/stats.mjs');
   const t = computeMeaningfulTelemetry({
     mergedPrs: 4,
     reworkCommits: 2,
@@ -368,10 +368,40 @@ test('computeMeaningfulTelemetry computes rework, escaped defects, disagreement,
   assert.equal(t.reviewerDisagreementRate, 0.25);
   assert.equal(t.tokenCostPerMergedPr, 1000);
 
+  for (const input of [{}, { totalTokens: null }, { totalTokens: undefined }, { totalTokens: Number.NaN }, { totalTokens: '' }, { totalTokens: false }]) {
+    assert.equal(computeMeaningfulTelemetry({ mergedPrs: 2, ...input }).tokenCostPerMergedPr, null);
+  }
+  assert.equal(computeMeaningfulTelemetry({ mergedPrs: 2, totalTokens: 1000 }).tokenCostPerMergedPr, 500);
+  assert.equal(computeMeaningfulTelemetry({ mergedPrs: 2, totalTokens: 0 }).tokenCostPerMergedPr, 0);
+  assert.equal(computeMeaningfulTelemetry({ mergedPrs: 0, totalTokens: 1000 }).tokenCostPerMergedPr, 0);
+
+  const emptyCodexHome = mkdtempSync(join(tmpdir(), 'adw-empty-codex-'));
+  try {
+    const emptyCodexStats = JSON.parse(execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--codex', '--json'], {
+      cwd: join(scripts, '..'),
+      env: { ...process.env, CODEX_HOME: emptyCodexHome },
+      encoding: 'utf8',
+    }));
+    assert.equal(emptyCodexStats.codex.sessions.sessionCount, 0);
+    assert.equal(emptyCodexStats.telemetry.tokenCostPerMergedPr, null);
+  } finally {
+    rmSync(emptyCodexHome, { recursive: true, force: true });
+  }
+
   const statsJson = JSON.parse(execFileSync(process.execPath, [join(scripts, 'ticket.mjs'), 'stats', '--json'], { cwd: join(scripts, '..'), encoding: 'utf8' }));
   assert.ok(statsJson.telemetry);
   assert.equal(typeof statsJson.telemetry.reworkRate, 'number');
-  assert.equal(typeof statsJson.telemetry.tokenCostPerMergedPr, 'number');
+  assert.equal(statsJson.telemetry.tokenCostPerMergedPr, null);
+
+  const output = [];
+  const originalLog = console.log;
+  try {
+    console.log = (line) => output.push(String(line));
+    printRepoStatsReport({ ...statsJson, telemetry: { ...statsJson.telemetry, tokenCostPerMergedPr: null } });
+  } finally {
+    console.log = originalLog;
+  }
+  assert.ok(output.some((line) => line.includes('tokens/PR=UNKNOWN')));
 });
 
 test('adw-hook uses resolveBranchScopedPlans across PreToolUse, SessionStart, and Stop', () => {
