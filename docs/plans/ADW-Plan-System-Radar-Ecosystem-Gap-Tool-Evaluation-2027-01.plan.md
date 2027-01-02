@@ -1,7 +1,7 @@
 ---
 title: Plan - Feature: System Radar Ecosystem Gap Tool Evaluation
 ticket: local://ADW:ADW-Plan-System-Radar-Ecosystem-Gap-Tool-Evaluation-2027-01
-status: planned
+status: in-progress
 priority: 
 state: 
 due: 
@@ -11,6 +11,9 @@ impact:
 dependsOn: 
 devTicketKey: ADW:ADW-Plan-System-Radar-Ecosystem-Gap-Tool-Evaluation-2027-01
 agent: Gemini
+branch: feat/system-radar-ecosystem-tools
+worktree: AI-Dev-Workflow
+startedAt: 2027-01-02
 ---
 # System Radar Ecosystem Gap Tool Evaluation
 
@@ -30,15 +33,15 @@ None
 
 ## Acceptance criteria
 
-- [ ] AC1: `.agents/skills/system-radar/SKILL.md` (<100 lines) adds the **Ecosystem Gap & Candidate New Tools (1–2 max)** bucket and references it in Section 5; `REFERENCE.md` adds the corresponding table in the Output Template and a critique check in the `--codex` Adversarial Critique Prompt.
-- [ ] AC2: `.claude/skills/system-radar/SKILL.md` and `.claude/skills/system-radar/REFERENCE.md` match `.agents/skills/system-radar/` byte-for-byte.
-- [ ] AC3: `node --test scripts/tests/distribution-sync.test.mjs`, `node scripts/sync.mjs . --check --bundle-only`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` all pass.
+- [x] AC1: `.agents/skills/system-radar/SKILL.md` (<100 lines) adds the **Ecosystem Gap & Candidate New Tools (1–2 max)** bucket and references it in Section 5; `REFERENCE.md` adds the corresponding table in the Output Template and a critique check in the `--codex` Adversarial Critique Prompt. verified: system-radar SKILL.md (68 lines) and REFERENCE.md add Ecosystem Gap & Candidate New Tools (1-2 max) with pilot-new/extend-existing/defer verdict and Codex critique item 5
+- [x] AC2: `.claude/skills/system-radar/SKILL.md` and `.claude/skills/system-radar/REFERENCE.md` match `.agents/skills/system-radar/` byte-for-byte. verified: Copied .agents/skills/system-radar/* byte-for-byte to .claude/skills/system-radar/
+- [x] AC3: `node --test scripts/tests/distribution-sync.test.mjs`, `node scripts/sync.mjs . --check --bundle-only`, `node scripts/ticket.mjs eval --strict`, and `node scripts/ticket.mjs roadmap lint --strict` all pass. verified: distribution-sync.test.mjs 17/17, bundle up to date, eval --strict 26/26, roadmap lint 0 warnings
 
 ## Steps
 
-- [ ] Update `.agents/skills/system-radar/SKILL.md` and `REFERENCE.md` with Ecosystem Gap & Candidate New Tools (1–2 max). (AC1)
-- [ ] Mirror byte-for-byte to `.claude/skills/system-radar/`. (AC2)
-- [ ] Verify with `distribution-sync.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict`. (AC3)
+- [x] Update `.agents/skills/system-radar/SKILL.md` and `REFERENCE.md` with Ecosystem Gap & Candidate New Tools (1–2 max). (AC1) verified: All implementation steps and verification checks passed
+- [x] Mirror byte-for-byte to `.claude/skills/system-radar/`. (AC2) verified: All implementation steps and verification checks passed
+- [x] Verify with `distribution-sync.test.mjs`, `sync.mjs . --check --bundle-only`, `eval --strict`, and `roadmap lint --strict`. (AC3) verified: All implementation steps and verification checks passed
 
 ## Risks
 

@@ -76,15 +76,19 @@ Research lanes:
 | Candidate | Source (dated) | Reason Rejected / Veto |
 | --- | --- | --- |
 
-## 5. Strategic Challenge
+## 5. Ecosystem Gap & Candidate New Tools (1–2 max)
+| Candidate Tool | Ecosystem Gap (Observed) | Why Not Extend Existing Repo? | Evidence | Verdict (`pilot-new` / `extend-existing` / `defer`) |
+| --- | --- | --- | --- | --- |
+
+## 6. Strategic Challenge
 1. **Real constraint:** ...
 2. **Architecture inversion:** ...
 3. **Falsifiable thesis:** baseline / experiment / threshold / kill criterion / complexity budget
 
-## 6. External Research Digest
+## 7. External Research Digest
 - Sources screened / deep-read / candidates evaluated + key dated links (`UNVERIFIED` locally).
 
-## 7. Visual Decision Card (1–7)
+## 8. Visual Decision Card (1–7)
 ...
 ```
 
@@ -98,5 +102,6 @@ Review this System Radar draft critically as a skeptical principal engineer.
 2. Which existing tool, rule, or layer should be simplified or deleted instead of expanded?
 3. Are owning-repo boundaries respected (ADW vs ContextPlane vs Router vs TokenHUD vs MCP-Audit vs Global Config)?
 4. Is any deferred idea misclassified (should be rejected, or promoted into top 3)?
-5. Return 3–5 concise, concrete challenges with evidence gaps.
+5. Is each proposed new tool truly a cross-system gap, or better solved by extending/deleting an existing repo or building nothing?
+6. Return 3–5 concise, concrete challenges with evidence gaps.
 ```
